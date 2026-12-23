@@ -1,0 +1,25 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'app.narrapaper'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'app.narrapaper'
+        minSdk 26
+        targetSdk 34
+        versionCode((System.getenv('BUILD_NO') ?: '1').toInteger())
+        versionName "1.${System.getenv('BUILD_NO') ?: '0'}"
+    }
+    signingConfigs {
+        if (System.getenv('KEYSTORE_FILE')) {
+            release {
+                storeFile file(System.getenv('KEYSTORE_FILE'))
+                storePassword System.getenv('KEYSTORE_PASSWORD')
+                keyAlias 'narrapaper'
+                keyPassword System.getenv('KEYSTORE_PASSWORD')
+            }
+        }
+    }
+    buildTypes { release { signingConfig signingConfigs.findByName('release') ?: signingConfigs.debug } }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    lint { checkReleaseBuilds false }
+}

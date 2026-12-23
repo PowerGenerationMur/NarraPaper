@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<title>NarraPaper</title>
+<meta name="claude:search" content="A bilingual Arabic and English talking newspaper covering Iraq, the Middle East and the world. Each story has a photo and links to its sources. The page asks before reading each line or story aloud, shows the source of each line, lights up each word as it is spoken, and lets the listener pick stories, voice and speed. Stories are cards to swipe left and right, or a searchable list. Turquoise, large newspaper type. Also: audio news, news reader, spoken news briefing.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;500;600&family=Markazi+Text:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#05252b);--ink:light-dark(#0b2529,#eef8f7);--mute:light-dark(#4a6468,#a3c0c2);
+--tile:light-dark(#0b6b75,#083f47);--ontile:#ffffff;--pale:light-dark(#ddf0ef,#0b353d);--line:light-dark(#b9d5d5,#1f515a);
+--lit:#ffc93c;--onlit:#1d1600;--hot:light-dark(#b01238,#ff8aa3);
+--read:"Markazi Text","Noto Naskh Arabic",Georgia,serif;--ui:Alexandria,"Noto Sans Arabic",system-ui,sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 var(--ui);overflow-x:clip;padding-bottom:120px}
+body.lock{overflow:hidden}
+.band{padding-inline:max(5vw,16px)}.in{max-width:1240px;margin-inline:auto}
+button,select{font:500 15px/1.2 var(--ui);color:inherit;min-height:44px;border-radius:6px;cursor:pointer}
+button{border:1px solid currentColor;background:none;padding:8px 16px}
+select{font-size:16px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:8px;max-width:100%}
+:focus-visible{outline:3px solid var(--lit);outline-offset:2px}
+.go{background:var(--lit);color:var(--onlit);border-color:var(--lit);font-weight:600}
+a{color:inherit;text-underline-offset:3px}
+header{background:var(--tile);color:var(--ontile)}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 20px;padding-block:16px}
+.top h1{font:700 clamp(30px,5vw,46px)/1 var(--read);margin:0;margin-inline-end:auto}
+.top p{margin:0;font-size:14px}
+#lead{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);background:var(--tile);color:var(--ontile)}
+#lead .pic{aspect-ratio:16/10;height:100%;width:100%}
+#lead .txt{padding:clamp(20px,3vw,40px) max(5vw,16px) clamp(24px,3vw,40px) clamp(18px,3vw,40px);display:flex;flex-direction:column;gap:14px;justify-content:center}
+[dir=rtl] #lead .txt{padding-inline:clamp(18px,3vw,40px) max(5vw,16px)}
+#lead h2{font:600 clamp(32px,4.2vw,50px)/1.05 var(--read);margin:0}
+#lead .sum{font:400 21px/1.4 var(--read);margin:0;max-width:60ch}
+[lang=ar] #lead h2{line-height:1.25}
+.pic{display:block;object-fit:cover;background:var(--tile)}
+.nopic{display:grid;place-items:center;color:#fff;font:600 28px/1.1 var(--read);text-align:center;padding:12px;
+background:var(--tile) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72' fill='none' stroke='%23fff' stroke-opacity='.22'%3E%3Cpath d='M36 6l8.800 8.800h12.400v12.400L66 36l-8.800 8.800v12.400H44.800L36 66l-8.800-8.800H14.800V44.800L6 36l8.800-8.800V14.800h12.400z'/%3E%3C/svg%3E")}
+.cred{font-size:13px;opacity:.85;margin:0}
+.meta{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;margin:0}
+.flash{background:#b01238;color:#fff;border-radius:4px;padding:1px 9px;font-weight:600}
+nav{display:flex;gap:8px;overflow-x:auto;padding-block:18px 6px}
+nav button{flex:none;border-color:var(--line)}
+nav button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+section h2{font:700 34px/1.1 var(--read);margin:26px 0 12px}
+.grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:36px 28px}
+.grid article{grid-column:span 2}.grid .half{grid-column:span 3}.grid .half h3{font-size:34px}.grid .full{grid-column:1/-1}
+article{display:flex;flex-direction:column;gap:9px}
+article .pic{width:100%;aspect-ratio:16/10}
+article h3{font:600 27px/1.12 var(--read);margin:0}[lang=ar] article h3{line-height:1.3}
+article .sum{font:400 19px/1.4 var(--read);margin:0}
+article .meta{color:var(--mute)}
+.src{font-size:14px;margin:0}.src a{margin-inline-start:6px;display:inline-block;padding-block:4px}
+.act{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto;padding-top:4px}
+.ph{position:relative;display:block}#lead .ph{height:100%}
+.pick{position:absolute;top:10px;inset-inline-end:10px;background:#fff;color:#0b2529;border-color:#fff;padding:8px 12px;font-size:14px}
+.pick[aria-pressed=true]{background:var(--lit);color:var(--onlit);border-color:var(--lit)}
+article .open{border-color:var(--line)}
+#note{background:var(--lit);color:var(--onlit)}#note p{margin:0;padding-block:10px;font-weight:500}
+#dock{position:fixed;inset:auto 0 0;background:var(--pale);color:var(--ink);border-top:1px solid var(--line);padding:10px max(5vw,16px) max(10px,env(safe-area-inset-bottom));z-index:5}
+#dock .in{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px}
+#dock select{margin-inline-end:auto}
+#stage{border:0;padding:0;margin:0;width:100%;height:100%;max-width:none;max-height:none;background:var(--bg);color:var(--ink)}
+#stage[open]{display:grid;grid-template:auto minmax(0,1fr) auto/minmax(0,1fr)}
+#head{display:flex;align-items:center;gap:8px;background:var(--tile);color:#fff;padding:8px max(3vw,12px)}#head button{border-color:#ffffff70}
+#count{display:flex;align-items:center;gap:4px;margin-inline:auto;font-size:14px}#count button{border:0;font-size:24px;padding:0;width:44px}#count button:disabled{opacity:.35}
+#scroll{overflow-y:auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);align-items:start}
+#side{position:sticky;top:0;background:var(--tile);color:#fff;min-height:100%}
+#side .pic{width:100%;aspect-ratio:4/3}#side>div{padding:16px clamp(16px,3vw,36px);display:grid;gap:10px}
+#words{padding:clamp(18px,4vw,56px) clamp(16px,4vw,60px) 60px;font-family:var(--read);max-width:820px}
+#words h2{font:700 clamp(32px,4vw,46px)/1.1 var(--read);margin:0 0 18px}[lang=ar] #words h2{line-height:1.35}
+#words p{font-size:clamp(24px,2.5vw,30px);line-height:1.5;margin:0 0 .6em;color:var(--mute)}[lang=ar] #words p{line-height:1.75}
+#words .on{color:var(--ink)}#words .w{border-radius:4px;padding:0 .08em;margin:0 -.08em;cursor:pointer}
+#words .w.now{background:var(--lit);color:var(--onlit)}
+#bar{background:var(--pale);border-top:1px solid var(--line);padding:12px max(5vw,16px) max(12px,env(safe-area-inset-bottom))}
+#bar .q{font:600 24px/1.2 var(--read);margin:0 0 8px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#msg{margin:0 0 8px;color:var(--hot);font-size:14px}
+.set{margin-top:10px}.set label{display:flex;align-items:center;gap:8px;font-size:14px}
+#ref{font-size:14px;margin:0 0 8px}#gear{margin-inline-start:auto;border-color:var(--line)}
+footer{color:var(--mute);font-size:14px;padding-block:40px 20px}footer p{max-width:70ch;margin:0 0 8px}
+.ib{padding:8px 12px;border-color:#ffffff70}#spin svg{display:block}
+#spin.go2 svg{animation:sp .7s ease-in-out}@keyframes sp{to{transform:rotate(360deg)}}
+#find{width:100%;max-width:520px;min-height:44px;font:400 16px var(--ui);padding:8px 12px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+#deckbox{background:var(--tile);color:#fff}#deck{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px max(6vw,20px) 10px;scrollbar-width:none;overscroll-behavior-x:contain}#deck::-webkit-scrollbar{display:none}
+.slide{flex:0 0 min(100%,1080px);scroll-snap-align:center;scroll-snap-stop:always;background:var(--bg);color:var(--ink);border-radius:12px;overflow:hidden;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);height:min(620px,calc(100dvh - 300px));min-height:380px;transform:scale(.95);transition:transform .25s}
+.slide.cur{transform:none}.slide .ph{height:100%;min-height:0}.slide .ph .pic{width:100%;height:100%;aspect-ratio:auto}.slide .tx{overflow-y:auto;padding:22px 26px;display:flex;flex-direction:column;gap:10px}
+.slide h3{font-size:clamp(30px,3.1vw,42px);line-height:1.08}[lang=ar] .slide h3{line-height:1.3}.slide .sum{font-size:21px}.slide .act{position:sticky;bottom:-22px;background:var(--bg);padding:10px 0 22px;margin-bottom:-22px}.slide.end{display:block}.slide.end .tx{height:100%;justify-content:center}
+.heard{color:var(--mute);font-weight:600}.keep{position:absolute;bottom:10px;inset-inline-end:10px;background:#fff;color:#0b2529;border-color:#fff;padding:8px 12px;font-size:14px}.keep[aria-pressed=true]{background:var(--lit);border-color:var(--lit);color:var(--onlit)}
+#pager{display:flex;align-items:center;gap:12px;padding-block:2px 10px;max-width:620px;margin-inline:auto}#pager button{border:0;font-size:28px;width:48px;padding:0}#pager button:disabled{opacity:.35}#pager div{flex:1;text-align:center;font-size:14px}
+#bar2{height:6px;border-radius:3px;background:#ffffff40;margin-top:5px;overflow:hidden}#bar2 i{display:block;height:100%;background:var(--lit);width:0;transition:width .3s}
+body.deck{background:var(--tile)}.deck nav{padding-block:8px}.deck nav button{border-color:#ffffff70}.deck nav button[aria-pressed=true]{background:#fff;color:#0b2529;border-color:#fff}.deck #tabsb{background:var(--tile);color:#fff}
+.more{margin-top:20px}#status{margin:0;font-size:14px;padding-block:6px}
+@media(max-width:1000px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.grid article,.grid .half{grid-column:auto}.grid .odd{grid-column:1/-1}}
+@media(max-width:760px){#lead{grid-template-columns:minmax(0,1fr)}#lead .txt,[dir=rtl] #lead .txt{padding-inline:16px}.top p{order:3;width:100%}
+#scroll{display:block}#side{position:static;min-height:0}#side .pic{aspect-ratio:16/9;max-height:26vh}
+#dock .in{flex-wrap:nowrap}#dock select{flex:1 1 0}#dock .go{flex:none}#dock button{padding-inline:12px}.nopic{font-size:20px}
+.top{padding-block:10px;gap:8px}.ib{padding:8px 10px}.deck #date{font-size:13px}.slide{grid-template-columns:minmax(0,1fr);grid-template-rows:38% minmax(0,1fr);flex-basis:100%;height:max(360px,calc(100dvh - 312px));min-height:0}.slide .tx{padding:14px 16px 0}.slide .act{bottom:0;margin-bottom:0;padding:8px 0 12px}.slide h3{font-size:28px}.slide .sum{font-size:20px;display:block}.slide .act button{flex:1}.slide.end{display:block}
+.deck{padding-bottom:66px}
+#bar .row button{flex:1 1 auto;padding-inline:10px}#gear{flex:0 0 auto!important}
+.grid{grid-template-columns:minmax(0,1fr);gap:0}.grid article{display:grid;grid-template-columns:124px minmax(0,1fr);gap:4px 14px;padding-block:16px;border-top:1px solid var(--line);align-content:start}
+.grid article>.ph{grid-row:1/span 4}.grid article>.ph .pic{aspect-ratio:1}.grid h3,.grid .half h3{font-size:24px}.grid .sum,.grid .cred{display:none}.grid .act{grid-column:1/-1}.grid .act button{flex:1}
+.grid .pick{top:6px;inset-inline-end:6px;padding:6px 10px;font-size:13px}section h2{margin:24px 0 8px}}
+@media(prefers-reduced-motion:no-preference){#words .w{transition:background .08s}#scroll{scroll-behavior:smooth}}
+@media(max-width:480px){.top{gap:8px 6px}.top .ib{padding-inline:8px}}
+</style>
+</head>
+<body>
+<header class="band"><div class="in top"><h1 id="name">NarraPaper</h1><p id="date"></p><select id="edition" hidden></select><button id="fresh" class="ib" hidden><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11.500A8 8 0 1 0 18 17.500M20.500 5.500v6h-6"/></svg></button><button id="spin" class="ib"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="9.500"/><ellipse cx="12" cy="12" rx="4.200" ry="9.500"/><path d="M2.500 12h19M4 7h16M4 17h16"/></svg></button><button id="view" class="ib"></button><button id="lang" class="ib"></button></div></header>
+<div id="note" class="band" hidden><p class="in"></p></div>
+<main>
+<div id="tabsb" class="band"><div class="in"><p id="status" role="status" hidden></p><nav id="tabs"></nav></div></div>
+<div id="deckbox"><div id="deck" tabindex="0"></div><div id="pager" class="band"><button id="pp">‹</button><div><span id="pn"></span><div id="bar2"><i></i></div></div><button id="pf">›</button></div></div>
+<div id="lead"></div>
+<div class="band" id="listbox"><div class="in"><input id="find" type="search" autocomplete="off"><div id="news"><p id="wait">Loading today's edition… جارٍ تحميل عدد اليوم…</p></div></div></div>
+</main>
+<footer class="band"><div class="in" id="foot"></div></footer>
+<div id="dock" hidden><div class="in"><select id="ask"></select><button id="clear" hidden></button><button class="go" id="all"></button></div></div>
+<dialog id="stage" aria-labelledby="sh">
+<div id="head"><button id="close"></button><div id="count"><button id="prev">‹</button><span id="pos"></span><button id="skip2">›</button></div><button id="lang2"></button></div>
+<div id="scroll"><div id="side"></div><div id="words"></div></div>
+<div id="bar"><p id="msg" role="status" hidden></p><button id="fixv" hidden></button><p class="q" id="q" role="status"></p><p id="ref"></p>
+<div class="row"><button id="yes" class="go"></button><button id="rest"></button><button id="skip"></button><button id="back"></button><button id="fwd"></button><button id="gear" aria-expanded="false" aria-controls="set"></button></div>
+<div class="row set" id="set" hidden><label for="voice"><span id="vt"></span><select id="voice"></select></label><label for="rate"><span id="rt"></span><select id="rate"><option value="0.8">0.8×</option><option value="1">1×</option><option value="1.2">1.2×</option><option value="1.4">1.4×</option></select></label><label for="ask2"><span id="at"></span><select id="ask2"></select></label></div></div>
+</dialog>
+<script>if(window.Native)document.write('<script src="native.js"><\/script>')</script>
+<script>
+{
+const LIVE=window.NP_LIVE||null;
+const T={
+en:{name:'NarraPaper',other:'العربية',tabs:{all:'All news',breaking:'Breaking',iraq:'Iraq',mideast:'Middle East',world:'World',small:'Small but matters',saved:'Saved'},flash:'Breaking',read:'Read this to me',open:'Read it myself',pick:'Choose',picked:'Chosen',
+asks:{line:'Ask before each line',story:'Ask before each story',off:'Read without asking'},askl:'Permission',all:n=>`Read all ${n}`,mine:n=>`Read my ${n}`,clear:'Clear',
+q:'Shall I read this story?',ql:'Shall I read this line?',yes:'Yes, read it',rest:'Read the rest',skip:'Skip story',skipl:'Skip line',close:'Close',pause:'Pause',resume:'Continue',back:'Previous line',fwd:'Next line',prev:'Previous story',next:'Next story',pos:(i,n)=>`Story ${i} of ${n}`,reading:'Reading',paused:'Paused',wait:'Preparing the voice. This can take up to a minute.',cancel:'Cancel',done:'That was the last story.',again:'Read it again',first:'Start from the first story',gear:'Voice and speed',voice:'Voice',rate:'Speed',claude:'Claude voice',device:'Device voice',photo:'Photo: ',nocap:'This picture ran with the report. We could not confirm when or where it was taken.',brief:'(summary only)',src:'Sources: ',ref:'Source for this line: ',upd:'Updated ',bgd:' Baghdad time',
+old:d=>`This edition is from ${d}. The next one has not arrived yet.`,past:d=>`You are reading a past edition, from ${d}.`,
+novoice:'No English voice is available here. Open this page in Chrome, or install an English voice in your phone’s text-to-speech settings.',fail:'The voice stopped. Press Continue to try again, or choose another voice.',busy:'The voice is busy. Wait a minute, then press Continue.',denied:'Claude’s voice is turned off for this page. Choose another voice, or allow it and press Continue.',none:'No stories here yet.',nosave:'Press Save on a story to keep it here.',save:'Save',kept:'Saved',heard:'Heard',spin:'Surprise me: jump to a random story',list:'List',deck:'Cards',find:'Search the news',more:n=>`Show ${n} more`,from:'Read on from here',at:(i,n,h)=>`${i} of ${n}, ${h} heard`,endh:'You’ve reached the end',endp:(h,n)=>h?`You’ve listened to ${h} of ${n} stories.`:'Swipe back and pick a story to hear.',streak:n=>`${n} days in a row. See you tomorrow.`,again2:'Back to the first story',fresh:'Refresh',loading:(a,b)=>`Getting news: ${a} of ${b} outlets`,got:(n,b)=>`${n} new stories`+(b?`. ${b} outlets did not answer.`:'.'),offline:'No outlet answered. Check your connection. You are seeing saved news.',fixv:'Get voices for this phone',livefoot:['Headlines and summaries come directly from each outlet, in its own words. NarraPaper does not check or translate them. Open the source for the full report.'],load:'The edition could not be loaded. Check your connection and open the page again.',
+foot:['Stories are short summaries written by Claude from the linked reports, in both languages. Open the source to check a detail or read the full report.','News changes quickly. Each edition shows what was reported at the time it was updated.']},
+ar:{name:'نارا بيبر',other:'English',tabs:{all:'كل الأخبار',breaking:'عاجل',iraq:'العراق',mideast:'الشرق الأوسط',world:'العالم',small:'أخبار صغيرة مهمة',saved:'المحفوظة'},flash:'عاجل',read:'اقرأ لي هذا الخبر',open:'سأقرؤه بنفسي',pick:'اختيار',picked:'تم اختياره',
+asks:{line:'اسألني قبل كل جملة',story:'اسألني قبل كل خبر',off:'اقرأ دون سؤال'},askl:'الإذن',all:n=>`اقرأ الكل (${n})`,mine:n=>`اقرأ المختار (${n})`,clear:'إلغاء الاختيار',
+q:'هل أقرأ هذا الخبر؟',ql:'هل أقرأ هذه الجملة؟',yes:'نعم، اقرأ',rest:'اقرأ الباقي',skip:'تخطي الخبر',skipl:'تخطي الجملة',close:'إغلاق',pause:'إيقاف مؤقت',resume:'متابعة',back:'الجملة السابقة',fwd:'الجملة التالية',prev:'الخبر السابق',next:'الخبر التالي',pos:(i,n)=>`الخبر ${i} من ${n}`,reading:'جارٍ القراءة',paused:'متوقف مؤقتاً',wait:'جارٍ تجهيز الصوت. قد يستغرق ذلك دقيقة.',cancel:'إلغاء',done:'كان هذا آخر خبر.',again:'أعد القراءة',first:'ابدأ من الخبر الأول',gear:'الصوت والسرعة',voice:'الصوت',rate:'السرعة',claude:'صوت Claude',device:'صوت الجهاز',photo:'الصورة: ',nocap:'نُشرت هذه الصورة مع التقرير، ولم نتمكن من تأكيد تاريخها أو مكانها.',brief:'(الملخص فقط)',src:'المصادر: ',ref:'مصدر هذه الجملة: ',upd:'آخر تحديث: ',bgd:' بتوقيت بغداد',
+old:d=>`هذا العدد صادر في ${d}، ولم يصل العدد التالي بعد.`,past:d=>`أنت تقرأ عدداً سابقاً صدر في ${d}.`,
+novoice:'لا يتوفر هنا صوت عربي. افتح الصفحة في متصفح Chrome، أو ثبّت صوتاً عربياً من إعدادات تحويل النص إلى كلام في هاتفك.',fail:'توقف الصوت. اضغط «متابعة» للمحاولة مجدداً أو اختر صوتاً آخر.',busy:'الصوت مشغول الآن. انتظر دقيقة ثم اضغط «متابعة».',denied:'صوت Claude غير مسموح به في هذه الصفحة. اختر صوتاً آخر، أو اسمح به ثم اضغط «متابعة».',none:'لا أخبار هنا بعد.',nosave:'اضغط «حفظ» على أي خبر ليبقى هنا.',save:'حفظ',kept:'محفوظ',heard:'سمعته',spin:'فاجئني بخبر عشوائي',list:'قائمة',deck:'بطاقات',find:'ابحث في الأخبار',more:n=>`عرض ${n} أخرى`,from:'اقرأ من هنا',at:(i,n,h)=>`${i} من ${n}، سمعت ${h}`,endh:'وصلت إلى النهاية',endp:(h,n)=>h?`استمعت إلى ${h} من ${n}.`:'ارجع واختر خبراً لتسمعه.',streak:n=>`${n} أيام متتالية. نلتقي غداً.`,again2:'العودة إلى الخبر الأول',fresh:'تحديث',loading:(a,b)=>`جارٍ جلب الأخبار: ${a} من ${b} مصدراً`,got:(n,b)=>`أخبار جديدة: ${n}`+(b?`. مصادر لم تستجب: ${b}.`:'.'),offline:'لم يستجب أي مصدر. تحقق من الاتصال. تظهر لك الأخبار المحفوظة.',fixv:'تنزيل أصوات لهذا الهاتف',livefoot:['العناوين والملخصات تصل مباشرة من كل مصدر وبكلماته. لا يتحقق NarraPaper منها ولا يترجمها. افتح المصدر لقراءة التقرير كاملاً.'],load:'تعذّر تحميل العدد. تحقق من الاتصال وافتح الصفحة من جديد.',
+foot:['الأخبار ملخصات قصيرة كتبها Claude بالعربية والإنجليزية اعتماداً على التقارير المرتبطة. افتح المصدر للتحقق من أي تفصيل أو لقراءة التقرير كاملاً.','تتغير الأخبار بسرعة، وكل عدد يعرض ما نُشر حتى وقت تحديثه.']}};
+const OUT={'Shafaq News':'شفق نيوز','Rudaw':'رووداو','Al Jazeera':'الجزيرة','BBC News':'بي بي سي','The National':'ذا ناشيونال','The Nation':'ذا نيشن','Reuters':'رويترز'};
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const mem={get(k,d){try{return localStorage.getItem('np-'+k)??d}catch{return d}},set(k,v){try{localStorage.setItem('np-'+k,v)}catch{}}};
+const jget=(k,d)=>{try{return JSON.parse(mem.get(k,''))??d}catch{return d}};
+let heard=new Set(jget('heard',[])),saved=jget('saved',[]),days=jget('days',[]),view=mem.get('view','deck'),find='',cur=null,shown=40,lim={};
+let L=mem.get('lang',(navigator.language||'').startsWith('ar')?'ar':'en'),data=null,ed=null,tab='all',picks=new Set(),t=T[L],ask=mem.get('mode','story');
+if(!T.en.asks[ask])ask='story';
+const when=(d,o)=>{const x=new Date(d);return isNaN(x)?'':new Intl.DateTimeFormat(L==='ar'?'ar-IQ-u-nu-latn':'en-GB',{timeZone:'Asia/Baghdad',...o}).format(x)};
+const DAY={weekday:'long',day:'numeric',month:'long'},HM={hour:'numeric',minute:'2-digit'};
+const hot=s=>s.breaking&&ed===data.editions[0]&&Date.now()-new Date(s.time)<18*36e5;
+const front=a=>[...a.filter(hot),...a.filter(s=>!hot(s))];
+const have=()=>ed.stories.filter(s=>s[L]);
+/* With live news, take turns between sections so no single outlet or region fills the start. */
+const weave=a=>{if(!LIVE)return a;const g=['iraq','mideast','iraq','world','small'],o={};a.forEach(s=>(o[s.region]??=[]).push(s));const out=[];while(out.length<a.length)for(const k of g){const x=o[k]?.shift();if(x)out.push(x)}return out};
+const match=s=>!find||(s[L].h+' '+s[L].body.join(' ')+' '+s.sources.map(x=>x.name+' '+outlet(x.name)).join(' ')).toLowerCase().includes(find);
+const list=()=>tab==='saved'?saved.filter(s=>s[L]&&match(s)):(a=>tab==='all'?front(weave(a)):front(a))(have().filter(s=>match(s)&&(tab==='all'||(tab==='breaking'?hot(s):s.region===tab))));
+const isKept=s=>saved.some(x=>x.id===s.id),byId=i=>ed.stories.find(s=>s.id===i)||saved.find(s=>s.id===i);
+const okUrl=u=>/^https:\/\//.test(u||''),outlet=n=>L==='ar'&&OUT[n]||n;
+const shot=s=>!s.photo?'':/^photos\/[\w.-]+$/.test(s.photo.file||'')?s.photo.file:LIVE&&okUrl(s.photo.url)?s.photo.url:'';
+const pic=s=>shot(s)?`<img class="pic" loading="lazy" src="${esc(shot(s))}" alt="${esc(s.photo[L]||t.nocap)}" data-r="${esc(s.region)}">`:`<div class="pic nopic">${esc(t.tabs[s.region])}</div>`;
+const card=s=>`<div class="ph">${pic(s)}<button class="pick" data-pick="${esc(s.id)}" aria-pressed="${picks.has(s.id)}">${picks.has(s.id)?t.picked:t.pick}</button><button class="keep" data-keep="${esc(s.id)}" aria-pressed="${isKept(s)}">${isKept(s)?t.kept:t.save}</button></div>`;
+const cred=s=>s.photo?`<p class="cred">${esc(s.photo[L]||t.nocap)} ${esc(t.photo)}<bdi>${esc(outlet(s.photo.credit))}</bdi></p>`:'';
+const meta=s=>`<p class="meta">${hot(s)?`<span class="flash">${t.flash}</span>`:''}<span>${esc(t.tabs[s.region])}</span><span>${esc(when(s.time,{day:'numeric',month:'long',...HM}))}</span>${heard.has(s.id)?`<span class="heard">${t.heard}</span>`:''}</p>`;
+const link=x=>`<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(outlet(x.name))}</a>${x.brief?` ${t.brief}`:''}`;
+const src=s=>`<p class="src">${t.src}${s.sources.filter(x=>okUrl(x.url)).map(link).join('')}</p>`;
+const acts=s=>`<div class="act"><button class="go" data-read="${esc(s.id)}">${t.read}</button><button class="open" data-open="${esc(s.id)}">${t.open}</button></div>`;
+const askOpts=()=>Object.entries(t.asks).map(([k,v])=>`<option value="${k}"${k===ask?' selected':''}>${v}</option>`).join('');
+function dock(){const n=picks.size;$('all').textContent=n?t.mine(n):view==='deck'?t.from:t.all(list().length);$('all').disabled=!n&&!list().length;$('clear').hidden=!n;$('clear').textContent=t.clear}
+function grid(r){const n=r.length,k=n===1?0:n%3===1?4:n%3===2?2:0;return `<div class="grid">${r.map((s,i)=>`<article class="${n===1?'full ':''}${i<k?'half ':''}${n%2&&!i?'odd':''}">${card(s)}${meta(s)}<h3>${esc(s[L].h)}</h3><p class="sum">${esc(s[L].body[0])}</p>${src(s)}${cred(s)}${acts(s)}</article>`).join('')}</div>`}
+function draw(){t=T[L];document.documentElement.lang=L;document.documentElement.dir=L==='ar'?'rtl':'ltr';
+ $('name').textContent=t.name;for(const i of['lang','lang2']){$(i).textContent=t.other;$(i).lang=L==='ar'?'en':'ar'}
+ $('ask').innerHTML=$('ask2').innerHTML=askOpts();$('ask').setAttribute('aria-label',t.askl);$('foot').innerHTML=(LIVE?t.livefoot:t.foot).map(p=>`<p>${p}</p>`).join('');
+ if(!ed)return;
+ $('date').textContent=t.upd+when(ed.updated,{...DAY,...HM})+t.bgd;
+ const latest=ed===data.editions[0],late=latest&&Date.now()-new Date(ed.updated)>27*36e5,day=when(ed.updated,DAY);
+ $('note').hidden=latest&&!late;$('note').firstChild.textContent=latest?t.old(day):t.past(day);
+ $('edition').hidden=data.editions.length<2;$('edition').innerHTML=data.editions.map((e,i)=>`<option value="${i}"${e===ed?' selected':''}>${esc(when(e.updated,{weekday:'short',day:'numeric',month:'short'}))}</option>`).join('');
+ const any=have().some(hot);if(tab==='breaking'&&!any)tab='all';const has=k=>k==='all'||k==='saved'||(k==='breaking'?any:have().some(s=>s.region===k));if(!has(tab))tab='all';
+ $('tabs').innerHTML=Object.keys(t.tabs).filter(has).map(k=>`<button data-tab="${k}" aria-pressed="${k===tab}">${t.tabs[k]}</button>`).join('');
+ document.body.classList.toggle('deck',view==='deck');$('view').textContent=view==='deck'?t.list:t.deck;$('spin').setAttribute('aria-label',t.spin);$('spin').title=t.spin;$('fresh').hidden=!LIVE;$('fresh').setAttribute('aria-label',t.fresh);$('fresh').title=t.fresh;$('find').placeholder=t.find;$('find').setAttribute('aria-label',t.find);
+ $('deckbox').hidden=view!=='deck';$('lead').hidden=$('listbox').hidden=document.querySelector('footer').hidden=view==='deck';
+ view==='deck'?drawDeck():drawList();noPhoto();$('dock').hidden=false;dock()}
+function noPhoto(){document.querySelectorAll('img.pic').forEach(i=>{i.onerror=()=>{const d=document.createElement('div');d.className='pic nopic';d.textContent=t.tabs[i.dataset.r];i.replaceWith(d)}})}
+const empty=()=>tab==='saved'&&!find?t.nosave:t.none;
+function drawList(){const ss=list(),lead=find||tab==='saved'?null:ss[0],rest=lead?ss.slice(1):ss;
+ $('lead').innerHTML=lead?`${card(lead)}<div class="txt">${meta(lead)}<h2>${esc(lead[L].h)}</h2><p class="sum">${esc(lead[L].body[0]||'')}</p>${acts(lead)}${src(lead)}${cred(lead)}</div>`:'';
+ const parts=tab==='all'&&!find?[['breaking',rest.filter(hot)],...['iraq','mideast','small','world'].map(g=>[g,rest.filter(s=>!hot(s)&&s.region===g)])]:[['',rest]];
+ $('news').innerHTML=!ss.length?`<p>${empty()}</p>`:parts.filter(x=>x[1].length).map(([g,r])=>{const n=lim[g]||(g?9:24);return `<section>${g?`<h2>${t.tabs[g]}</h2>`:''}${grid(r.slice(0,n))}${r.length>n?`<button class="more" data-more="${g}">${t.more(Math.min(24,r.length-n))}</button>`:''}</section>`}).join('')}
+
+/* The swipe deck: a native sideways scroller, filled 40 stories at a time. */
+const slide=s=>`<article class="slide" data-id="${esc(s.id)}">${card(s)}<div class="tx">${meta(s)}<h3>${esc(s[L].h)}</h3>${s[L].body.slice(0,2).map(x=>`<p class="sum">${esc(x)}</p>`).join('')}${src(s)}${acts(s)}</div></article>`;
+let ids=[];
+function drawDeck(){const ss=list();ids=ss.map(s=>s.id);let k=Math.max(0,ids.indexOf(cur));if(k>=shown)shown=k+20;
+ $('deck').innerHTML=ss.slice(0,shown).map(slide).join('')+(ss.length<=shown?endCard(ss):'');cur=ids[k]??null;seek(k,false);mark()}
+function endCard(ss){const h=ss.filter(s=>heard.has(s.id)).length,n=streak();return `<article class="slide end"><div class="tx"><h3>${ss.length?t.endh:empty()}</h3>${ss.length?`<p class="sum">${t.endp(h,ss.length)}</p>${n>1?`<p class="sum">${t.streak(n)}</p>`:''}<div class="act"><button class="go" data-first="1">${t.again2}</button></div>`:''}${(LIVE?t.livefoot:t.foot).map(p=>`<p class="cred">${p}</p>`).join('')}</div></article>`}
+const slides=()=>[...$('deck').children];
+function pos(){const d=$('deck').getBoundingClientRect(),m=d.left+d.width/2;let b=0,x=1e9;slides().forEach((e,i)=>{const r=e.getBoundingClientRect(),v=Math.abs(r.left+r.width/2-m);if(v<x){x=v;b=i}});return b}
+function seek(i,smooth=true){const e=slides()[i];if(!e)return;const d=$('deck').getBoundingClientRect(),r=e.getBoundingClientRect(),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;$('deck').scrollTo({left:$('deck').scrollLeft+r.left+r.width/2-d.left-d.width/2,behavior:smooth&&!calm?'smooth':'instant'})}
+function mark(){const i=pos(),n=ids.length,h=ids.filter(x=>heard.has(x)).length;slides().forEach((e,j)=>e.classList.toggle('cur',j===i));$('pn').textContent=n?t.at(Math.min(i+1,n),n,h):'';$('bar2').firstChild.style.width=(n?Math.min(i+1,n)/n*100:0)+'%';
+ $('pp').disabled=!i;$('pf').disabled=i>=slides().length-1;$('pp').setAttribute('aria-label',t.prev);$('pf').setAttribute('aria-label',t.next);
+ const id=ids[i];if(id&&id!==cur){cur=id;try{navigator.vibrate?.(8)}catch{}}
+ LIVE?.photos?.(ids.slice(i,i+4).map(byId).filter(s=>s&&!s.photo),s=>{const e=slides().find(x=>x.dataset.id===s.id)?.querySelector('.nopic');if(e){e.outerHTML=pic(s);noPhoto()}});
+ if(ids.length>shown&&i>shown-8){const from=shown;shown+=40;$('deck').insertAdjacentHTML('beforeend',ids.slice(from,shown).map(x=>slide(byId(x))).join('')+(ids.length<=shown?endCard(list()):''));noPhoto()}}
+const day=(o=0)=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Baghdad'}).format(Date.now()-o*864e5);
+function streak(){let n=0;while(days.includes(day(n)))n++;return n}
+function markHeard(id){heard.add(id);mem.set('heard',JSON.stringify([...heard].slice(-1500)));if(!days.includes(day())){days=[...days,day()].slice(-60);mem.set('days',JSON.stringify(days))}}
+function surprise(){const a=list().filter(s=>s.id!==cur),f=a.filter(s=>!heard.has(s.id)),x=f.length?f:a;if(!x.length)return;const small=x.filter(s=>s.region==='small'),p=small.length&&Math.random()<.5?small:x,s=p[Math.random()*p.length|0];
+ const b=$('spin');b.classList.remove('go2');void b.offsetWidth;b.classList.add('go2');if(view==='deck'){cur=s.id;drawDeck();noPhoto();dock()}else open([s.id],false)}
+
+
+/* Voices: the device's own voice first, because it reports each word; Claude's voice as the alternative. */
+const syn=window.speechSynthesis,dead=new Set();let tts=null,ttsDone=false,vs=[];
+const vl=v=>v.lang.replace('_','-').toLowerCase();
+function voices(){vs=syn?syn.getVoices():[];const v=vs.filter(x=>vl(x).startsWith(L)&&!dead.has(x.voiceURI)).sort((a,b)=>b.localService-a.localService);
+ const o=v.map(x=>[x.voiceURI,x.name]);if(tts)o.push(['claude',t.claude]);
+ const keep=mem.get('voice-'+L,'');$('voice').innerHTML=o.map(([a,b])=>`<option value="${esc(a)}"${a===keep?' selected':''}>${esc(b)}</option>`).join('');$('voice').closest('label').hidden=!o.length}
+if(syn)syn.addEventListener?.('voiceschanged',voices);
+const ttsP=Promise.resolve(window.claude?.use?.('tts')).then(x=>{if(x){tts=x;x.onLine?.(e=>cloud.line?.(e));x.onPosition?.(e=>cloud.pos?.(e))}}).catch(()=>{}).finally(()=>{ttsDone=true;voices()});
+
+let q=[],at=0,mode='ask',run=0,sent=0,word=0,spans=[],lines=[],timer=0,held=false,rest=false,last=Promise.resolve(),lock=null,cps={en:14.5,ar:12};
+const story=()=>q[at],byLine=()=>ask==='line'&&!rest;
+function paintStory(){const s=story();lines=[s[L].h,...s[L].body].map(x=>({text:x,w:[...x.matchAll(/\S+/g)].map(m=>[m.index,m[0]])}));
+ $('side').innerHTML=pic(s)+`<div>${cred(s)}${meta(s)}${src(s)}</div>`;
+ $('words').innerHTML=lines.map((l,i)=>{const b=l.w.map(([,m],j)=>`<span class="w" data-s="${i}" data-w="${j}">${esc(m)}</span>`).join(' ');return i?`<p>${b}</p>`:`<h2 id="sh">${b}</h2>`}).join('');
+ spans=lines.map((l,i)=>[...$('words').children[i].children])}
+function begin(){sent=word=0;rest=false;paintStory();$('scroll').scrollTop=0;ref()}
+function ref(){const s=story(),ix=sent?s.lines?.[sent-1]:s.sources.map((_,i)=>i),x=(ix||[]).map(i=>s.sources[i]).filter(x=>x&&okUrl(x.url));$('ref').innerHTML=x.length?t.ref+x.map(link).join(L==='ar'?'، ':', '):''}
+function lit(s,w,mark=true){const moved=s!==sent;sent=s;word=w;if(moved)ref();$('words').querySelector('.now')?.classList.remove('now');[...$('words').children].forEach((p,i)=>p.classList.toggle('on',i===s));
+ const e=spans[s]?.[w];if(!e)return;if(mark)e.classList.add('now');const r=e.getBoundingClientRect(),b=$('scroll').getBoundingClientRect();if(r.top<b.top+30||r.bottom>b.bottom-70)$('scroll').scrollTop+=r.top-b.top-b.height*.3}
+function say(m){$('msg').hidden=!m;$('msg').textContent=m||''}
+function bar(){const n=q.length,i=at+1,M=mode,asking=M==='ask'||M==='askline',on=M==='play'||M==='pause';
+ $('pos').textContent=t.pos(i,n);$('prev').disabled=at<1;$('skip2').disabled=i>=n;$('prev').setAttribute('aria-label',t.prev);$('skip2').setAttribute('aria-label',t.next);
+ $('q').textContent={ask:t.q,askline:t.ql,play:t.reading,pause:t.paused,wait:t.wait,end:t.done}[M];
+ $('yes').textContent={ask:t.yes,askline:t.yes,play:t.pause,pause:t.resume,wait:t.cancel,end:t.again}[M];
+ $('rest').textContent=M==='end'?t.first:t.rest;$('rest').hidden=!(M==='askline'||(M==='end'&&n>1));
+ $('skip').textContent=M==='askline'?t.skipl:t.skip;$('skip').hidden=!(M==='askline'||(M==='ask'&&i<n));
+ $('back').textContent=t.back;$('fwd').textContent=t.fwd;$('back').hidden=$('fwd').hidden=!on;$('back').disabled=!sent&&!word;$('fixv').hidden=!(window.Native&&$('msg').textContent===t.novoice);$('fixv').textContent=t.fixv;
+ $('close').textContent=t.close;$('gear').textContent=t.gear;$('vt').textContent=t.voice;$('rt').textContent=t.rate;$('at').textContent=t.askl}
+function set(m,msg){mode=m;say(msg);bar()}
+function hush(){run++;held=false;clearInterval(timer);try{syn?.cancel()}catch{}try{tts?.stop()}catch{}}
+async function awake(on){window.Native?.keepAwake?.(!!on);try{if(on&&!lock){lock=await navigator.wakeLock.request('screen');lock.onrelease=()=>lock=null}else if(!on&&lock){await lock.release();lock=null}}catch{lock=null}}
+/* Estimate of the word being spoken, for voices that report no word positions. */
+function guess(l,from,ms,speed){let c=ms/1000*speed;for(let j=from;j<l.w.length;j++){c-=l.w[j][1].length+1+(/[.,،؛:]$/.test(l.w[j][1])?4:0);if(c<0)return j}return l.w.length-1}
+function device(l,from,v,my){return new Promise((ok,no)=>{const off=l.w[from][0],u=window._npu=new SpeechSynthesisUtterance(l.text.slice(off)),rate=+$('rate').value;let real=false,t0=0;
+ if(v)u.voice=v;u.lang=v?v.lang.replace('_','-'):L==='ar'?'ar-SA':'en-US';u.rate=rate;
+ const late=setTimeout(()=>{if(!t0&&my===run)no(Error('silent'))},tts?2200:5000);
+ u.onstart=()=>{t0=performance.now();clearInterval(timer);timer=setInterval(()=>{if(my!==run)return clearInterval(timer);if(!real)lit(sent,guess(l,from,performance.now()-t0,cps[L]*rate))},90)};
+ u.onboundary=e=>{if(my!==run||e.name==='sentence')return;const p=off+e.charIndex;let j=l.w.findLastIndex(x=>x[0]<=p);if(j<0)j=0;if(j>from)real=true;if(real)lit(sent,j)};
+ u.onend=()=>{clearTimeout(late);clearInterval(timer);if(my!==run)return no(Error('old'));if(!t0)return no(Error('silent'));if(!real&&from===0&&l.text.length>40){const s=(performance.now()-t0)/1000,c=l.text.length/s/rate;if(c>5&&c<30)cps[L]=(cps[L]+c)/2}ok()};
+ u.onerror=e=>{clearTimeout(late);clearInterval(timer);no(Error(e.error))};syn.speak(u)})}
+async function cloud(from0,end,my,again){await Promise.race([last,new Promise(r=>setTimeout(r,800))]);if(my!==run)throw Error('old');
+ const rate=+$('rate').value,w0=word,part=lines.slice(from0,end).map((l,i)=>({text:i?l.text:l.text.slice(l.w[w0][0]),id:String(from0+i),...(L==='en'?{language:'en'}:{})}));
+ let cur=from0,f=w0;
+ cloud.line=({id})=>{if(my!==run)return;const n=+id;if(!lines[n])return;if(n!==cur)f=0;cur=n;lit(cur,f)};
+ cloud.pos=({ms})=>{if(my===run&&mode==='play')lit(cur,guess(lines[cur],f,ms,cps[L]*rate))};
+ const p=tts.speak(part,{rate});last=Promise.resolve(p).catch(()=>{});
+ try{await p}catch(e){if(e?.code==='busy'&&!again&&my===run){await new Promise(r=>setTimeout(r,700));if(my===run)return cloud(sent,end,my,true)}throw e}}
+async function play(){hush();const my=run;let v=null;voices();
+ if(!$('voice').options.length&&!ttsDone){set('wait');await ttsP;if(my!==run)return}
+ awake(true);set('play');
+ const pick=$('voice').value;v=vs.find(x=>x.voiceURI===pick);const end=byLine()?sent+1:lines.length;
+ try{
+  if(pick==='claude'&&tts)await cloud(sent,end,my);
+  else if(v||syn){for(let i=sent,w=word;i<end;i++,w=0){lit(i,w);await device(lines[i],w,v,my)}}
+  else throw Error('novoice');
+  if(my!==run)return;
+  if(end>=lines.length)markHeard(story().id);
+  if(end<lines.length){lit(end,0,false);set('askline');$('yes').focus()}
+  else if(at+1<q.length)go(at+1);
+  else{$('words').querySelector('.now')?.classList.remove('now');set('end');awake(false)}
+ }catch(e){if(my!==run)return;const c=e?.code||e?.message;
+  if(pick!=='claude'){if(v&&c!=='interrupted'&&c!=='canceled'){dead.add(v.voiceURI);if(!ttsDone){set('wait');await ttsP;if(my!==run)return}voices();if($('voice').options.length)return play()}
+   hush();return set('pause',v&&c==='interrupted'?t.fail:t.novoice)}
+  if(held){held=false;return}
+  const m=c==='busy'||c==='rate_limited'?t.busy:c==='not_granted'?t.denied:c==='viewer_stopped'||c==='stopped'?'':t.fail;hush();set('pause',m)}}
+/* Move to story n: ask first, unless the listener chose to be read to without questions. */
+function go(n){hush();at=n;begin();if(ask==='off')play();else if(ask==='line'){lit(0,0,false);set('askline')}else set('ask');if(ask!=='off')$('yes').focus()}
+function open(ids,start){q=ids.map(byId).filter(Boolean);if(!q.length)return;hush();at=0;voices();$('rate').value=mem.get('rate','1');
+ if(!$('stage').open){$('stage').showModal();try{if(!history.state?.np)history.pushState({np:1},'')}catch{}}
+ document.body.classList.add('lock');if(start){begin();play()}else go(0)}
+function shut(){hush();awake(false);document.body.classList.remove('lock');if($('stage').open){$('stage').close();if(ed){cur=story()?.id??cur;draw()}}}
+function jump(s,w){if(s>=lines.length){if(at+1<q.length)go(at+1);return}const p=mode==='play';hush();lit(Math.max(0,s),w);if(p)play();else set('pause')}
+function swap(){L=L==='ar'?'en':'ar';mem.set('lang',L);const inside=$('stage').open,m=mode;if(inside)hush();const gone=inside&&!story()[L];if(gone){picks.clear();cur=null}draw();voices();if(gone)return shut();
+ if(inside){const k=sent;paintStory();word=0;lit(Math.min(k,lines.length-1),0,m==='pause');ref();if(m==='play'||m==='wait')play();else set(m)}}
+function setAsk(v){ask=v;rest=false;mem.set('mode',v);$('ask').value=$('ask2').value=v;if($('stage').open&&mode==='play')play()}
+
+document.addEventListener('click',e=>{const b=e.target.closest('button,.w');if(!b)return;const d=b.dataset;
+ if(d.tab){tab=d.tab;cur=null;shown=40;draw();document.querySelector(`[data-tab="${tab}"]`)?.focus()}
+ else if(d.more!==undefined){lim[d.more]=(lim[d.more]||(d.more?9:24))+24;const y=scrollY;draw();scrollTo(0,y)}
+ else if(d.first)seek(0);
+ else if(d.keep){const s=byId(d.keep),k=isKept(s);saved=k?saved.filter(x=>x.id!==s.id):[s,...saved].slice(0,200);mem.set('saved',JSON.stringify(saved));b.setAttribute('aria-pressed',!k);b.textContent=k?t.save:t.kept}
+ else if(d.read)open([d.read],true);else if(d.open)open([d.open],false);
+ else if(d.pick){picks.has(d.pick)?picks.delete(d.pick):picks.add(d.pick);b.setAttribute('aria-pressed',picks.has(d.pick));b.textContent=picks.has(d.pick)?t.picked:t.pick;dock()}
+ else if(d.w){hush();lit(+d.s,+d.w);play()}});
+$('all').onclick=()=>{const a=list().map(s=>s.id);open(picks.size?front([...picks].map(byId).filter(s=>s?.[L])).map(s=>s.id):view==='deck'?a.slice(Math.max(0,a.indexOf(cur))):a,ask==='off')};
+$('clear').onclick=()=>{picks.clear();draw()};
+$('ask').onchange=$('ask2').onchange=e=>setAsk(e.target.value);
+$('lang').onclick=$('lang2').onclick=swap;
+$('edition').onchange=e=>{ed=data.editions[+e.target.value];picks.clear();cur=null;draw()};
+$('yes').onclick=()=>{
+ if(mode==='play'){if($('voice').value==='claude'&&tts?.pause){held=true;try{tts.pause()}catch{}}else hush();set('pause')}
+ else if(mode==='wait'){hush();set('pause')}
+ else if(mode==='pause'&&held){held=false;set('play');try{tts.resume()}catch{play()}}
+ else{if(mode==='end')begin();play()}};
+$('rest').onclick=()=>{if(mode==='end')return go(0);rest=true;play()};
+$('skip').onclick=()=>{if(mode!=='askline')return go(at+1);if(sent+1<lines.length){lit(sent+1,0,false);set('askline')}else if(at+1<q.length)go(at+1);else set('end')};
+$('prev').onclick=()=>{if(at)go(at-1)};$('skip2').onclick=()=>{if(at+1<q.length)go(at+1)};
+$('back').onclick=()=>jump(word>2?sent:sent-1,0);$('fwd').onclick=()=>jump(sent+1,0);
+$('gear').onclick=()=>{const h=$('set').hidden=!$('set').hidden;$('gear').setAttribute('aria-expanded',!h)};
+$('close').onclick=shut;$('stage').addEventListener('close',shut);addEventListener('popstate',()=>{if($('stage').open)shut()});
+$('voice').onchange=e=>{mem.set('voice-'+L,e.target.value);if(mode==='play'||held){const p=mode==='play';hush();if(p)play()}};
+$('rate').onchange=e=>{mem.set('rate',e.target.value);if(mode==='play')play();else if(held)hush()};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&mode==='play'&&$('stage').open)awake(true)});
+addEventListener('pagehide',hush);
+$('view').onclick=()=>{view=view==='deck'?'list':'deck';mem.set('view',view);if(view==='deck'){find='';$('find').value=''}draw();scrollTo(0,0)};
+$('spin').onclick=surprise;$('pp').onclick=()=>seek(pos()-1);$('pf').onclick=()=>seek(pos()+1);
+let ft=0,st=0;$('find').oninput=e=>{clearTimeout(ft);ft=setTimeout(()=>{find=e.target.value.trim().toLowerCase();lim={};draw()},180)};
+$('deck').addEventListener('scroll',()=>{clearTimeout(st);st=setTimeout(mark,70)},{passive:true});addEventListener('resize',()=>{if(view==='deck'&&ed){const k=ids.indexOf(cur);if(k>=0)seek(k,false)}});
+const step=e=>(e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0)*(L==='ar'?-1:1);
+$('deck').addEventListener('keydown',e=>{const k=step(e);if(k){e.preventDefault();seek(pos()+k)}});
+/* Swipe between stories inside the reader. */
+let tx=0,ty=0,tn=0;$('scroll').addEventListener('touchstart',e=>{tn=e.touches.length;tx=e.touches[0].clientX;ty=e.touches[0].clientY},{passive:true});
+$('scroll').addEventListener('touchend',e=>{const dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty;if(tn!==1||Math.abs(dx)<70||Math.abs(dx)<2*Math.abs(dy))return;const n=at+(dx<0?1:-1)*(L==='ar'?-1:1);if(n>=0&&n<q.length){go(n);try{navigator.vibrate?.(8)}catch{}}},{passive:true});
+$('fixv').onclick=()=>window.Native?.installVoices();
+function note(m){$('status').hidden=!m;$('status').textContent=m||''}
+draw();voices();
+if(LIVE){const take=x=>{if(!x.stories.length)return;data={editions:[x]};ed=x;if(!$('stage').open)draw()};let busy=false,off=0;
+ const fresh=async()=>{if(busy)return;busy=true;clearTimeout(off);$('fresh').disabled=true;try{const x=await LIVE.refresh((a,b)=>note(t.loading(a,b)));take(x);note(x.ok?t.got(x.added,x.failed):t.offline)}catch{note(t.offline)}busy=false;$('fresh').disabled=false;off=setTimeout(note,9000)};
+ $('fresh').onclick=fresh;take(LIVE.cached());if(!ed)$('wait').textContent='';if(LIVE.stale())fresh();document.addEventListener('visibilitychange',()=>{if(!document.hidden&&LIVE.stale())fresh()})}
+else fetch('news.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{data=j;ed=data.editions[0];draw()}).catch(()=>{$('news').textContent=t.load});
+}
+</script>
+</body>
+</html>

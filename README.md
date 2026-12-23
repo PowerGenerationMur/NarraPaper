@@ -13,11 +13,11 @@ For Arabic, the phone needs an Arabic voice: Settings › search for "Text-to-sp
 
 ## What it does
 
-- Fetches the news itself, straight from about 30 outlets, when you open it and whenever you tap refresh.
+- Fetches the news itself, straight from about 30 news feeds, when you open it and whenever you tap refresh.
 - Swipe left and right between stories. Tap the globe for a surprise.
 - Asks before it reads a story, or reads the ones you choose, and lights each word as it is spoken.
 - Links every story to its source. Headlines and text are the outlets' own words.
-- Keeps 14 days of stories on the phone. There is no account, no tracking and no server.
+- Keeps up to 14 days and 2,000 stories on the phone. There is no account, no tracking and no server.
 
 ## Add or remove an outlet
 

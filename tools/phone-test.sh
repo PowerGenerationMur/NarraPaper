@@ -24,6 +24,17 @@ P
 if [ -s shots/tap ]; then
   adb shell input tap $(cat shots/tap); sleep 4; adb exec-out screencap -p > shots/3-reading.png; sleep 4; adb exec-out screencap -p > shots/4-reading.png
 else echo "::warning::Could not find the read button to tap"; fi
+# A small contact sheet in the log, so the result can be seen without downloading anything.
+pip install -q pillow && python3 - <<'P'
+import base64, glob, io
+from PIL import Image
+sheet = Image.new('RGB', (1240, 690), 'grey')
+for i, f in enumerate(sorted(glob.glob('shots/*.png'))[:4]):
+    im = Image.open(f).convert('RGB'); im.thumbnail((300, 690)); sheet.paste(im, (i * 310, 0))
+b = io.BytesIO(); sheet.save(b, 'JPEG', quality=60)
+print('SHEET ' + base64.b64encode(b.getvalue()).decode())
+P
 adb shell pidof app.narrapaper
 adb logcat -d > shots/log.txt
 ! grep -q 'FATAL EXCEPTION' shots/log.txt || { echo "The app crashed"; exit 1; }
+grep -E 'NP_WORD' shots/log.txt || echo '::warning::The voice did not report its words'

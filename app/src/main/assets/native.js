@@ -5,7 +5,7 @@
 const N = window.Native;
 
 /* ---------- voices ---------- */
-let list = [], current = null, serial = 0;
+let list = [], current = null, serial = 0, said = false;
 const listeners = [];
 const readVoices = () => { list = JSON.parse(N.voices()).sort((a, b) => b.quality - a.quality).map(v => ({ name: label(v), voiceURI: v.name || 'lang-' + v.lang, raw: v.name, lang: v.lang, localService: v.local })) };
 const seen = {};
@@ -23,7 +23,7 @@ window.NP_TTS = {
     if (!current || current.id !== id) return;
     const u = current.u;
     if (type === 'start') u.onstart?.({});
-    else if (type === 'word') u.onboundary?.({ name: 'word', charIndex: at });
+    else if (type === 'word') { if (!said) { said = true; console.log('NP_WORD the phone reports each word as it speaks') } u.onboundary?.({ name: 'word', charIndex: at }) }
     else { current = null; type === 'end' ? u.onend?.({}) : u.onerror?.({ error: type === 'stop' ? 'interrupted' : 'synthesis-failed' }) }
   }
 };
@@ -32,7 +32,7 @@ window.SpeechSynthesisUtterance = Utterance;
 readVoices();
 
 /* ---------- live news ---------- */
-const KEEP_DAYS = 14, MAX = 900, KEY = 'np-live';
+const KEEP_DAYS = 14, MAX = 2000, KEY = 'np-live';
 const IRAQ = /\biraqi?s?\b|baghdad|basra|kurdistan|\berbil|mosul|kirkuk|najaf|karbala|sulaiman|duhok|nineveh|العراق|عراقي|بغداد|البصرة|كردستان|كوردستان|أربيل|اربيل|الموصل|كركوك|النجف|كربلاء|السليمانية|دهوك|نينوى/i;
 const MIDEAST = /\bgaza|israel|palestin|west bank|lebanon|lebanese|beirut|hezbollah|syria|damascus|\biran|tehran|yemen|houthi|saudi|riyadh|qatar|kuwait|bahrain|emirates|\buae\b|\boman\b|\bjordan\b|egypt|cairo|hormuz|غزة|إسرائيل|اسرائيل|فلسطين|الضفة|لبنان|بيروت|حزب الله|سوريا|سورية|دمشق|إيران|ايران|طهران|اليمن|الحوثي|السعودية|(?<!\p{L})قطر(?!\p{L})|الكويت|البحرين|الإمارات|عمان|الأردن|(?<!\p{L})[بولف]?مصر(?!\p{L})|المصري|القاهرة|هرمز/iu;
 const waiting = {};

@@ -26,7 +26,6 @@
 {"name":"NPR","lang":"en","region":"world","url":"https://feeds.npr.org/1004/rss.xml"},
 {"name":"Al-Monitor","lang":"en","region":"mideast","url":"https://www.al-monitor.com/rss"},
 {"name":"The National","lang":"en","region":"world","url":"https://www.thenationalnews.com/arc/outboundfeeds/rss/?outputType=xml"},
-{"name":"Asharq Al-Awsat","lang":"ar","region":"world","url":"https://aawsat.com/feed"},
 {"name":"Kurdistan 24","lang":"en","region":"iraq","url":"https://www.kurdistan24.net/en/rss.xml"},
 {"name":"Euronews","lang":"en","region":"world","url":"https://www.euronews.com/rss?level=theme&name=news"},
 {"name":"RFI","lang":"en","region":"small","url":"https://www.rfi.fr/en/rss"},

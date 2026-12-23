@@ -59,7 +59,7 @@ function parse(xml, f) {
     if (!link || !h || isNaN(time)) return null;
     const media = [...e.getElementsByTagName('*')].filter(x => ['thumbnail', 'content', 'enclosure'].includes(x.localName) && x.getAttribute('url') && (!x.getAttribute('type') || /image/.test(x.getAttribute('type')))).sort((a, b) => (+b.getAttribute('width') || 0) - (+a.getAttribute('width') || 0))[0]?.getAttribute('url');
     const img = https(media || (raw + full).match(/<img[^>]+src=["']([^"']+)/i)?.[1] || '').replace(/&amp;/g, '&').replace(/(ichef\.bbci\.co\.uk\/ace\/(?:standard|ws))\/\d+\//, '$1/800/');
-    const known = plain(h), body = sentences(story(raw).replace(/\s*(Read more:|The post |Continue reading|اقرأ أيضا).*$/s, '')).filter(x => !known.includes(plain(x)));
+    const known = plain(h), lead = story(raw), body = sentences((lead.startsWith(h) && !/^[,،]/.test(lead.slice(h.length)) ? lead.slice(h.length).replace(/^[\s.:|–-]+/, '') : lead).replace(/\s*(Read more:|The post |Continue reading|اقرأ أيضا).*$/s, '')).filter(x => !known.includes(plain(x)));
     const all = h + ' ' + (body[0] || ''), region = IRAQ.test(h) || (f.region !== 'small' && IRAQ.test(all)) ? 'iraq' : f.region === 'iraq' || f.region === 'world' ? (MIDEAST.test(all) ? 'mideast' : f.region === 'iraq' && f.name === 'Iraqi News' ? 'iraq' : 'world') : f.region;
     return { id: hash(link.split('?')[0]), region, breaking: /^\s*(?:breaking\b|عاجل)/i.test(h), time: new Date(Math.min(time, Date.now())).toISOString(), photo: img ? { url: img, credit: f.name } : null, sources: [{ name: f.name, url: link }], lines: body.map(() => [0]), [f.lang]: { h, body } };
   }).filter(Boolean);

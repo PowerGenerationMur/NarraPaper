@@ -9,10 +9,12 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;500;600&family=Markazi+Text:wght@400;500;600;700&display=swap">
 <style>
 :root{color-scheme:light dark;
---bg:light-dark(#ffffff,#05252b);--ink:light-dark(#0b2529,#eef8f7);--mute:light-dark(#4a6468,#a3c0c2);
---tile:light-dark(#0b6b75,#083f47);--ontile:#ffffff;--pale:light-dark(#ddf0ef,#0b353d);--line:light-dark(#b9d5d5,#1f515a);
---lit:#ffc93c;--onlit:#1d1600;--hot:light-dark(#b01238,#ff8aa3);
+--bg:#ffffff;--ink:#0b2529;--mute:#4a6468;
+--tile:#0b6b75;--ontile:#ffffff;--pale:#ddf0ef;--line:#b9d5d5;
+--lit:#ffc93c;--onlit:#1d1600;--hot:#b01238;
 --read:"Markazi Text","Noto Naskh Arabic",Georgia,serif;--ui:Alexandria,"Noto Sans Arabic",system-ui,sans-serif}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#05252b;--ink:#eef8f7;--mute:#a3c0c2;--tile:#083f47;--pale:#0b353d;--line:#1f515a;--hot:#ff8aa3}}
+:root[data-theme=dark]{--bg:#05252b;--ink:#eef8f7;--mute:#a3c0c2;--tile:#083f47;--pale:#0b353d;--line:#1f515a;--hot:#ff8aa3}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}

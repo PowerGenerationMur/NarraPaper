@@ -13,7 +13,8 @@ grep -qE 'NP_READY [1-9][0-9]+ stories' shots/log.txt || { echo "The app fetched
 ! grep -q Uncaught shots/log.txt || { echo "The page has an error"; exit 1; }
 adb shell input swipe 900 1100 150 1100 200; sleep 2
 adb exec-out screencap -p > shots/2-swiped.png
-adb shell uiautomator dump /sdcard/ui.xml && adb pull /sdcard/ui.xml shots/ui.xml
+# The page describes itself to Android only after the first request, so ask until it does.
+for _ in 1 2 3 4 5; do adb shell uiautomator dump /sdcard/ui.xml && adb pull /sdcard/ui.xml shots/ui.xml; grep -q 'Read this to me' shots/ui.xml && break; sleep 2; done
 python3 - <<'P' > shots/tap || true
 import re
 s = open('shots/ui.xml', encoding='utf8').read()

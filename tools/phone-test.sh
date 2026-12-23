@@ -4,6 +4,8 @@ set -eu
 mkdir -p shots
 adb install NarraPaper.apk
 adb logcat -c
+# The emulator's own launcher sometimes hangs and covers the app with a dialog.
+adb shell settings put global hide_error_dialogs 1
 adb shell am start -W -n app.narrapaper/.MainActivity
 for _ in $(seq 40); do adb logcat -d > shots/log.txt; grep -q NP_READY shots/log.txt && break; sleep 3; done
 sleep 5
@@ -35,7 +37,12 @@ for i, f in enumerate(sorted(glob.glob('shots/*.png'))[:4]):
 b = io.BytesIO(); sheet.save(b, 'JPEG', quality=60)
 print('SHEET ' + base64.b64encode(b.getvalue()).decode())
 P
-adb shell pidof app.narrapaper
 adb logcat -d > shots/log.txt
+adb shell pidof app.narrapaper || {
+  echo "The app is not running any more. What Android said about it:"
+  grep -E "app\.narrapaper|lowmemorykiller|lmkd|FATAL|AndroidRuntime|Renderer|am_kill|ANR in" shots/log.txt | tail -40
+  adb shell dumpsys activity exit-info app.narrapaper | head -30
+  exit 1
+}
 ! grep -q 'FATAL EXCEPTION' shots/log.txt || { echo "The app crashed"; exit 1; }
 grep -E 'NP_WORD' shots/log.txt || echo '::warning::The voice did not report its words'

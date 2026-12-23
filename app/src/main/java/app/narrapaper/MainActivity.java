@@ -10,6 +10,7 @@ import android.speech.tts.UtteranceProgressListener;
 import android.speech.tts.Voice;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
+import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
@@ -105,6 +106,13 @@ public class MainActivity extends Activity {
     }
 
     private class Client extends WebViewClient {
+        /** Android may stop the page's process to free memory. Start again instead of closing the app. */
+        @Override
+        public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) {
+            recreate();
+            return true;
+        }
+
         @Override
         public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
             if (!HOST.equals(r.getUrl().getHost())) return null;

@@ -22,11 +22,10 @@ jobs:
         with: { gradle-version: "8.14.3" }
       - name: Build
         env:
-          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
-          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
         run: |
-          if [ -n "$KEYSTORE_B64" ]; then
-            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/key.p12"
+          if [ -n "$SIGNING_KEY" ]; then
+            echo "$SIGNING_KEY" | base64 -d > "$RUNNER_TEMP/key.p12"
             export KEYSTORE_FILE="$RUNNER_TEMP/key.p12"
           else
             echo "::warning::No signing key, so this build is for testing only."

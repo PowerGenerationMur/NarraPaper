@@ -10,6 +10,7 @@ import android.speech.tts.UtteranceProgressListener;
 import android.speech.tts.Voice;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
+import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
@@ -36,7 +37,7 @@ import org.json.JSONObject;
 /** Shows the page from the app's own files, and lends it three things a web page can't do: fetch feeds, use the phone's voices, keep the screen on. */
 public class MainActivity extends Activity {
     private static final String HOST = "appassets.androidplatform.net";
-    private static final int MAX_BYTES = 3_000_000;
+    private static final int MAX_BYTES = 8_000_000;
     private static final Pattern CHARSET = Pattern.compile("(?:charset|encoding)\\s*=\\s*[\"']?([\\w-]+)", Pattern.CASE_INSENSITIVE);
     private final ExecutorService pool = Executors.newFixedThreadPool(8);
     private WebView web;
@@ -105,6 +106,13 @@ public class MainActivity extends Activity {
     }
 
     private class Client extends WebViewClient {
+        /** Android may stop the page's process to free memory. Start again instead of closing the app. */
+        @Override
+        public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) {
+            recreate();
+            return true;
+        }
+
         @Override
         public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
             if (!HOST.equals(r.getUrl().getHost())) return null;

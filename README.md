@@ -27,4 +27,4 @@ Edit [`feeds.json`](app/src/main/assets/feeds.json). Each line has a name, a lan
 
 `app/src/main/assets/index.html` is the whole interface, `native.js` fetches and reads the feeds, and `MainActivity.java` lends the page the phone's voices and network. GitHub Actions builds the app, starts it in an Android emulator, and then makes a release.
 
-Releases are signed with the key in the `KEYSTORE_B64` and `KEYSTORE_PASSWORD` repository secrets. Keep that key: Android only updates an app signed with the same one.
+Releases are signed with the key in the `SIGNING_KEY` repository secret (a PKCS12 file in base64). Keep that key: Android only updates an app signed with the same one.

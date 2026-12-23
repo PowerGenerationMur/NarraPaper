@@ -11,11 +11,12 @@ android {
     }
     signingConfigs {
         if (System.getenv('KEYSTORE_FILE')) {
+            // The key file itself is the secret, kept in the repository's SIGNING_KEY secret.
             release {
                 storeFile file(System.getenv('KEYSTORE_FILE'))
-                storePassword System.getenv('KEYSTORE_PASSWORD')
+                storePassword 'narrapaper'
                 keyAlias 'narrapaper'
-                keyPassword System.getenv('KEYSTORE_PASSWORD')
+                keyPassword 'narrapaper'
             }
         }
     }

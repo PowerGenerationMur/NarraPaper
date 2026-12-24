@@ -40,28 +40,20 @@ def make():
     import soundfile as sf,librosa,time,torch
     from catt_tashkeel import CATTEncoderOnly
     eo=CATTEncoderOnly();pause=lambda x:re.sub('[\u064c-\u0650\u0652]+(?=[.،!؟]|$)','',x);T=[pause(eo.do_tashkeel(x,verbose=False))+'.' for x in P]
-    kind=sys.argv[2];os.makedirs('out',exist_ok=True);files={}
-    hello='أهلاً بكم مستمعينا الكرام، معكم نشرة الأخبار من بغداد. نبدأ بأهم العناوين لهذا اليوم، ثم ننتقل إلى التفاصيل.'
-    if kind=='super':
-        from supertonic import TTS
-        t=TTS(auto_download=True);st=t.get_voice_style(voice_name='M5')
-        ways=[('M5',lambda x:(np.asarray(t.synthesize(text=x,voice_style=st,lang='ar',total_steps=8,speed=1.0)[0]).reshape(-1),44100))]
-    else:
-        import silma_tts.api as api
-        api.preprocess_ref_audio_text=lambda f,x,**k:(f,x.rstrip()+' ')
-        m=api.SilmaTTS(enable_normalizer=False,force_tashkeel=False,device='cpu')
-        def way(steps,speed):
-            def go(x):
-                w,sr,_=m.infer(f'trial/ref-{kind}.wav',hello,x,nfe_step=steps,speed=speed,seed=3,normalize_numbers=False,force_tashkeel=False,show_info=lambda *a:None);return np.asarray(w),sr
-            return go
-        ways=[('16',way(16,1)),('32',way(32,1)),('32slow',way(32,.85))]
-    for name,say in ways:
-        k=f'{kind} {name}';files[k]=[];t0=time.time();n=0
-        for i,x in enumerate(T):
-            w,sr=say(x);w=w.astype('float32');n+=len(w)/sr;f=f'out/{name}-{i}.wav';sf.write(f,librosa.resample(w,orig_sr=sr,target_sr=16000),16000);files[k].append(f);sf.write(f'out/{name}-{i}-full.wav',w,sr)
-        print(f'RESULT speed {k}: {(time.time()-t0)/n:.2f} times the length of the sound, {n:.0f}s for {sum(map(len,P))} letters',flush=True)
-        subprocess.run('ffmpeg -loglevel error -y '+' '.join(f'-i out/{name}-{i}-full.wav' for i in range(6))+' -filter_complex concat=n=6:v=0:a=1 -b:a 48k all.mp3',shell=True,check=True)
-        print('AUDIO',k.replace(' ','-'),base64.b64encode(open('all.mp3','rb').read()).decode(),flush=True)
+    mode=sys.argv[2];os.makedirs('out',exist_ok=True);files={}
+    import voxcpm.model.voxcpm2 as v2
+    print('RESULT cpu',re.search('model name.*',open('/proc/cpuinfo').read())[0],[f for f in ('avx512f','avx512_vnni','avx512_bf16','amx_bf16','amx_int8','avx_vnni') if ' '+f in open('/proc/cpuinfo').read()],torch.get_num_threads(),flush=True)
+    if mode!='bf16':v2.pick_runtime_dtype=lambda *a:'float32'
+    from voxcpm import VoxCPM
+    m=VoxCPM.from_pretrained('openbmb/VoxCPM2',load_denoiser=False,optimize=False,device='cpu');sr=m.tts_model.sample_rate
+    if mode=='int8':
+        for n in ('base_lm','residual_lm','feat_encoder','feat_decoder'):
+            setattr(m.tts_model,n,torch.ao.quantization.quantize_dynamic(getattr(m.tts_model,n),{torch.nn.Linear},dtype=torch.qint8))
+    for name,kw,th in [('10',{},2),('10t4',{},4),('6',dict(inference_timesteps=6),4)]:
+        torch.set_num_threads(th);k=f'{mode} {name}';files[k]=[];t0=time.time();n=0
+        for i,x in enumerate(T[:3] if name!='6' else T):
+            torch.manual_seed(1);w=m.generate(text=x,reference_wav_path='trial/announcer.wav',**kw);n+=len(w)/sr;f=f'out/{name}-{i}.wav';sf.write(f,librosa.resample(w,orig_sr=sr,target_sr=16000),16000);files[k].append(f)
+        print(f'RESULT speed {k}: {(time.time()-t0)/n:.1f} times the length of the sound, {n:.0f}s',flush=True)
     json.dump(files,open('files.json','w'))
 def hear():
     """What sounds are in the recording, against the sounds of the text with its vowels written out by hand."""

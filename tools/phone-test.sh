@@ -17,7 +17,17 @@ tap() {
   done
   echo "Could not find the button: $1"; return 1
 }
-adb shell am start -W -n app.narrapaper/.MainActivity
+open_app() { adb shell am start -W -n app.narrapaper/.MainActivity; }
+# The emulator's Google Play services restart once while they update themselves, and Android then closes every app that uses their fonts.
+# That is not the app's fault, so open it again and repeat the step. Any other way of closing still fails the test.
+step() {
+  "$@" && return 0
+  adb shell pidof app.narrapaper > /dev/null && return 1
+  adb shell dumpsys activity exit-info app.narrapaper | grep -A1 'process=app.narrapaper ' | head -1 | grep -q 'DEPENDENCY DIED' || return 1
+  echo "Play services restarted and closed the app. Opening it again."
+  open_app; sleep 8; "$@"
+}
+open_app
 for _ in $(seq 40); do adb logcat -d > shots/log.txt; grep -q NP_READY shots/log.txt && break; sleep 3; done
 sleep 5; snap 1-news
 grep -E 'NP_READY|NP_FAILED|Uncaught' shots/log.txt || true
@@ -27,13 +37,17 @@ moved() { adb logcat -d | grep -c 'NP_AT ' || true; }
 for ms in 200 400 800; do was=$(moved); adb shell input swipe 900 1100 150 1100 $ms; sleep 2; echo "A swipe of $ms ms moved the news $(($(moved) - was)) time(s)"; done
 snap 2-swiped
 [ "$(moved)" -gt 0 ] || { echo "Swiping did not move the news"; failed=1; }
-{ tap "Save this story as a photo" && sleep 6 && snap 3-saved; } || failed=1
+save() { tap "Save this story as a photo" && sleep 6 && snap 3-saved; }
+step save || failed=1
 adb shell content query --uri content://media/external/images/media --projection _display_name:relative_path | tee shots/photos.txt
 grep -q 'NarraPaper-' shots/photos.txt || { echo "No photo was saved"; failed=1; }
 sleep 5
-{ tap "Reading options" && sleep 2 && snap 4-options && tap "Read" && sleep 5 && snap 5-reading; } || failed=1
+english() { tap "Reading options" && sleep 2 && snap 4-options && tap "Read" && sleep 5 && snap 5-reading; }
+step english || failed=1
 adb shell input keyevent BACK; sleep 2; snap 6-back
-{ tap "عربي" && sleep 2 && tap "خيارات القراءة" && sleep 2 && snap 7-arabic && tap "اقرأ" && sleep 6 && snap 8-arabic; } || failed=1
+# The second try may find the app in Arabic already.
+arabic() { tap "عربي" || true; sleep 2; tap "خيارات القراءة" && sleep 2 && snap 7-arabic && tap "اقرأ" && sleep 6 && snap 8-arabic; }
+step arabic || failed=1
 adb logcat -d > shots/log.txt
 grep -E 'NP_SPEAKS|NP_WORD|NP_PHOTO|NP_VOICES|NP_AT|chromium.*Uncaught' shots/log.txt || true
 # A small contact sheet in the log, so the result can be seen without downloading anything.

@@ -38,10 +38,12 @@ moved() { adb logcat -d | grep -c 'NP_AT ' || true; }
 for ms in 200 400 800; do was=$(moved); adb shell input swipe 900 1100 150 1100 $ms; sleep 2; echo "A swipe of $ms ms moved the news $(($(moved) - was)) time(s)"; done
 snap 2-swiped
 [ "$(moved)" -gt 0 ] || { echo "Swiping did not move the news"; failed=1; }
-save() { tap "Save this story as a photo" && sleep 6 && snap 3-saved; }
+save() {
+  tap "Save this story as a photo" && sleep 6 && snap 3-saved || return 1
+  adb shell content query --uri content://media/external/images/media --projection _display_name:relative_path | tee shots/photos.txt
+  grep -q 'NarraPaper-' shots/photos.txt || { echo "No photo was saved"; return 1; }
+}
 step save || failed=1
-adb shell content query --uri content://media/external/images/media --projection _display_name:relative_path | tee shots/photos.txt
-grep -q 'NarraPaper-' shots/photos.txt || { echo "No photo was saved"; failed=1; }
 sleep 5
 english() { tap "Reading options" && sleep 2 && snap 4-options && tap "Read" && sleep 5 && snap 5-reading; }
 step english || failed=1

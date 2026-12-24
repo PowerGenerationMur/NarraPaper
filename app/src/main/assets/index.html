@@ -327,7 +327,7 @@ if(LIVE){askPrices();setInterval(()=>{if(!document.hidden)askPrices()},6e4)}
 /* ---------- the old radio ---------- */
 const now=()=>{const s=opened()?story():byId(ids[ix]);return s?.[L]&&s};let turned=0,fd=1,shownId=null,refit=false,flips=false,rsent=null,side=null,ndlx=null,note='',noteT=0;
 /* Draws the dial. Called whenever the story, the word or the voice changes. */
-function tune(){if(!t)return;const s=ed&&now(),id=s?s.id+L:'';bed(mode==='play');if(flips)return;
+function tune(){if(!t)return;const s=ed&&now(),id=s?s.id+L:'';if(flips)return;
  if(shownId&&id&&id!==shownId&&!full&&!calm()&&$('list').hidden){flips=true;const e=[$('pic').firstChild,$('said')],d=fd*(L==='ar'?-1:1),go=(a,b,o)=>Promise.all(e.map(x=>x.animate([{transform:`perspective(1100px) rotateY(${a}deg)`,filter:`brightness(${a?.55:1})`},{transform:`perspective(1100px) rotateY(${b}deg)`,filter:`brightness(${b?.55:1})`}],o).finished)).catch(()=>{});
   go(0,-88*d,{duration:170,easing:'ease-in'}).then(()=>{flips=false;fd=1;dialNow();go(88*d,0,{duration:300,easing:'cubic-bezier(.2,.8,.2,1)'})});return}
  dialNow()}
@@ -348,19 +348,18 @@ function fit(){const g=$('said'),r=$('rl'),o=$('open');r.style.removeProperty('-
 const again=()=>{refit=true;tune()};document.fonts?.addEventListener?.('loadingdone',again);new ResizeObserver(again).observe($('said'));
 /* On its side the phone hides its own bars. */
 function lay(){const x=innerWidth>innerHeight*1.2&&innerHeight<=560&&document.activeElement?.tagName!=='INPUT';if(x!==side){if(x||side)try{window.Native?.radio?.(x)}catch{}side=x;if(x)console.log('NP_RADIO on its side')}$('band').dataset.h='';refit=true;tune()}
-/* The clack of a key, the scratch between two stories and a faint crackle under the voice. Made here, so there is no recording to load. */
-const HZ=22050,LONG={bed:4,tune:.5,key:.13,up:.09};
+/* The clack of a key, the scratch between two stories. Nothing plays under the voice. Made here, so there is no recording to load. */
+const HZ=22050,LONG={tune:.5,key:.13,up:.09};
 const sound=n=>{const N=HZ*LONG[n]|0,a=new Float32Array(N),R=()=>Math.random()*2-1,hit=(at,v,low,ring)=>{for(let i=at*HZ|0,k=0;i<N;i++,k++){const s=k/HZ;a[i]+=v*(R()*Math.exp(-s*520)*.8+Math.sin(s*6.283*ring)*Math.exp(-s*260)*.45+Math.sin(s*6.283*low)*Math.exp(-s*46)*.75)}};let h=0;
  if(n==='key'){hit(0,.55,150,2300);hit(.026,.95,105,1700)}else if(n==='up'){hit(0,.4,190,2700);hit(.014,.22,240,3300)}
- else for(let i=0;i<N;i++){const x=i/N;h+=.35*(R()-h);if(n==='bed')a[i]=h*.02+(Math.random()<.0004?R()*.1:0);else{const e=Math.sin(Math.PI*Math.min(1,x*1.15))**.7;a[i]=(h*.34+Math.sin(i/HZ*6.283*(500+1500*x*x+90*Math.sin(x*40)))*.035+(Math.random()<.004?R()*.5:0))*e*(.75+.25*Math.sin(x*90))}}
- const f=n==='bed'||n==='tune'?200:8;for(let i=0;i<f;i++){a[i]*=i/f;a[N-1-i]*=i/f}return a};
+ else for(let i=0;i<N;i++){const x=i/N;h+=.35*(R()-h);const e=Math.sin(Math.PI*Math.min(1,x*1.15))**.7;a[i]=(h*.34+Math.sin(i/HZ*6.283*(500+1500*x*x+90*Math.sin(x*40)))*.035+(Math.random()<.004?R()*.5:0))*e*(.75+.25*Math.sin(x*90))}
+ const f=n==='tune'?200:8;for(let i=0;i<f;i++){a[i]*=i/f;a[N-1-i]*=i/f}return a};
 const wav=a=>{const b=new DataView(new ArrayBuffer(44+a.length*2)),w=(o,s)=>[...s].forEach((c,i)=>b.setUint8(o+i,c.charCodeAt(0)));w(0,'RIFF');b.setUint32(4,36+a.length*2,true);w(8,'WAVEfmt ');b.setUint32(16,16,true);b.setUint16(20,1,true);b.setUint16(22,1,true);b.setUint32(24,HZ,true);b.setUint32(28,HZ*2,true);b.setUint16(32,2,true);b.setUint16(34,16,true);w(36,'data');b.setUint32(40,a.length*2,true);a.forEach((x,i)=>b.setInt16(44+i*2,Math.max(-1,Math.min(1,x))*32767,true));let s='';new Uint8Array(b.buffer).forEach(x=>s+=String.fromCharCode(x));return btoa(s)};
-let ac=null,bedOn=false,bedN=null;const own=()=>!!window.Native?.sound;
-function make(n,loop){ac??=new(window.AudioContext||window.webkitAudioContext)();ac.resume?.();const a=sound(n),b=ac.createBuffer(1,a.length,HZ);b.copyToChannel(a,0);const s=ac.createBufferSource();s.buffer=b;s.loop=loop;const g=ac.createGain();g.gain.value=window.Native?1:heardAs(vol);s.connect(g);g.connect(ac.destination);s.start();return s}
-const waves={},noise=n=>{try{if(own())Native.sound(n,waves[n]??=wav(sound(n)),false);else make(n,false)}catch{}},hiss=()=>noise('tune'),click=()=>{buzz();noise('key')},tick=()=>{buzz();noise('up')};
+let ac=null;const own=()=>!!window.Native?.sound;
+function make(n){ac??=new(window.AudioContext||window.webkitAudioContext)();ac.resume?.();const a=sound(n),b=ac.createBuffer(1,a.length,HZ);b.copyToChannel(a,0);const s=ac.createBufferSource();s.buffer=b;const g=ac.createGain();g.gain.value=window.Native?1:heardAs(vol);s.connect(g);g.connect(ac.destination);s.start();return s}
+const waves={},noise=n=>{try{if(own())Native.sound(n,waves[n]??=wav(sound(n)),false);else make(n)}catch{}},hiss=()=>noise('tune'),click=()=>{buzz();noise('key')},tick=()=>{buzz();noise('up')};
 /* Every key and station clacks on the way down and again on the way up. */
 $('radio').addEventListener('pointerdown',e=>{if(e.target.closest('.keys button,#band button'))click()});$('radio').addEventListener('pointerup',e=>{if(e.target.closest('.keys button'))noise('up')});
-function bed(on){if(on===bedOn)return;bedOn=on;try{if(own())Native.sound('bed',on?wav(sound('bed')):'',true);else if(on)bedN=make('bed',true);else{bedN?.stop();bedN=null}}catch{}}
 function dial(d){const n=(opened()?at:ix)+d,m=(opened()?q:ids).length;if(!m)return;if(n<0||n>=m){if(n>=m)toast(t.atend);return}turned+=d;fd=d;hiss();if(opened())go(d);else seek(n)}
 /* Changes what is on the dial and, if the radio was on, reads on from there. */
 async function retune(f){const was=mode==='play'||mode==='next',open=opened();hush();mode='idle';if(open){while(stack.length)pop();for(let i=0;i<60&&opened();i++)await new Promise(r=>setTimeout(r,25))}f();await new Promise(r=>setTimeout(r,calm()?0:120));if(was&&ids.length)openStory(ids,ix,'all')}

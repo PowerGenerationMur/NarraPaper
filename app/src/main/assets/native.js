@@ -1,11 +1,13 @@
-/* Loaded only inside the Android and iPhone apps. Gives the page two things:
-   1. speechSynthesis backed by the phone's own voices, with the position of every word;
+/* Loaded in the Android and iPhone apps, and in the web version for iPhone (web/web.js). Gives the page two things:
+   1. in the apps, speechSynthesis backed by the phone's own voices, with the position of every word;
    2. NP_LIVE: news straight from the outlets' feeds, kept on the phone for 14 days. */
 {
-const N = window.Native;
+const N = window.Native || window.NP_WEB;
 
 /* ---------- voices ---------- */
-let list = [], current = null, serial = 0, said = false;
+let list = [];
+if (window.Native) {
+let current = null, serial = 0, said = false;
 const listeners = [];
 const readVoices = () => { list = JSON.parse(N.voices()).sort((a, b) => b.quality - a.quality).map(v => ({ name: v.name || label(v), voiceURI: v.name || 'lang-' + v.lang, raw: v.name, lang: v.lang, localService: v.local })) };
 const seen = {};
@@ -30,6 +32,7 @@ window.NP_TTS = {
 Object.defineProperty(window, 'speechSynthesis', { value: synth, configurable: true });
 window.SpeechSynthesisUtterance = Utterance;
 readVoices();
+}
 
 /* ---------- live news ---------- */
 const KEEP_DAYS = 14, MAX = 2000, KEY = 'np-live';

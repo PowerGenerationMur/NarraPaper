@@ -13,6 +13,12 @@ For Arabic, the phone needs an Arabic voice: Settings › search for "Text-to-sp
 
 ## Install it on an iPhone
 
+Open https://powergenerationmur.github.io/NarraPaper/ in Safari, tap **Share**, then **Add to Home Screen**. It needs no computer and no Apple signature, and it updates itself. It has everything except breaking news alerts and saving a story as a photo.
+
+This address works once GitHub Pages is on: Settings › Pages › Source › **GitHub Actions**.
+
+### The full iPhone app
+
 Apple does not let an iPhone install an app straight from a website. `NarraPaper-iPhone.ipa` in the [latest release](../../releases/latest) is the finished app without an Apple signature. There are two ways to sign it:
 
 - **With a free Apple account and a computer.** A tool such as Sideloadly or AltStore signs the file with your Apple account and puts it on an iPhone connected to the computer. Apple makes this signature expire after 7 days, so it has to be repeated.
@@ -41,6 +47,6 @@ Edit [`feeds.json`](app/src/main/assets/feeds.json). Each line has a name, a lan
 
 ## How it is built
 
-`app/src/main/assets/index.html` is the whole interface, `native.js` fetches and reads the feeds, and `breaking.js` decides what is breaking news. `topics.js` sorts stories into countries and issues. `MainActivity.java` and `Alerts.java` lend the page the phone's voices, network and notifications on Android, and the Swift files in `ios` do the same on iPhone. GitHub Actions builds both apps, uses them on a virtual Android phone and a virtual iPhone, and then makes a release.
+`app/src/main/assets/index.html` is the whole interface, `native.js` fetches and reads the feeds, and `breaking.js` decides what is breaking news. `topics.js` sorts stories into countries and issues. `MainActivity.java` and `Alerts.java` lend the page the phone's voices, network and notifications on Android, and the Swift files in `ios` do the same on iPhone. The web version for iPhone is the same page with the files in `web`; `tools/build-web.mjs` puts fresh copies of the feeds beside it every half hour. GitHub Actions builds both apps, uses them on a virtual Android phone and a virtual iPhone, and then makes a release.
 
 Releases are signed with the key in the `SIGNING_KEY` repository secret (a PKCS12 file in base64). Keep that key: Android only updates an app signed with the same one.

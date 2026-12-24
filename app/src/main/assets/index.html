@@ -325,7 +325,7 @@ let asked=0;async function askPrices(){if(!LIVE||Date.now()-asked<20*6e4)return;
 if(LIVE){askPrices();setInterval(()=>{if(!document.hidden)askPrices()},6e4)}
 
 /* ---------- the old radio ---------- */
-const now=()=>opened()?story():byId(ids[ix]);let turned=0,fd=1,shownId=null,refit=false,flips=false,rsent=null,side=null,ndlx=null,note='',noteT=0;
+const now=()=>{const s=opened()?story():byId(ids[ix]);return s?.[L]&&s};let turned=0,fd=1,shownId=null,refit=false,flips=false,rsent=null,side=null,ndlx=null,note='',noteT=0;
 /* Draws the dial. Called whenever the story, the word or the voice changes. */
 function tune(){if(!t)return;const s=ed&&now(),id=s?s.id+L:'';bed(mode==='play');if(flips)return;
  if(shownId&&id&&id!==shownId&&!full&&!calm()&&$('list').hidden){flips=true;const e=[$('pic').firstChild,$('said')],d=fd*(L==='ar'?-1:1),go=(a,b,o)=>Promise.all(e.map(x=>x.animate([{transform:`perspective(1100px) rotateY(${a}deg)`,filter:`brightness(${a?.55:1})`},{transform:`perspective(1100px) rotateY(${b}deg)`,filter:`brightness(${b?.55:1})`}],o).finished)).catch(()=>{});
@@ -370,8 +370,8 @@ $('kf').onclick=()=>dial(1);$('kb').onclick=()=>dial(-1);$('ki').onclick=()=>ret
 $('band').onclick=e=>{const b=e.target.closest('button');if(b)retune(()=>setCat(b.dataset.station))};
 /* A knob. A finger that lands near its edge turns it round; one that lands in the middle pushes it up or right for more, down or left for less.
    turn gets the degrees and says if the knob moved; press is a tap. */
-function knob(e,turn,press,rest){let a=null,x0,y0,round,moved=0;const at=x=>{const r=e.getBoundingClientRect(),dx=x.clientX-r.left-r.width/2,dy=x.clientY-r.top-r.height/2;return[Math.atan2(dy,dx)*180/Math.PI,Math.hypot(dx,dy)/r.width*2]};
- e.onpointerdown=x=>{e.setPointerCapture(x.pointerId);const[g,far]=at(x);a=g;x0=x.clientX;y0=x.clientY;round=far>.62;moved=0;e.classList.add('held')};
+function knob(e,turn,press,rest,grab){let a=null,x0,y0,round,moved=0;const at=x=>{const r=e.getBoundingClientRect(),dx=x.clientX-r.left-r.width/2,dy=x.clientY-r.top-r.height/2;return[Math.atan2(dy,dx)*180/Math.PI,Math.hypot(dx,dy)/r.width*2]};
+ e.onpointerdown=x=>{grab?.();e.setPointerCapture(x.pointerId);const[g,far]=at(x);a=g;x0=x.clientX;y0=x.clientY;round=far>.5;moved=0;e.classList.add('held')};
  e.onpointermove=x=>{if(a===null)return;let d;if(round){const g=at(x)[0];d=(g-a+540)%360-180;a=g}else{d=(x.clientX-x0-x.clientY+y0)*1.7;x0=x.clientX;y0=x.clientY}moved+=Math.abs(d);if(moved>=7)turn(d)};
  e.onpointerup=e.onpointercancel=()=>{a=null;e.classList.remove('held');rest?.()};e.onclick=()=>{if(moved>=7){moved=0;return}click();press()}}
 let sum=0;knob($('kt'),d=>{sum+=d;turned+=d/40;$('kt').style.setProperty('--k',turned*40+'deg');while(Math.abs(sum)>=40){const s=Math.sign(sum);sum-=40*s;turned-=s;dial(s)}},()=>dial(1),()=>{sum=0;turned=Math.round(turned);tune()});
@@ -379,7 +379,7 @@ let sum=0;knob($('kt'),d=>{sum+=d;turned+=d/40;$('kt').style.setProperty('--k',t
 const heardAs=v=>window.Native?1:v**2.2;let vol=Math.max(0,Math.min(1,+mem.get('vol',1))),volT=0;const realVol=()=>{const v=window.Native?.volume?.(-1);if(typeof v==='number'&&v>=0&&!$('kp').classList.contains('held'))vol=v};window.NP_VOLUME=v=>{if(!$('kp').classList.contains('held')){vol=v;tune()}};
 function loud(v){v=Math.max(0,Math.min(1,v));if(v===vol)return;if(Math.floor(v*15)!==Math.floor(vol*15))tick();vol=v;$('kp').dataset.l=Math.round(vol*100)+'%';$('kp').style.setProperty('--k',vol*270-135+'deg');note=t.volp(Math.round(vol*100));$('rq').textContent=note;clearTimeout(noteT);noteT=setTimeout(()=>{note='';$('kp').dataset.l=t.vol;tune()},1300);
  if(window.Native?.volume)Native.volume(vol);else{mem.set('vol',vol);if(mode==='play'){clearTimeout(volT);volT=setTimeout(()=>{if(mode==='play'){hush();play()}},250)}}}
-knob($('kp'),d=>loud(vol+d/270),power);$('kp').onkeydown=$('kt').onkeydown=e=>{const d={ArrowUp:1,ArrowRight:1,ArrowDown:-1,ArrowLeft:-1}[e.key];if(!d)return;e.preventDefault();e.stopPropagation();if(e.currentTarget.id==='kp')loud(vol+d/15);else dial(d)};
+knob($('kp'),d=>loud(vol+d/270),power,null,realVol);$('kp').onkeydown=$('kt').onkeydown=e=>{const d={ArrowUp:1,ArrowRight:1,ArrowDown:-1,ArrowLeft:-1}[e.key];if(!d)return;e.preventDefault();e.stopPropagation();if(e.currentTarget.id==='kp'){realVol();loud(vol+d/15)}else dial(d)};
 addEventListener('resize',()=>{lay();setTimeout(lay,200)});
 /* A swipe over the photo or the words turns to another story. */
 for(const e of[$('pic'),$('said')]){let a=null;e.addEventListener('touchstart',x=>{a=x.touches.length===1?[x.touches[0].clientX,x.touches[0].clientY]:null},{passive:true});e.addEventListener('touchend',x=>{if(!a)return;const dx=x.changedTouches[0].clientX-a[0],dy=x.changedTouches[0].clientY-a[1];a=null;if(Math.abs(dx)>40&&Math.abs(dx)>1.4*Math.abs(dy)){if(x.cancelable)x.preventDefault();dial((dx<0?1:-1)*(L==='ar'?-1:1))}})}

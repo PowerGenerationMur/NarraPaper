@@ -40,24 +40,29 @@ def make():
     import soundfile as sf,librosa,time,torch
     from catt_tashkeel import CATTEncoderOnly
     eo=CATTEncoderOnly();pause=lambda x:re.sub('[\u064c-\u0650\u0652]+(?=[.،!؟]|$)','',x);T=[pause(eo.do_tashkeel(x,verbose=False))+'.' for x in P]
-    kind,seed=sys.argv[2],int(sys.argv[3]);os.makedirs('out',exist_ok=True);files={}
-    from voxcpm import VoxCPM
-    m=VoxCPM.from_pretrained('openbmb/VoxCPM2',load_denoiser=False,optimize=False,device='cpu');sr=m.tts_model.sample_rate
-    gen=m.generate
-    def g(**k):torch.manual_seed(seed);return gen(**k)
-    m.generate=g
-    print('RESULT model',next(m.tts_model.parameters()).dtype,torch.get_num_threads(),flush=True)
-    ref='ref.wav';hello='أهلاً بكم مستمعينا الكرام، معكم نشرة الأخبار من بغداد. نبدأ بأهم العناوين لهذا اليوم، ثم ننتقل إلى التفاصيل.'
-    t0=time.time();w=m.generate(text='('+{'A':A,'B':B,'C':C}[kind]+')'+hello);sf.write(ref,w,sr);print(f'RESULT design {kind}{seed}: {len(w)/sr:.1f}s of sound in {time.time()-t0:.0f}s',flush=True)
-    for name,X in [('marks',T),('plain',P)]:
-        k=f'vox {kind}{seed} {name}';files[k]=[];t0=time.time();n=0
-        for i,x in enumerate(X[:6 if name=='marks' else 3]):
-            w=m.generate(text=x,reference_wav_path=ref);n+=len(w)/sr;f=f'out/{name}-{i}.wav';sf.write(f,librosa.resample(w,orig_sr=sr,target_sr=16000),16000);files[k].append(f)
-            sf.write(f'out/{name}-{i}-full.wav',w,sr)
-        print(f'RESULT speed {k}: {(time.time()-t0)/n:.1f} times the length of the sound',flush=True)
+    kind=sys.argv[2];os.makedirs('out',exist_ok=True);files={}
+    hello='أهلاً بكم مستمعينا الكرام، معكم نشرة الأخبار من بغداد. نبدأ بأهم العناوين لهذا اليوم، ثم ننتقل إلى التفاصيل.'
+    if kind=='super':
+        from supertonic import TTS
+        t=TTS(auto_download=True);st=t.get_voice_style(voice_name='M5')
+        ways=[('M5',lambda x:(np.asarray(t.synthesize(text=x,voice_style=st,lang='ar',total_steps=8,speed=1.0)[0]).reshape(-1),44100))]
+    else:
+        import silma_tts.api as api
+        api.preprocess_ref_audio_text=lambda f,x,**k:(f,x.rstrip()+' ')
+        m=api.SilmaTTS(enable_normalizer=False,force_tashkeel=False,device='cpu')
+        def way(steps,speed):
+            def go(x):
+                w,sr,_=m.infer(f'trial/ref-{kind}.wav',hello,x,nfe_step=steps,speed=speed,seed=3,normalize_numbers=False,force_tashkeel=False,show_info=lambda *a:None);return np.asarray(w),sr
+            return go
+        ways=[('16',way(16,1)),('32',way(32,1)),('32slow',way(32,.85))]
+    for name,say in ways:
+        k=f'{kind} {name}';files[k]=[];t0=time.time();n=0
+        for i,x in enumerate(T):
+            w,sr=say(x);w=w.astype('float32');n+=len(w)/sr;f=f'out/{name}-{i}.wav';sf.write(f,librosa.resample(w,orig_sr=sr,target_sr=16000),16000);files[k].append(f);sf.write(f'out/{name}-{i}-full.wav',w,sr)
+        print(f'RESULT speed {k}: {(time.time()-t0)/n:.2f} times the length of the sound, {n:.0f}s for {sum(map(len,P))} letters',flush=True)
+        subprocess.run('ffmpeg -loglevel error -y '+' '.join(f'-i out/{name}-{i}-full.wav' for i in range(6))+' -filter_complex concat=n=6:v=0:a=1 -b:a 48k all.mp3',shell=True,check=True)
+        print('AUDIO',k.replace(' ','-'),base64.b64encode(open('all.mp3','rb').read()).decode(),flush=True)
     json.dump(files,open('files.json','w'))
-    subprocess.run("ffmpeg -loglevel error -y -i ref.wav "+' '.join(f'-i out/marks-{i}-full.wav' for i in range(6))+" -filter_complex concat=n=7:v=0:a=1 -b:a 64k all.mp3",shell=True,check=True)
-    print('AUDIO',kind+str(seed),base64.b64encode(open('all.mp3','rb').read()).decode(),flush=True)
 def hear():
     """What sounds are in the recording, against the sounds of the text with its vowels written out by hand."""
     import torch,soundfile as sf
@@ -83,7 +88,7 @@ def hear():
             for j,y in enumerate(b,1):p,d[j]=d[j],min(d[j]+1,d[j-1]+1,p+(x!=y))
         return d[-1]
     R=[flat(ipa(x)) for x in G];print('REF',''.join(R[2]))
-    import librosa,numpy as np;mos=torch.hub.load('tarepan/SpeechMOS:v1.2.0','utmos22_strong',trust_repo=True)
+    import librosa,numpy as np;mos=torch.hub.load('tarepan/SpeechMOS:v1.2.0','utmos22_strong',trust_repo=True,skip_validation=True)
     for k,fs in json.load(open('files.json')).items():
         Y=[torch.from_numpy(sf.read(f,dtype='float32')[0]) for f in fs];nat=sum(float(mos(y[None],16000)) for y in Y)/len(Y);f0=librosa.yin(torch.cat(Y).numpy(),fmin=60,fmax=350,sr=16000);print(f'RESULT natural {k}: {nat:.2f} of 5, pitch {np.median(f0):.0f}')
         n=e=vn=ve=0

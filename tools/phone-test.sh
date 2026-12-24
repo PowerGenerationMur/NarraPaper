@@ -34,6 +34,15 @@ sleep 5; snap 1-news
 grep -E 'NP_READY|NP_FAILED|Uncaught' shots/log.txt || true
 grep -qE 'NP_READY [1-9][0-9]+ stories' shots/log.txt || { echo "The app fetched no news"; exit 1; }
 failed=0
+# The app asks about breaking news once. Turn it on, allow it, then make Android run the background check now instead of in 15 minutes.
+alerts() {
+  tap "Turn on" && sleep 2 && snap 1b-allow; tap "Allow" && sleep 3 || return 1
+  adb shell cmd statusbar expand-notifications; sleep 2; snap 1c-alert; adb shell cmd statusbar collapse; sleep 1
+  adb shell dumpsys notification --noredact | grep -q 'Breaking news alerts are on' || { echo "No notification was shown"; return 1; }
+  adb shell cmd jobscheduler run -f app.narrapaper 1; for _ in $(seq 20); do adb logcat -d | grep -q 'NP_CHECK' && break; sleep 2; done
+  adb logcat -d | grep NP_CHECK; adb logcat -d | grep -q 'NP_CHECK read [1-9]' || { echo "The background check read nothing"; return 1; }
+}
+step alerts || failed=1
 moved() { adb logcat -d | grep -c 'NP_AT ' || true; }
 for ms in 200 400 800; do was=$(moved); adb shell input swipe 900 1100 150 1100 $ms; sleep 2; echo "A swipe of $ms ms moved the news $(($(moved) - was)) time(s)"; done
 snap 2-swiped
@@ -51,15 +60,19 @@ adb shell input keyevent BACK; sleep 2; snap 6-back
 # The second try may find the app in Arabic already.
 arabic() { tap "عربي" || true; sleep 2; tap "خيارات القراءة" && sleep 2 && snap 7-arabic && tap "اقرأ" && sleep 6 && snap 8-arabic; }
 step arabic || failed=1
+# A tap on an alert brings its story to the app.
+adb shell input keyevent BACK; sleep 1; adb shell input keyevent HOME; sleep 1; snap 9-home
+adb shell "am start -W -n app.narrapaper/.MainActivity --es story '$(adb logcat -d | grep -o 'NP_TOP .*' | tail -1 | sed 's/^NP_TOP //; s/", source.*//' | tr -d '\r')'"
+sleep 4; adb logcat -d | grep -q NP_OPENED || { echo "The alert did not open its story"; failed=1; }
 adb logcat -d > shots/log.txt
 grep -E 'NP_SPEAKS|NP_WORD|NP_PHOTO|NP_VOICES|NP_AT|chromium.*Uncaught' shots/log.txt || true
 # A small contact sheet in the log, so the result can be seen without downloading anything.
 pip install -q pillow && python3 - <<'P'
 import base64, glob, io
 from PIL import Image
-sheet = Image.new('RGB', (1240, 1340), 'grey')
-for i, f in enumerate(sorted(glob.glob('shots/*.png'))[:8]):
-    im = Image.open(f).convert('RGB'); im.thumbnail((300, 665)); sheet.paste(im, (i % 4 * 310, i // 4 * 670))
+sheet = Image.new('RGB', (1550, 1340), 'grey')
+for i, f in enumerate(sorted(glob.glob('shots/*.png'))[:10]):
+    im = Image.open(f).convert('RGB'); im.thumbnail((300, 665)); sheet.paste(im, (i % 5 * 310, i // 5 * 670))
 b = io.BytesIO(); sheet.save(b, 'JPEG', quality=62)
 print('SHEET ' + base64.b64encode(b.getvalue()).decode())
 P

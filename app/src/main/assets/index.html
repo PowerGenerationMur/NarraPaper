@@ -100,6 +100,7 @@ main{position:relative;overflow:hidden}
 .r .i::before{content:"";width:22px;height:22px;border:2px solid var(--mute);border-radius:50%}.r .i[aria-pressed=true]::before{background:var(--acc);border-color:var(--acc);box-shadow:inset 0 0 0 4px var(--bg)}
 #picked{display:flex;gap:8px;padding:10px 16px max(14px,env(safe-area-inset-bottom));border-top:1px solid var(--line)}#picked .go{flex:1}
 #toast{position:fixed;z-index:9;inset-inline:16px;bottom:calc(92px + env(safe-area-inset-bottom));margin-inline:auto;width:fit-content;max-width:calc(100% - 32px);display:flex;align-items:center;gap:6px;background:var(--ink);color:var(--bg);border-radius:12px;padding:4px 16px;min-height:44px;font-size:15px;opacity:0;transform:translateY(14px);transition:.3s var(--ease);pointer-events:none}#toast img{width:52px;height:64px;object-fit:cover;object-position:top;border-radius:6px;margin:6px 6px 6px -8px;animation:keep .6s var(--ease)}@keyframes keep{from{transform:translateY(-34vh) scale(4);opacity:0}}#toast.up{opacity:1;transform:none;pointer-events:auto}#toast button{font-weight:700;text-decoration:underline;text-underline-offset:4px}
+#want{position:fixed;z-index:8;inset:auto 12px max(12px,env(safe-area-inset-bottom));margin-inline:auto;max-width:480px;background:var(--bg);border:1px solid var(--line);border-radius:18px;padding:18px 20px 14px;box-shadow:0 12px 44px #0d111738;animation:want .5s var(--ease)}@keyframes want{from{transform:translateY(120%)}}#want b{font-size:18px}#want p{color:var(--mute);font-size:15px;margin:4px 0 12px}#want div{display:flex;gap:8px;justify-content:flex-end}#want .go{padding-inline:24px}
 /* soft movement between screens */
 #deck .cur .ph{view-transition-name:ph}body.rd #deck .cur .ph,body.ls #deck .cur .ph{view-transition-name:none}#page .ph{view-transition-name:ph}
 #deck .cur h2{view-transition-name:hl}body.rd #deck .cur h2,body.ls #deck .cur h2{view-transition-name:none}#words h2{view-transition-name:hl}#cfg1{view-transition-name:cfg}body.rd #cfg1,body.ls #cfg1{view-transition-name:none}#cfg{view-transition-name:cfg}
@@ -123,20 +124,21 @@ main{position:relative;overflow:hidden}
 <div class="play"><button id="back" class="i"><svg class="flip" viewBox="0 0 24 24"><path d="M18 6l-8 6 8 6zM6 6v12"/></svg></button><button id="yes" class="go"></button><button id="fwd" class="i"><svg class="flip" viewBox="0 0 24 24"><path d="M6 6l8 6-8 6zM18 6v12"/></svg></button></div>
 <div class="two"><button id="rest" hidden></button><button id="skip"></button></div>
 <div class="opt"><span id="rt"></span><div class="seg" id="rate"></div></div><div class="opt"><span id="at"></span><div class="seg" id="ask"></div></div><div class="opt"><span id="zt"></span><div class="seg" id="size"></div></div>
-<div class="opt"><span id="vt"></span><span id="vn"></span><button id="fixv" class="go" hidden></button></div><p id="ref"></p></section>
+<div class="opt" id="alr" hidden><span id="nt"></span><div class="seg" id="alerts"></div></div><div class="opt"><span id="vt"></span><span id="vn"></span><button id="fixv" class="go" hidden></button></div><p id="ref"></p></section>
+<section id="want" role="dialog" aria-labelledby="wq" hidden><b id="wq"></b><p id="wp"></p><div><button id="wn"></button><button id="wy" class="go"></button></div></section>
 <div id="toast" role="status"><img alt="" hidden><span></span><button hidden></button></div>
-<script>if(window.Native)document.write('<script src="native.js"><\/script>')</script>
+<script>if(window.Native)document.write('<script src="breaking.js"><\/script><script src="native.js"><\/script>')</script>
 <script>
 {
 const LIVE=window.NP_LIVE||null;
 const T={
 en:{other:'عربي',olang:'ar',tabs:{iraq:'Iraq',world:'Rest of the world'},hot:'Breaking',heard:'Heard',cfg:'Reading options',shot:'Save this story as a photo',saving:'Making the photo…',saved:'Saved to your photos',share:'Share',noshot:'The photo could not be saved. Try again.',allow:'Allow NarraPaper to save photos, then try again.',close:'Close',search:'Search and choose stories',find:'Search the news',spin:'Open a random story',clear:'Clear',mine:n=>`Read ${n} chosen`,pick:'Choose this story',more:'Show more',
-idle:'Read this story to you?',next:'Shall I read the next story?',line:'Shall I read this line?',play:'Reading',pause:'Paused',wait:'Preparing the voice',done:'That was the last story',yes:'Read',stop:'Pause',cont:'Continue',back:'Previous line',fwd:'Next line',rest:'Read the rest',skip:'Next story',rate:'Speed',ask:'Ask first',asks:{off:'Never',story:'Each story',line:'Each line'},size:'Text size',sizes:['Small','Medium','Large'],voice:'Voice',male:'Male, Arabic and English',other1:'Your phone’s voice',claude:'Claude voice',get:'Get the male voice',
+idle:'Read this story to you?',next:'Shall I read the next story?',line:'Shall I read this line?',play:'Reading',pause:'Paused',wait:'Preparing the voice',done:'That was the last story',yes:'Read',stop:'Pause',cont:'Continue',back:'Previous line',fwd:'Next line',rest:'Read the rest',skip:'Next story',rate:'Speed',ask:'Ask first',asks:{off:'Never',story:'Each story',line:'Each line'},size:'Text size',sizes:['Small','Medium','Large'],voice:'Voice',male:'Male, Arabic and English',alerts:'Breaking news alerts',alertm:{off:'Off',iraq:'Iraq',all:'All'},wantq:'Get breaking news on this phone?',wantp:'You will get a notification when several outlets report a major event. At most eight a day.',wanty:'Turn on',wantn:'Not now',blocked:'Notifications are turned off for NarraPaper on this phone.',setup:'Settings',other1:'Your phone’s voice',claude:'Claude voice',get:'Get the male voice',
 nomale:'The male voice is not on this phone yet.',novoice:'No English voice is available here. Install one in your phone’s text-to-speech settings.',fail:'The voice stopped. Press play to try again.',busy:'The voice is busy. Wait a minute, then press play.',denied:'Claude’s voice is turned off for this page. Allow it, then press play.',
 src:'Sources',brief:'(summary only)',ref:'Source for this line: ',photo:'Photo: ',nocap:'This picture ran with the report. We could not confirm when or where it was taken.',none:'No stories here yet.',nofind:'No story matches.',end:'You’re up to date',endp:h=>h?`You’ve heard ${h} stories here.`:'Swipe back and open a story to hear it.',first:'Back to the first story',prev:'Previous story',nxt:'Next story',upd:'Updated ',fresh:'Refresh the news',got:n=>n?`${n} new ${n===1?'story':'stories'}`:'No new stories yet',see:'Show',off:'No outlet answered. You are seeing saved news.',getting:'Getting the news',empty:'No news yet',emptyp:'No outlet answered. Check your connection, then try again.',again:'Try again',full:n=>`Read the full report at ${n}`,err:'The news could not be loaded. Check your connection and open the page again.',
 old:d=>`This edition is from ${d}. The next one has not arrived yet.`,note:LIVE?'Headlines and text come directly from each outlet, in its own words. NarraPaper does not check or translate them.':'Stories are short summaries written by Claude from the linked reports. Open the source to check a detail.'},
 ar:{other:'English',olang:'en',tabs:{iraq:'العراق',world:'بقية العالم'},hot:'عاجل',heard:'استُمع إليه',cfg:'خيارات القراءة',shot:'حفظ الخبر صورةً',saving:'جارٍ تجهيز الصورة…',saved:'حُفظ الخبر في معرض الصور',share:'مشاركة',noshot:'تعذّر حفظ الصورة. حاول مجدداً.',allow:'اسمح لـ NarraPaper بحفظ الصور ثم حاول مجدداً.',close:'إغلاق',search:'البحث واختيار الأخبار',find:'ابحث في الأخبار',spin:'افتح خبراً عشوائياً',clear:'مسح الاختيار',mine:n=>`اقرأ المختار (${n})`,pick:'اختيار هذا الخبر',more:'عرض المزيد',
-idle:'هل أقرأ لك هذا الخبر؟',next:'هل أقرأ الخبر التالي؟',line:'هل أقرأ هذه الجملة؟',play:'جارٍ القراءة',pause:'متوقف مؤقتاً',wait:'جارٍ تجهيز الصوت',done:'كان هذا آخر خبر',yes:'اقرأ',stop:'إيقاف مؤقت',cont:'متابعة',back:'الجملة السابقة',fwd:'الجملة التالية',rest:'اقرأ الباقي',skip:'الخبر التالي',rate:'السرعة',ask:'السؤال أولاً',asks:{off:'أبداً',story:'كل خبر',line:'كل جملة'},size:'حجم الخط',sizes:['صغير','متوسط','كبير'],voice:'الصوت',male:'صوت رجل، بالعربية والإنجليزية',other1:'صوت هاتفك',claude:'صوت Claude',get:'تنزيل الصوت الرجالي',
+idle:'هل أقرأ لك هذا الخبر؟',next:'هل أقرأ الخبر التالي؟',line:'هل أقرأ هذه الجملة؟',play:'جارٍ القراءة',pause:'متوقف مؤقتاً',wait:'جارٍ تجهيز الصوت',done:'كان هذا آخر خبر',yes:'اقرأ',stop:'إيقاف مؤقت',cont:'متابعة',back:'الجملة السابقة',fwd:'الجملة التالية',rest:'اقرأ الباقي',skip:'الخبر التالي',rate:'السرعة',ask:'السؤال أولاً',asks:{off:'أبداً',story:'كل خبر',line:'كل جملة'},size:'حجم الخط',sizes:['صغير','متوسط','كبير'],voice:'الصوت',male:'صوت رجل، بالعربية والإنجليزية',alerts:'تنبيهات الأخبار العاجلة',alertm:{off:'إيقاف',iraq:'العراق',all:'الكل'},wantq:'هل تريد الأخبار العاجلة على هذا الهاتف؟',wantp:'يصلك إشعار حين تنقل عدة مصادر حدثاً كبيراً، بحد أقصى ثمانية إشعارات في اليوم.',wanty:'تفعيل',wantn:'ليس الآن',blocked:'إشعارات NarraPaper متوقفة على هذا الهاتف.',setup:'الإعدادات',other1:'صوت هاتفك',claude:'صوت Claude',get:'تنزيل الصوت الرجالي',
 nomale:'الصوت الرجالي غير موجود على هذا الهاتف بعد.',novoice:'لا يتوفر هنا صوت عربي. ثبّت صوتاً عربياً من إعدادات تحويل النص إلى كلام في هاتفك.',fail:'توقف الصوت. اضغط زر القراءة للمحاولة مجدداً.',busy:'الصوت مشغول الآن. انتظر دقيقة ثم اضغط زر القراءة.',denied:'صوت Claude غير مسموح به في هذه الصفحة. اسمح به ثم اضغط زر القراءة.',
 src:'المصادر',brief:'(الملخص فقط)',ref:'مصدر هذه الجملة: ',photo:'الصورة: ',nocap:'نُشرت هذه الصورة مع التقرير، ولم نتمكن من تأكيد تاريخها أو مكانها.',none:'لا أخبار هنا بعد.',nofind:'لا خبر يطابق البحث.',end:'اطلعت على كل الأخبار',endp:h=>h?`عدد الأخبار التي استمعت إليها هنا: ${h}`:'ارجع وافتح خبراً لتسمعه.',first:'العودة إلى الخبر الأول',prev:'الخبر السابق',nxt:'الخبر التالي',upd:'آخر تحديث ',fresh:'تحديث الأخبار',got:n=>n?`أخبار جديدة: ${n}`:'لا أخبار جديدة بعد',see:'عرض',off:'لم يستجب أي مصدر. تظهر لك الأخبار المحفوظة.',getting:'جارٍ جلب الأخبار',empty:'لا أخبار بعد',emptyp:'لم يستجب أي مصدر. تحقق من الاتصال ثم حاول مجدداً.',again:'حاول مجدداً',full:n=>`اقرأ التقرير كاملاً في ${n}`,err:'تعذّر تحميل الأخبار. تحقق من الاتصال وافتح الصفحة من جديد.',
 old:d=>`هذا العدد صادر في ${d}، ولم يصل العدد التالي بعد.`,note:LIVE?'العناوين والنصوص تصل مباشرة من كل مصدر وبكلماته. لا يتحقق NarraPaper منها ولا يترجمها.':'الأخبار ملخصات قصيرة كتبها Claude اعتماداً على التقارير المرتبطة. افتح المصدر للتحقق من أي تفصيل.'}};
@@ -163,7 +165,7 @@ document.addEventListener('load',e=>{const i=e.target;if(i.tagName==='IMG'&&i.cl
 const names=s=>{const a=[...new Set(s.sources.map(x=>outlet(x.name)))];return a.slice(0,2).join(L==='ar'?'، ':', ')+(a.length>2?` +${a.length-2}`:'')};
 const meta=(s,small)=>`<p class="meta">${hot(s)?`<span class="hot">${t.hot}</span>`:''}<b>${esc(names(s))}</b><span>${esc(small?stamp(s).split(/,|،/)[0]:stamp(s))}</span>${heard.has(s.id)?`<span>${t.heard}</span>`:''}</p>`;
 const link=x=>`<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(outlet(x.name))}</a>${x.brief?` ${t.brief}`:''}`;
-const vt=f=>{if(calm()||!document.startViewTransition)return f();try{document.startViewTransition(f)}catch{f()}};
+const vt=f=>{if(calm()||!document.startViewTransition)return f();try{const v=document.startViewTransition(f);v.ready.catch(()=>{});v.finished.catch(()=>{})}catch{f()}};
 /* Screens stack up; the phone's back button closes the top one. */
 const stack=[],pop=()=>{const f=stack.pop();f?.();return !!f};
 /* The app asks the page first when the back button is pressed. */
@@ -236,7 +238,7 @@ function bar(msg){const M=mode,on=M==='play'||M==='pause'||M==='line',v=voice();
  $('q').textContent={idle:t.idle,next:t.next,line:t.line,play:t.play,pause:t.pause,wait:t.wait,done:t.done}[M];$('yes').innerHTML=reading()?HOLD:PLAY;$('yes').setAttribute('aria-label',reading()?t.stop:M==='pause'?t.cont:t.yes);
  $('back').disabled=!on||(!sent&&!word);$('fwd').disabled=!on;$('rest').hidden=M!=='line';$('rest').textContent=t.rest;$('skip').textContent=t.skip;$('skip').disabled=at+1>=q.length;
  const seg=(i,o,c)=>$(i).innerHTML=o.map(([k,x])=>`<button data-${i}="${k}" aria-pressed="${k===c}">${x}</button>`).join('');$('rt').textContent=t.rate;$('at').textContent=t.ask;$('zt').textContent=t.size;$('vt').textContent=t.voice;
- seg('rate',[.8,1,1.2,1.4].map(x=>[x,x+'×']),rate);seg('ask',Object.entries(t.asks),ask);seg('size',t.sizes.map((x,i)=>[i,x]),size);
+ seg('rate',[.8,1,1.2,1.4].map(x=>[x,x+'×']),rate);seg('ask',Object.entries(t.asks),ask);seg('size',t.sizes.map((x,i)=>[i,x]),size);$('alr').hidden=!window.Native?.alerts;$('nt').textContent=t.alerts;seg('alerts',Object.entries(t.alertm),mem.get('alerts','off'));
  const man=v&&rank(v)<99,no=!man&&!!window.Native;$('vn').textContent=man?t.male:no?t.nomale:v?t.other1:tts?t.claude:'';$('fixv').hidden=!no;$('fixv').textContent=t.get;$('cfg').classList.toggle('on',M==='play');$('cfg').classList.toggle('go2',on);$('cfg').setAttribute('aria-expanded',sheetUp())}
 function set(m,msg){mode=m;if(m==='pause')awake(false);bar(msg)}
 const sheetUp=()=>$('sheet').classList.contains('up');
@@ -292,7 +294,15 @@ $('page').addEventListener('scroll',()=>$('reader').classList.toggle('scr',$('pa
 /* The phone calls this when a call comes in, other sound starts, or the app leaves the screen. */
 window.NP_PAUSE=()=>{if(reading()){hush();set('pause')}};
 function jump(s,w){if(s>=lines.length)return turn(1).then(m=>{if(m==='play')play()});const p=mode==='play';hush();lit(Math.max(0,s),w);if(p)play();else set('pause')}
-function swap(){L=L==='ar'?'en':'ar';mem.set('lang',L);picks.clear();shown=30;vt(draw);dead.clear()}
+function swap(){L=L==='ar'?'en':'ar';mem.set('lang',L);if(mem.get('alerts','off')!=='off')window.Native?.alerts?.('',mem.get('alerts'),L);picks.clear();shown=30;vt(draw);dead.clear()}
+
+/* ---------- breaking news alerts: the phone itself looks for them, even when the app is closed ---------- */
+async function alerts(m){$('want').hidden=true;const r=await LIVE.alerts(m,L);mem.set('alerts',r==='on'?m:'off');bar();if(r==='denied')toast(t.blocked,t.setup,()=>Native.openSettings())}
+const want=()=>{if(!window.Native?.alerts||mem.get('alerts',''))return;$('wq').textContent=t.wantq;$('wp').textContent=t.wantp;$('wn').textContent=t.wantn;$('wy').textContent=t.wanty;$('want').hidden=false};
+$('wy').onclick=()=>alerts('all');$('wn').onclick=()=>{mem.set('alerts','off');$('want').hidden=true};
+/* A tap on an alert lands here with the story's id, headline and address. */
+window.NP_OPEN=async x=>{if(!LIVE||!x)return;if(!opened()&&x.lang&&x.lang!==L&&T[x.lang])swap();const f=()=>ed?.stories.find(s=>s[L]&&(s.id===x.id||s[L].h===x.h));let s=f();if(!s){await window.NP_FRESH();s=f()}
+ if(!s){if(okUrl(x.url))location.href=x.url;return}console.log('NP_OPENED '+s.id);if(opened())return openStory([s.id],0);while(stack.length)pop();setTab(sec(s));cur[key()]=s.id;draw();openStory(ids,ids.indexOf(s.id))};
 
 /* ---------- save a story as a photo ---------- */
 let busy=false;const kept=new Map(),keep=k=>{const[r,pic]=kept.get(k);toast(t.saved,t.share,()=>Native.share(r),pic)};
@@ -321,6 +331,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,.w,a');co
  if(d.rate){rate=+d.rate;mem.set('rate',rate);if(mode==='play')play();else{hush();bar()}return}
  if(d.ask){ask=d.ask;rest=false;mem.set('mode',ask);if(mode==='play')play();else bar();return}
  if(d.size){size=+d.size;mem.set('size',size);document.documentElement.style.setProperty('--fs',[.88,1,1.24][size]);return bar()}
+ if(d.alerts)return alerts(d.alerts);
  if(d.w){hush();lit(+d.s,+d.w);return play()}
  if(b)return;const r=e.target.closest('.r');if(r)return openStory(JSON.parse($('rows').dataset.ids),JSON.parse($('rows').dataset.ids).indexOf(r.dataset.id));
  const s=e.target.closest('.s:not(.end)');if(s)openStory(ids,ids.indexOf(s.dataset.id))});
@@ -343,9 +354,9 @@ draw();
 if(LIVE){const load=v=>{$('load').style.setProperty('--v',v);$('load').classList.toggle('on',v<1)};
  /* New stories go to the front, unless the reader is already in the middle of the news. */
  const take=x=>{if(!x.stories.length)return;data={editions:[x]};ed=x;if(opened())dirty=true;else{if(!moved)cur={};draw()}};let b=false;
- const fresh=async()=>{if(b)return;b=true;failed=false;if(!ed)draw();$('fresh').classList.add('busy');load(.02);let x=null;const had=!!ed;try{x=await LIVE.refresh((a,n)=>load(.02+.97*a/n));take(x)}catch(e){console.log('NP_REFRESH '+e)}
-  b=false;load(1);$('fresh').classList.remove('busy');if(!ed){failed=true;draw()}else if(had&&!opened()){if(x?.ok)toast(t.got(x.added),x.added&&moved?t.see:'',()=>{cur={};moved=false;draw()});else toast(t.off)}};
- window.NP_FRESH=$('fresh').onclick=fresh;take(LIVE.cached());if(LIVE.stale())fresh();document.addEventListener('visibilitychange',()=>{if(!document.hidden&&LIVE.stale())fresh()})}
+ let going=null;const fresh=()=>going??=renew().finally(()=>{going=null});const renew=async()=>{b=true;failed=false;if(!ed)draw();$('fresh').classList.add('busy');load(.02);let x=null;const had=!!ed;try{x=await LIVE.refresh((a,n)=>load(.02+.97*a/n));take(x)}catch(e){console.log('NP_REFRESH '+e)}
+  b=false;load(1);$('fresh').classList.remove('busy');if(ed)want();if(!ed){failed=true;draw()}else if(had&&!opened()){if(x?.ok)toast(t.got(x.added),x.added&&moved?t.see:'',()=>{cur={};moved=false;draw()});else toast(t.off)}};
+ window.NP_FRESH=$('fresh').onclick=fresh;take(LIVE.cached());if(LIVE.stale())fresh();else want();document.addEventListener('visibilitychange',()=>{if(!document.hidden&&LIVE.stale())fresh()})}
 else fetch('news.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{data=j;ed=j.editions[0];draw();if(Date.now()-new Date(ed.updated)>27*36e5)toast(t.old(when(ed.updated,DAY)))}).catch(()=>$('deck').innerHTML=`<p style="padding:24px">${t.err}</p>`);
 }
 </script>

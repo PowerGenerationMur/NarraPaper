@@ -5,6 +5,7 @@ import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.ContentValues;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.content.res.Configuration;
 import android.media.AudioAttributes;
@@ -15,6 +16,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
 import android.provider.MediaStore;
+import android.provider.Settings;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.UtteranceProgressListener;
 import android.speech.tts.Voice;
@@ -63,6 +65,9 @@ public class MainActivity extends Activity {
     private volatile boolean ready;
     private AudioManager audio;
     private AudioFocusRequest focus;
+    private String story;
+    private boolean loaded;
+    private String[] wanted;
     private final Map<String, Voice> known = new ConcurrentHashMap<>();
 
     @Override
@@ -80,7 +85,46 @@ public class MainActivity extends Activity {
         web.addJavascriptInterface(new Bridge(), "Native");
         startSound();
         startVoice();
+        // Without a saved state this is a real start, not Android bringing the app back.
+        if (state == null) story(getIntent());
+        SharedPreferences a = Alerts.prefs(this);
+        if (!a.getString("mode", "off").equals("off")) Alerts.set(this, a.getString("mode", "off"), a.getString("lang", "en"));
         web.loadUrl("https://" + HOST + "/index.html");
+    }
+
+    @Override
+    protected void onNewIntent(Intent i) {
+        super.onNewIntent(i);
+        story(i);
+        if (loaded) openStory();
+    }
+
+    /** The story of an alert that was tapped. It waits here until the page is ready. */
+    private void story(Intent i) {
+        String s = i.getStringExtra("story");
+        if (s != null) try { story = new JSONObject(s).toString(); } catch (JSONException ignored) { }
+    }
+
+    private void openStory() {
+        if (story == null) return;
+        js("window.NP_OPEN&&NP_OPEN(" + story + ")");
+        story = null;
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int code, String[] names, int[] given) {
+        if (code == 2) turnOn();
+    }
+
+    /** Answers the page once the person has allowed or refused notifications. */
+    private void turnOn() {
+        if (wanted == null) return;
+        String[] w = wanted;
+        wanted = null;
+        boolean ok = Alerts.allowed(this);
+        Alerts.set(this, ok ? w[1] : "off", w[2]);
+        if (ok) Alerts.show(this, "NarraPaper", w[2].equals("ar") ? "تنبيهات الأخبار العاجلة مفعّلة، وستظهر هنا." : "Breaking news alerts are on. They will appear here.", null, 1);
+        js("NP_LIVE.got(" + JSONObject.quote(w[0]) + ",true,'" + (ok ? "on" : "denied") + "')");
     }
 
     /** Reading stops for a phone call or for sound from another app. */
@@ -166,6 +210,9 @@ public class MainActivity extends Activity {
     }
 
     private class Client extends WebViewClient {
+        @Override
+        public void onPageFinished(WebView v, String url) { loaded = true; openStory(); }
+
         /** Android may stop the page's process to free memory. Start again instead of closing the app. */
         @Override
         public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) {
@@ -198,9 +245,13 @@ public class MainActivity extends Activity {
         try { startActivity(i); } catch (ActivityNotFoundException ignored) { }
     }
 
-    private static class Page { byte[] body; String type; }
+    /** mark is what the outlet calls this version of the page, so that the next request can ask only for something newer. */
+    static class Page { byte[] body; String type, mark; }
 
-    private Page download(String address, int most) throws IOException {
+    private static Page download(String address, int most) throws IOException { return download(address, most, null); }
+
+    /** Gives back nothing when the page is still the version named by old. */
+    static Page download(String address, int most, String old) throws IOException {
         URL u = new URL(address);
         if (!"https".equals(u.getProtocol())) throw new IOException("https only");
         HttpURLConnection c = (HttpURLConnection) u.openConnection();
@@ -209,6 +260,8 @@ public class MainActivity extends Activity {
             c.setReadTimeout(15000);
             c.setRequestProperty("User-Agent", "Mozilla/5.0 (Android) NarraPaper/1.0");
             c.setRequestProperty("Accept", "application/rss+xml, application/xml, text/xml, text/html, */*");
+            if (old != null) c.setRequestProperty(old.startsWith("E") ? "If-None-Match" : "If-Modified-Since", old.substring(1));
+            if (old != null && c.getResponseCode() == 304) return null;
             if (c.getResponseCode() != 200) throw new IOException("HTTP " + c.getResponseCode());
             ByteArrayOutputStream out = new ByteArrayOutputStream();
             byte[] b = new byte[16384];
@@ -218,13 +271,15 @@ public class MainActivity extends Activity {
             Page p = new Page();
             p.body = out.toByteArray();
             p.type = String.valueOf(c.getContentType());
+            String tag = c.getHeaderField("ETag"), date = c.getHeaderField("Last-Modified");
+            p.mark = tag != null ? "E" + tag : date != null ? "D" + date : null;
             return p;
         } finally {
             c.disconnect();
         }
     }
 
-    private static String text(Page p) {
+    static String text(Page p) {
         Charset cs = StandardCharsets.UTF_8;
         String head = p.type + " " + new String(p.body, 0, Math.min(200, p.body.length), StandardCharsets.ISO_8859_1);
         Matcher m = CHARSET.matcher(head);
@@ -340,6 +395,29 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void installVoices() { runOnUiThread(() -> open(new Intent(TextToSpeech.Engine.ACTION_INSTALL_TTS_DATA))); }
+
+        /** Turns alerts to "off", "iraq" or "all". An empty id only passes on a change of language. */
+        @JavascriptInterface
+        public void alerts(String id, String mode, String lang) {
+            if (!mode.equals("iraq") && !mode.equals("all") && !mode.equals("off")) return;
+            runOnUiThread(() -> {
+                boolean was = !Alerts.prefs(MainActivity.this).getString("mode", "off").equals("off");
+                if (mode.equals("off") || (was && Alerts.allowed(MainActivity.this))) {
+                    Alerts.set(MainActivity.this, mode, lang);
+                    if (!id.isEmpty()) answer(id, true, "on");
+                    return;
+                }
+                if (id.isEmpty()) return;
+                wanted = new String[] {id, mode, lang};
+                if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) requestPermissions(new String[] {Manifest.permission.POST_NOTIFICATIONS}, 2);
+                else turnOn();
+            });
+        }
+
+        @JavascriptInterface
+        public void openSettings() {
+            runOnUiThread(() -> open(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName())));
+        }
 
         /** The page says when reading starts and stops: keep the screen on and take the sound for that long. */
         @JavascriptInterface

@@ -1,0 +1,18 @@
+/* Runs inside the app on the iPhone simulator, in test builds only. Uses the app and writes down what happened; the job reads the log. */
+(async () => {
+  const $ = s => document.querySelector(s), wait = ms => new Promise(r => setTimeout(r, ms)), say = (n, ok, more = '') => console.log(`NP_TEST ${ok ? 'ok' : 'FAIL'} ${n} ${more}`);
+  const until = async (f, ms) => { for (let t = 0; t < ms; t += 250) { if (f()) return true; await wait(250) } return false };
+  const snap = async n => { console.log('NP_SNAP ' + n); await wait(3500) };
+  if (window.NP_TESTED) return; window.NP_TESTED = true;
+  const second = localStorage.getItem('test') === '1';
+  say('news arrived', await until(() => document.querySelectorAll('.s h2 a').length > 5, 90000)); await wait(4000);
+  if (second) { say('kept the news and the choices after closing', localStorage.getItem('np-alerts') === 'all'); console.log('NP_TEST done'); return }
+  say('asks about alerts once', !$('#want').hidden); await snap('1-ask');
+  $('#wy').click(); say('alerts turn on', await until(() => localStorage.getItem('np-alerts') === 'all', 10000)); Native.check(); await snap('2-news');
+  const at = $('#pn').textContent; $('#deck').scrollBy({ left: innerWidth, behavior: 'instant' }); await wait(700); say('moves to the next story', $('#pn').textContent !== at, $('#pn').textContent);
+  const go = async (lang, label) => { $('#cfg1').click(); await wait(900); await snap(label + '-options'); $('#yes').click(); say('reads ' + lang, await until(() => $('.w.now') && +$('.w.now').dataset.w > 1, 15000), $('#vn').textContent); await snap(label + '-reading'); NP_PAUSE(); await wait(500); say('pauses', $('#q').textContent); while (NP_BACK()) await wait(500); await wait(600) };
+  const first = document.documentElement.lang; await go(first, '3-' + first); $('#lang').click(); await wait(1500); await go(first === 'ar' ? 'en' : 'ar', '4-other');
+  $('#shot1').click(); say('saves a photo', await until(() => !$('#toast button').hidden && $('#toast').classList.contains('up'), 25000), $('#toast').textContent); await snap('5-saved');
+  const s = JSON.parse(localStorage.getItem('np-live')).stories.find(x => x[document.documentElement.lang]); await NP_OPEN({ id: s.id, lang: document.documentElement.lang }); await wait(900); say('an alert opens its story', !$('#reader').hidden && $('#sh').textContent.replace(/\s+/g, '') === s[document.documentElement.lang].h.replace(/\s+/g, '')); await snap('6-from-alert');
+  localStorage.setItem('test', '1'); await wait(500); console.log('NP_TEST done');
+})().catch(e => console.log('NP_TEST FAIL threw ' + e));

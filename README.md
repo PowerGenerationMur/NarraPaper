@@ -1,8 +1,8 @@
 # NarraPaper
 
-A talking newspaper for Android, in Arabic and English. Iraq first, then the rest of the world.
+A talking newspaper for Android and iPhone, in Arabic and English. Iraq first, then the rest of the world.
 
-## Install or update it
+## Install or update it on Android
 
 1. On your phone, open the [latest release](../../releases/latest) and tap `NarraPaper.apk`.
 2. If Android asks, allow your browser to install apps, then tap **Install**.
@@ -11,12 +11,22 @@ To update, do the same again.
 
 For Arabic, the phone needs an Arabic voice: Settings › search for "Text-to-speech" › Google voice › Install voice data › Arabic.
 
+## Install it on an iPhone
+
+Apple does not let an iPhone install an app straight from a website. `NarraPaper-iPhone.ipa` in the [latest release](../../releases/latest) is the finished app without an Apple signature. There are two ways to sign it:
+
+- **With a free Apple account and a computer.** A tool such as Sideloadly or AltStore signs the file with your Apple account and puts it on an iPhone connected to the computer. Apple makes this signature expire after 7 days, so it has to be repeated.
+- **With a paid Apple Developer membership.** The app can then go to TestFlight or the App Store, and people install it with one tap.
+
+The iPhone app needs iOS 17 or later.
+
 ## What it does
 
 - Two sections: Iraq, and the rest of the world. Swipe left and right between stories, and tap one to open it.
 - Fetches the news itself, straight from about 35 news feeds, when you open it and whenever you tap refresh.
 - One small button holds everything for reading aloud: play, pause, speed, text size and whether to ask first. Each word lights up as it is spoken.
 - Reads with one male voice in Arabic and one in English, using Google's voices on the phone.
+- Sends breaking news as a notification, if you turn it on. The phone itself compares the main feeds, about every 15 minutes on Android and when iOS allows it on iPhone. It alerts you when several outlets report the same grave event, or when an outlet marks a story as breaking, at most eight times a day.
 - Saves a story, its picture and its full text, as one photo in the phone's gallery.
 - Links every story to its source. Headlines and text are the outlets' own words.
 - Keeps up to 14 days and 2,000 stories on the phone. There is no account, no tracking and no server.
@@ -27,6 +37,6 @@ Edit [`feeds.json`](app/src/main/assets/feeds.json). Each line has a name, a lan
 
 ## How it is built
 
-`app/src/main/assets/index.html` is the whole interface, `native.js` fetches and reads the feeds, and `MainActivity.java` lends the page the phone's voices and network. GitHub Actions builds the app, starts it in an Android emulator, and then makes a release.
+`app/src/main/assets/index.html` is the whole interface, `native.js` fetches and reads the feeds, and `breaking.js` decides what is breaking news. `MainActivity.java` and `Alerts.java` lend the page the phone's voices, network and notifications on Android, and the Swift files in `ios` do the same on iPhone. GitHub Actions builds both apps, uses them on a virtual Android phone and a virtual iPhone, and then makes a release.
 
 Releases are signed with the key in the `SIGNING_KEY` repository secret (a PKCS12 file in base64). Keep that key: Android only updates an app signed with the same one.

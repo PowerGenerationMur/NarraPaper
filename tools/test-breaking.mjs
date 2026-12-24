@@ -1,0 +1,24 @@
+// Checks the breaking news rule with made-up headlines.
+import { createRequire } from 'node:module';
+const B = createRequire(import.meta.url)('../app/src/main/assets/breaking.js'), now = Date.parse('2026-12-24T12:00:00Z');
+let bad = 0;
+const ok = (name, yes) => { console.log(yes ? 'ok  ' : 'FAIL', name); if (!yes) bad++ };
+const page = (name, lang, ...items) => ({ feed: { name, lang }, text: '<rss>' + items.map(([h, min, path = 'news']) => `<item><title><![CDATA[${h}]]></title><link>https://www.${name.toLowerCase().replace(/\W/g, '')}.com/${path}/${encodeURIComponent(h)}</link><pubDate>${new Date(now - min * 6e4).toUTCString()}</pubDate></item>`).join('') + '</rss>' });
+const ask = (pages, mode = 'all', lang = 'en', told = []) => B.check(pages, mode, lang, told, now).alert;
+const quake = [page('One', 'en', ['Powerful earthquake strikes southern Turkey, dozens killed', 20]), page('Two', 'en', ['Dozens killed as strong earthquake hits southern Turkey', 35]), page('Three', 'en', ['Turkey earthquake: at least 40 killed in southern province', 10])];
+const a = ask(quake);
+ok('three outlets with a grave event make an alert', a && a.outlets.length === 3);
+ok('it is not sent twice', !ask(quake, 'all', 'en', [{ h: 'Earthquake in southern Turkey: 40 killed', at: now - 36e5 }]));
+ok('one outlet alone does not', !ask([quake[0]]));
+ok('one outlet with several versions does not', !ask([page('One', 'en', ['Powerful earthquake strikes southern Turkey, dozens killed', 20], ['Dozens killed as strong earthquake hits southern Turkey', 35], ['Turkey earthquake: at least 40 killed in southern province', 10])]));
+ok('unless it says breaking itself', ask([page('One', 'en', ['BREAKING: Prime minister resigns', 5])])?.h === 'Prime minister resigns');
+ok('Iraq only leaves other countries out', !ask(quake, 'iraq'));
+ok('two outlets are enough for a grave event in Iraq', ask([page('One', 'en', ['Drone attack hits oil tanker off Basra', 9]), page('Two', 'en', ['Oil tanker hit by drone off Iraq port of Basra', 30])], 'iraq'));
+ok('Arabic works too', ask([page('One', 'ar', ['هجوم بطائرة مسيرة على ناقلة نفط قبالة البصرة', 9]), page('Two', 'ar', ['استهداف ناقلة نفط بطائرة مسيّرة قبالة ميناء البصرة', 30])], 'all', 'ar'));
+ok('Arabic urgent mark is removed', ask([page('One', 'ar', ['عاجل | استقالة رئيس الوزراء', 9])], 'all', 'ar')?.h === 'استقالة رئيس الوزراء');
+ok('old news is left out', !ask(quake.map(p => ({ ...p, text: p.text.replace(/<pubDate>.*?</g, `<pubDate>${new Date(now - 5 * 36e5).toUTCString()}<`) }))));
+ok('explainers are left out', !ask([page('One', 'en', ['Why did the earthquake in southern Turkey kill dozens?', 9]), page('Two', 'en', ['What we know about the southern Turkey earthquake that killed dozens', 9]), page('Three', 'en', ['Southern Turkey earthquake that killed dozens: live updates', 9])]));
+ok('no more than eight a day', !ask(quake, 'all', 'en', Array.from({ length: 8 }, (_, i) => ({ h: 'Other thing ' + i, at: now - 36e5 * i }))));
+ok('nothing when it is off', !ask(quake, 'off'));
+ok('a broken feed does no harm', ask([{ feed: { name: 'x', lang: 'en' }, text: '<html>sorry' }, ...quake]));
+process.exit(bad ? 1 : 0);

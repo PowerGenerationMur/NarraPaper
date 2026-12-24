@@ -161,7 +161,7 @@ const shownPics=new Set(),cover=s=>`<div class="np" aria-hidden="true"><b>${esc(
 const ph=s=>{const u=src(s),was=shownPics.has(u);return `<div class="ph">${u?`<img ${was?'class="was" decoding="sync"':'loading="lazy" decoding="async"'} draggable="false" src="${esc(u)}" alt="${esc(s.photo[L]||'')}">`:cover(s)}</div>`};
 document.addEventListener('load',e=>{const i=e.target;if(i.tagName==='IMG'&&i.closest('.ph')){i.classList.add('ok');shownPics.add(i.getAttribute('src'))}},true);document.addEventListener('error',e=>{const i=e.target,s=i.tagName==='IMG'&&i.closest('.ph')&&byId(i.closest('[data-id]')?.dataset.id);if(s)i.outerHTML=cover(s)},true);
 const names=s=>{const a=[...new Set(s.sources.map(x=>outlet(x.name)))];return a.slice(0,2).join(L==='ar'?'، ':', ')+(a.length>2?` +${a.length-2}`:'')};
-const meta=s=>`<p class="meta">${hot(s)?`<span class="hot">${t.hot}</span>`:''}<b>${esc(names(s))}</b><span>${esc(stamp(s))}</span>${heard.has(s.id)?`<span>${t.heard}</span>`:''}</p>`;
+const meta=(s,small)=>`<p class="meta">${hot(s)?`<span class="hot">${t.hot}</span>`:''}<b>${esc(names(s))}</b><span>${esc(small?stamp(s).split(/,|،/)[0]:stamp(s))}</span>${heard.has(s.id)?`<span>${t.heard}</span>`:''}</p>`;
 const link=x=>`<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(outlet(x.name))}</a>${x.brief?` ${t.brief}`:''}`;
 const vt=f=>{if(calm()||!document.startViewTransition)return f();try{document.startViewTransition(f)}catch{f()}};
 /* Screens stack up; the phone's back button closes the top one. */
@@ -204,7 +204,7 @@ function setTab(k){if(k===tab)return;tab=k;mem.set('tab',k);shown=30;if(!ed){for
 
 /* ---------- search and choose ---------- */
 function drawRows(){const m=s=>!find||(s[L].h+' '+s[L].body.join(' ')+' '+s.sources.map(x=>x.name+' '+outlet(x.name)).join(' ')).toLowerCase().includes(find),a=(find?[...list('iraq'),...list('world')]:list()).filter(m);
- $('rows').innerHTML=a.slice(0,rowsN).map(s=>`<div class="r" data-id="${esc(s.id)}">${ph(s)}<div>${meta(s)}<h3>${esc(s[L].h)}</h3></div><button class="i" data-pick="${esc(s.id)}" aria-pressed="${picks.has(s.id)}" aria-label="${t.pick}"></button></div>`).join('')+(a.length>rowsN?`<button data-more="1">${t.more}</button>`:'')||`<p>${t.nofind}</p>`;
+ $('rows').innerHTML=a.slice(0,rowsN).map(s=>`<div class="r" data-id="${esc(s.id)}">${ph(s)}<div>${meta(s,true)}<h3>${esc(s[L].h)}</h3></div><button class="i" data-pick="${esc(s.id)}" aria-pressed="${picks.has(s.id)}" aria-label="${t.pick}"></button></div>`).join('')+(a.length>rowsN?`<button data-more="1">${t.more}</button>`:'')||`<p>${t.nofind}</p>`;
  $('picked').hidden=!picks.size;$('clear').textContent=t.clear;$('readp').textContent=t.mine(picks.size);$('rows').dataset.ids=JSON.stringify(a.map(s=>s.id))}
 function openList(){if(!ed)return;find=$('find').value='';rowsN=40;vt(()=>{document.body.classList.add('ls');$('list').hidden=false;drawRows();solo()});up(()=>vt(()=>{document.body.classList.remove('ls');$('list').hidden=true;solo();$('look').focus({preventScroll:true})}))}
 $('look').onclick=openList;$('lx').onclick=down;let ft=0;$('find').oninput=e=>{clearTimeout(ft);ft=setTimeout(()=>{find=e.target.value.trim().toLowerCase();rowsN=40;$('rows').scrollTop=0;drawRows()},160)};

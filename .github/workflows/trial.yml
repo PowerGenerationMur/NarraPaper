@@ -1,0 +1,11 @@
+name: Voice trial
+on: { push: { branches: [claude/voice-trial] } }
+permissions: { contents: read }
+jobs:
+  trial:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: sudo apt-get install -y -q ffmpeg espeak-ng libsndfile1 > /dev/null; python3 --version; nproc
+      - run: python3 -m venv v && . v/bin/activate && pip install -q torch --index-url https://download.pytorch.org/whl/cpu && pip install -q supertonic piper-tts kokoro faster-whisper librosa soundfile && python trial/trial.py

@@ -344,7 +344,8 @@ function dialNow(){const s=ed&&now(),on=mode==='play',R=$('radio'),B=$('band');R
  if(refit){refit=false;fit()}
  if(k!=='0'){const e=$('rl').children[word];if(e&&!e.classList.contains('now')){$('rl').querySelector('.now')?.classList.remove('now');e.classList.add('now');const b=$('rl'),h=b.clientHeight/(+getComputedStyle(b).getPropertyValue('--n')||3),n=Math.floor((e.offsetTop-b.offsetTop+e.offsetHeight/2)/h);b.scrollTop=Math.max(0,b.clientHeight<h*1.5?n:n-1)*h}}}
 /* Shows as many lines of the spoken text as the glass has room for. */
-function fit(){const g=$('said'),r=$('rl'),o=$('open');r.style.removeProperty('--n');let n=+getComputedStyle(r).getPropertyValue('--n')||3;const over=()=>{const a=g.getBoundingClientRect(),l=o.offsetParent?o:r;return g.firstElementChild.getBoundingClientRect().top<a.top+2||l.getBoundingClientRect().bottom>a.bottom+(l===o?6:0)};g.style.removeProperty('--c');while(over()&&n>1)r.style.setProperty('--n',--n);if(over())g.style.setProperty('--c',2)}
+function fit(){const g=$('said'),r=$('rl'),o=$('open');r.style.removeProperty('--n');let n=+getComputedStyle(r).getPropertyValue('--n')||3;const over=()=>{const l=o.offsetParent?o:r;return g.firstElementChild.offsetTop<2||l.offsetTop+l.offsetHeight>g.clientHeight+(l===o?6:0)};g.style.removeProperty('--c');while(over()&&n>1)r.style.setProperty('--n',--n);if(over())g.style.setProperty('--c',2)}
+const again=()=>{refit=true;tune()};document.fonts?.addEventListener?.('loadingdone',again);new ResizeObserver(again).observe($('said'));
 /* On its side the phone hides its own bars. */
 function lay(){const x=innerWidth>innerHeight*1.2&&innerHeight<=560&&document.activeElement?.tagName!=='INPUT';if(x!==side){if(x||side)try{window.Native?.radio?.(x)}catch{}side=x;if(x)console.log('NP_RADIO on its side')}$('band').dataset.h='';refit=true;tune()}
 /* The clack of a key, the scratch between two stories and a faint crackle under the voice. Made here, so there is no recording to load. */
@@ -371,8 +372,8 @@ $('band').onclick=e=>{const b=e.target.closest('button');if(b)retune(()=>setCat(
 /* A knob. A finger that lands near its edge turns it round; one that lands in the middle pushes it up or right for more, down or left for less.
    turn gets the degrees and says if the knob moved; press is a tap. */
 function knob(e,turn,press,rest,grab){let a=null,x0,y0,round,moved=0;const at=x=>{const r=e.getBoundingClientRect(),dx=x.clientX-r.left-r.width/2,dy=x.clientY-r.top-r.height/2;return[Math.atan2(dy,dx)*180/Math.PI,Math.hypot(dx,dy)/r.width*2]};
- e.onpointerdown=x=>{grab?.();e.setPointerCapture(x.pointerId);const[g,far]=at(x);a=g;x0=x.clientX;y0=x.clientY;round=far>.5;moved=0;e.classList.add('held')};
- e.onpointermove=x=>{if(a===null)return;let d;if(round){const g=at(x)[0];d=(g-a+540)%360-180;a=g}else{d=(x.clientX-x0-x.clientY+y0)*1.7;x0=x.clientX;y0=x.clientY}moved+=Math.abs(d);if(moved>=7)turn(d)};
+ e.onpointerdown=x=>{grab?.();e.setPointerCapture(x.pointerId);const[g,far]=at(x);a=g;x0=x.clientX;y0=x.clientY;round=far>.5?null:false;moved=0;e.classList.add('held')};
+ e.onpointermove=x=>{if(a===null)return;let d;if(round===null){const X=x.clientX-x0,Y=x.clientY-y0;if(Math.hypot(X,Y)<6)return;const w=a*Math.PI/180;round=Math.abs(Y*Math.cos(w)-X*Math.sin(w))>Math.abs(X*Math.cos(w)+Y*Math.sin(w))}if(round){const g=at(x)[0];d=(g-a+540)%360-180;a=g}else{d=(x.clientX-x0-x.clientY+y0)*1.7;x0=x.clientX;y0=x.clientY}moved+=Math.abs(d);if(moved>=7)turn(d)};
  e.onpointerup=e.onpointercancel=()=>{a=null;e.classList.remove('held');rest?.()};e.onclick=()=>{if(moved>=7){moved=0;return}click();press()}}
 let sum=0;knob($('kt'),d=>{sum+=d;turned+=d/40;$('kt').style.setProperty('--k',turned*40+'deg');while(Math.abs(sum)>=40){const s=Math.sign(sum);sum-=40*s;turned-=s;dial(s)}},()=>dial(1),()=>{sum=0;turned=Math.round(turned);tune()});
 /* The left knob is the volume: the phone's own in the app, the voice's own on a page. */

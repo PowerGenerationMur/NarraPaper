@@ -2,9 +2,10 @@
    the app's own page, the background check on Android and the one on iPhone. */
 var NPBreaking = (() => {
   const IRAQ = /\biraqi?s?\b|baghdad|basra|kurdistan|\berbil|mosul|kirkuk|najaf|karbala|sulaiman|duhok|nineveh|العراق|عراقي|بغداد|البصرة|كردستان|كوردستان|أربيل|اربيل|الموصل|كركوك|النجف|كربلاء|السليمانية|دهوك|نينوى/i;
-  const SAYS = /^\s*(?:breaking\b|urgent\b|عاجل)/i;
+  /* The mark needs its colon or dash: "Breaking down barriers" is not breaking news. */
+  const SAYS = /^\s*(?:(?:breaking|urgent)(?:\s+news)?\s*(?:[:|]|\s[-–—]\s)|عاجل(?![\u0600-\u06ff]))\s*[:|.\-–—]*\s*/i;
   /* Explainers, live pages, opinion and sport are not breaking news, however many outlets carry them. */
-  const NOT = /[?؟]|\blive\b|\bwatch\b|\banalysis\b|\bopinion\b|\bexplain|\bin pictures\b|\bpodcast\b|\bq&a\b|\brecap\b|what we know|\bcup\b|\bleague\b|\bhow\b|\bwhy\b|مباشر|مباريات|مباراة|دوري|كأس|تحليل|فيديو|بالصور|رأي|ماذا نعرف|كيف|لماذا/i;
+  const NOT = /[?؟]|\blive\b|\bwatch\b|\banalysis\b|\bopinion\b|\bexplain|\bin pictures\b|\bpodcast\b|\bq&a\b|\brecap\b|what we know|\bcup\b|\bleague\b|\bhow\b|\bwhy\b|مباشر|مباريات|مباراة|دوري|كأس|تحليل|فيديو|بالصور|رأي|ماذا نعرف|كيف|لماذا|سعر |أسعار|\bprices? today\b/i;
   const SPORT = /\/(?:sports?|football|soccer|cricket|رياضة|entertainment|lifestyle|culture|travel|opinions?|features?)\//i;
   const GRAVE = /kill|dead|death|\bdies?\b|attack|strike|explo|blast|bomb|missile|drone|earthquake|quake|crash|flood|fire\b|shoot|assassin|coup|resign|ceasefire|truce|invasion|state of emergency|evacuat|hostage|قتل|قتيل|مقتل|وفاة|استشهاد|شهداء|هجوم|غارة|غارات|قصف|انفجار|تفجير|صاروخ|صواريخ|مسي[ّ]?ر|زلزال|تحطم|فيضان|حريق|اغتيال|انقلاب|استقال|هدنة|وقف إطلاق|طوارئ|إجلاء|رهائن/i;
   const STOP = new Set('the and for with from that this after before over into amid against near says say said will would could has have had was were are his her their its out off new more than about between during under who whom not but all first last year years day days week people man woman men women report reports reported news world official officials government president minister pm في من على إلى عن بعد قبل مع بين خلال ضد نحو حول عند هذا هذه ذلك التي الذي أن إن كان كانت قال قالت يقول تقول بشأن وفق بحسب أكثر أول آخر يوم اليوم عام رئيس وزير الرئيس وزارة عاجل أنباء مصدر مصادر شفق نيوز'.split(' ').map(x => fold(x)));
@@ -53,7 +54,7 @@ var NPBreaking = (() => {
     const sent = told.filter(x => now - x.at < 36 * HOUR);
     if (mode === 'off' || sent.filter(x => now - x.at < 24 * HOUR).length >= 8) return { alert: null, read: items.length };
     const x = find(items.filter(s => s.lang === lang), now).find(s => (mode !== 'iraq' || s.iraq) && !sent.some(y => y.h === s.h || alike(words(s.h), words(y.h), .4)));
-    return { read: items.length, alert: x ? { id: x.id, h: x.h.replace(/^\s*(?:breaking|urgent|عاجل)\s*[:|.\-–]*\s*/i, ''), url: x.url, source: x.name, outlets: x.outlets } : null };
+    return { read: items.length, alert: x ? { id: x.id, h: x.h.replace(SAYS, ''), url: x.url, source: x.name, outlets: x.outlets } : null };
   }
   return { find, parse, check, hash, IRAQ };
 })();

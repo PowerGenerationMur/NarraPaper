@@ -301,7 +301,7 @@ async function alerts(m){$('want').hidden=true;const r=await LIVE.alerts(m,L);me
 const want=()=>{if(!window.Native?.alerts||mem.get('alerts',''))return;$('wq').textContent=t.wantq;$('wp').textContent=t.wantp;$('wn').textContent=t.wantn;$('wy').textContent=t.wanty;$('want').hidden=false};
 $('wy').onclick=()=>alerts('all');$('wn').onclick=()=>{mem.set('alerts','off');$('want').hidden=true};
 /* A tap on an alert lands here with the story's id, headline and address. */
-window.NP_OPEN=async x=>{if(!LIVE||!x)return;if(!opened()&&x.lang&&x.lang!==L&&T[x.lang])swap();const f=()=>ed?.stories.find(s=>s[L]&&(s.id===x.id||s[L].h===x.h));let s=f();if(!s){await window.NP_FRESH();s=f()}
+window.NP_OPEN=async x=>{if(!LIVE||!x)return;if(x.lang&&x.lang!==L&&T[x.lang]){while(stack.length)pop();for(let i=0;i<60&&opened();i++)await new Promise(r=>setTimeout(r,25));swap()}const f=()=>ed?.stories.find(s=>s[L]&&(s.id===x.id||s[L].h===x.h));let s=f();if(!s){await window.NP_FRESH();s=f()}
  if(!s){if(okUrl(x.url))location.href=x.url;return}console.log('NP_OPENED '+s.id);if(opened())return openStory([s.id],0);while(stack.length)pop();setTab(sec(s));cur[key()]=s.id;draw();openStory(ids,ids.indexOf(s.id))};
 
 /* ---------- save a story as a photo ---------- */

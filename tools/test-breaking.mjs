@@ -12,6 +12,8 @@ ok('it is not sent twice', !ask(quake, 'all', 'en', [{ h: 'Earthquake in souther
 ok('one outlet alone does not', !ask([quake[0]]));
 ok('one outlet with several versions does not', !ask([page('One', 'en', ['Powerful earthquake strikes southern Turkey, dozens killed', 20], ['Dozens killed as strong earthquake hits southern Turkey', 35], ['Turkey earthquake: at least 40 killed in southern province', 10])]));
 ok('unless it says breaking itself', ask([page('One', 'en', ['BREAKING: Prime minister resigns', 5])])?.h === 'Prime minister resigns');
+ok('a headline that only starts with the word does not', ['Breaking down barriers to higher education', 'Breaking point: a city waits', 'Urgent action needed on water', 'عاجلاً أم آجلاً ستعود المياه'].every(h => !ask([page('One', /[a-z]/.test(h) ? 'en' : 'ar', [h, 5])], 'all', /[a-z]/.test(h) ? 'en' : 'ar')));
+ok('a dash marks it too', ask([page('One', 'en', ['Breaking news - Parliament dissolved', 5])])?.h === 'Parliament dissolved');
 ok('Iraq only leaves other countries out', !ask(quake, 'iraq'));
 ok('two outlets are enough for a grave event in Iraq', ask([page('One', 'en', ['Drone attack hits oil tanker off Basra', 9]), page('Two', 'en', ['Oil tanker hit by drone off Iraq port of Basra', 30])], 'iraq'));
 ok('Arabic works too', ask([page('One', 'ar', ['هجوم بطائرة مسيرة على ناقلة نفط قبالة البصرة', 9]), page('Two', 'ar', ['استهداف ناقلة نفط بطائرة مسيّرة قبالة ميناء البصرة', 30])], 'all', 'ar'));

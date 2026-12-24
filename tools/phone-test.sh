@@ -83,7 +83,7 @@ adb shell input keyevent BACK; sleep 1; adb shell input keyevent BACK; sleep 1; 
 step side "Listen or pause" || failed=1; adb shell settings put system user_rotation 0; sleep 2
 adb logcat -d | grep 'NP_' | tail -3 | cut -c1-200
 # A tap on an alert brings its story to the app.
-adb shell input keyevent BACK; sleep 1; adb shell input keyevent HOME; sleep 1; snap 9-home
+adb shell input keyevent BACK; sleep 1; adb shell input keyevent HOME; sleep 2; adb shell input keyevent HOME; sleep 4; snap 9-home; adb shell input swipe 540 1700 540 500 200; sleep 3; snap 9-icons; adb shell input keyevent HOME; sleep 1
 adb shell "am start -W -n app.narrapaper/.MainActivity --es story '$(adb logcat -d | grep -o 'NP_TOP .*' | tail -1 | sed 's/^NP_TOP //; s/", source.*//' | tr -d '\r')'"
 sleep 4; adb logcat -d | grep -q NP_OPENED || { echo "The alert did not open its story"; failed=1; }
 adb logcat -d > shots/log.txt

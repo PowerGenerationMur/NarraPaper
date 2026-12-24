@@ -55,6 +55,8 @@ jobs:
           cores: 4
           ram-size: 4096M
           disable-animations: true
+          # The emulator's older renderer crashes on the page's gradients, and takes the whole virtual phone with it.
+          emulator-options: -no-window -gpu swangle_indirect -no-snapshot -noaudio -no-boot-anim
           script: bash tools/phone-test.sh
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()

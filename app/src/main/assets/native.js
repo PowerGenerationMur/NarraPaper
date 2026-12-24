@@ -71,6 +71,7 @@ let box = load();
 const edition = extra => ({ date: 'live', updated: new Date(box.at || Date.now()).toISOString(), stories: box.stories, ...extra });
 window.NP_LIVE = {
   got(id, ok, body) { const w = waiting[id]; delete waiting[id]; if (w) ok ? w[0](body) : w[1](Error(body)) },
+  page: get,
   cached: () => edition({}),
   /* A picture as data, so that the page may draw on it. */
   image: url => new Promise((ok, no) => { const id = 'i' + ++n; waiting[id] = [ok, no]; N.image(id, url) }),

@@ -11,8 +11,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - run: node tools/test-breaking.mjs && node tools/test-topics.mjs
+      - run: node tools/test-breaking.mjs && node tools/test-topics.mjs && node tools/test-prices.mjs
       - run: node tools/check-feeds.mjs
+      - run: node tools/check-prices.mjs
   build:
     runs-on: ubuntu-latest
     steps:

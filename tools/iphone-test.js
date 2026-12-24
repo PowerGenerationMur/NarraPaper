@@ -9,7 +9,8 @@
   if (second) { say('kept the news and the choices after closing', localStorage.getItem('np-alerts') === 'all'); console.log('NP_TEST done'); return }
   say('asks about alerts once', !$('#want').hidden); await snap('1-ask');
   $('#wy').click(); say('alerts turn on', await until(() => localStorage.getItem('np-alerts') === 'all', 10000)); Native.check(); await snap('2-news');
-  const at = $('#pn').textContent; $('#kt').click(); await wait(1200); say('the right knob turns to the next story', $('#pn').textContent !== at, $('#pn').textContent);
+  const at = $('#pn').textContent; say('shows prices', await until(() => !$('#tick').hidden && /168|1\d\d,\d{3}/.test($('#tick').textContent), 15000), $('#tick').getAttribute('aria-label')); loud(.6); await wait(400); say('the volume knob turns', $('#kp').style.getPropertyValue('--k') !== '135deg');
+  $('#kt').click(); await wait(1200); say('the right knob turns to the next story', $('#pn').textContent !== at, $('#pn').textContent);
   const go = async (lang, label) => { $('#cfg1').click(); await wait(900); await snap(label + '-options'); $('#yes').click(); say('reads ' + lang, await until(() => $('#radio').classList.contains('live') && $('#rl .now'), 15000), $('#vn').textContent); await snap(label + '-reading'); if (label[0] === '3') { $('#open').click(); await wait(900); say('opens the full story', document.body.classList.contains('full') && !!$('.w.now')); await snap('3-story') } NP_PAUSE(); await wait(500); say('pauses', $('#q').textContent); while (NP_BACK()) await wait(500); await wait(600) };
   const first = document.documentElement.lang; await go(first, '3-' + first); $('#lang').click(); await wait(1500); await go(first === 'ar' ? 'en' : 'ar', '4-other');
   $('#shot1').click(); say('saves a photo', await until(() => !$('#toast button').hidden && $('#toast').classList.contains('up'), 25000), $('#toast').textContent); await snap('5-saved');

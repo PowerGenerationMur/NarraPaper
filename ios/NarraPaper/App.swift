@@ -1,4 +1,5 @@
 import AVFoundation
+import MediaPlayer
 import BackgroundTasks
 import Photos
 import UIKit
@@ -96,6 +97,9 @@ final class PageController: UIViewController, WKNavigationDelegate, WKScriptMess
     private var ids: [ObjectIdentifier: String] = [:]
     private var loaded = false
     private var picture: URL?
+    /// Apple lets an app move the phone's volume only through this slider. It sits outside the screen.
+    private let slider = MPVolumeView(frame: CGRect(x: -400, y: -400, width: 200, height: 40))
+    private var volume: NSKeyValueObservation?
 
     /// Opens the story of an alert that was tapped, now or as soon as the page is ready.
     static func open(_ story: String) {
@@ -116,10 +120,10 @@ final class PageController: UIViewController, WKNavigationDelegate, WKScriptMess
         let c = WKWebViewConfiguration()
         c.setURLSchemeHandler(Files(), forURLScheme: "np")
         c.userContentController.add(self, name: "np")
-        let calls = ["get", "head", "image", "savePhoto", "share", "speak", "stop", "installVoices", "keepAwake", "alerts", "openSettings", "check", "sound", "turn"]
+        let calls = ["get", "head", "image", "savePhoto", "share", "speak", "stop", "installVoices", "keepAwake", "alerts", "openSettings", "check", "sound", "turn", "setVolume"]
         let bridge = """
         {const post=(f,a)=>webkit.messageHandlers.np.postMessage([f,...a]);window.NP_VOICES=\(quote(voices()));
-        window.Native={voices:()=>window.NP_VOICES};for(const f of \(json(calls)))Native[f]=(...a)=>post(f,a);
+        window.NP_VOL=\(AVAudioSession.sharedInstance().outputVolume);window.Native={voices:()=>window.NP_VOICES,volume:v=>{if(v>=0)post('setVolume',[window.NP_VOL=v]);return window.NP_VOL}};for(const f of \(json(calls)))Native[f]=(...a)=>post(f,a);
         const log=console.log;console.log=(...a)=>{log(...a);post('log',[a.join(' ')])};
         addEventListener('error',e=>post('log',['Uncaught '+e.message]));addEventListener('unhandledrejection',e=>post('log',['Uncaught '+e.reason]))}
         """
@@ -137,6 +141,10 @@ final class PageController: UIViewController, WKNavigationDelegate, WKScriptMess
             web.leadingAnchor.constraint(equalTo: view.leadingAnchor), web.trailingAnchor.constraint(equalTo: view.trailingAnchor),
         ])
         voice.delegate = self
+        view.addSubview(slider)
+        volume = AVAudioSession.sharedInstance().observe(\.outputVolume, options: [.new]) { [weak self] _, c in
+            if let v = c.newValue { self?.js("window.NP_VOL=\(v);window.NP_VOLUME&&NP_VOLUME(\(v))") }
+        }
         NotificationCenter.default.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: .main) { [weak self] _ in self?.pause() }
         NotificationCenter.default.addObserver(forName: AVSpeechSynthesizer.availableVoicesDidChangeNotification, object: nil, queue: .main) { [weak self] _ in self?.sendVoices() }
         web.load(URLRequest(url: URL(string: "np://app/index.html")!))
@@ -193,6 +201,7 @@ final class PageController: UIViewController, WKNavigationDelegate, WKScriptMess
         case "share": share()
         case "speak": speak(s[0], s[1], s[2], s[3], (a[5] as? NSNumber)?.floatValue ?? 1)
         case "stop": voice.stopSpeaking(at: .immediate)
+        case "setVolume": (slider.subviews.first { $0 is UISlider } as? UISlider)?.value = min(1, max(0, (a[1] as? NSNumber)?.floatValue ?? 1))
         case "sound": sound(s[0], s[1], (a[3] as? NSNumber)?.boolValue ?? false)
         case "installVoices": tell("For a clear male voice, download the Enhanced version of Majed (Arabic) and Daniel (English) here:\nSettings › Accessibility › Read & Speak › Voices\n\nللحصول على صوت رجالي واضح، نزّل النسخة المحسّنة من صوت ماجد للعربية وDaniel للإنجليزية من:\nالإعدادات › تسهيلات الاستخدام › القراءة والتحدث › الأصوات")
         case "keepAwake": awake((a[1] as? NSNumber)?.boolValue ?? false)

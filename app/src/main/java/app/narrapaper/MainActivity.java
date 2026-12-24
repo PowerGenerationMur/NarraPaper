@@ -21,6 +21,7 @@ import android.speech.tts.TextToSpeech;
 import android.speech.tts.UtteranceProgressListener;
 import android.speech.tts.Voice;
 import android.util.Base64;
+import android.view.KeyEvent;
 import android.view.View;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
@@ -131,9 +132,25 @@ public class MainActivity extends Activity {
     /** Reading stops for a phone call or for sound from another app. */
     private void startSound() {
         audio = getSystemService(AudioManager.class);
+        setVolumeControlStream(AudioManager.STREAM_MUSIC);
         AudioAttributes speech = new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build();
         focus = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN).setAudioAttributes(speech).setWillPauseWhenDucked(true)
             .setOnAudioFocusChangeListener(change -> { if (change < 0) pause(); }).build();
+    }
+
+    /** The volume knob moves the phone's own volume, from 0 to 1. A number below 0 only asks. */
+    private double volume(double to) {
+        int most = Math.max(1, audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC));
+        if (to >= 0) try { audio.setStreamVolume(AudioManager.STREAM_MUSIC, (int) Math.round(Math.min(1, to) * most), 0); } catch (SecurityException ignored) { }
+        return (double) audio.getStreamVolume(AudioManager.STREAM_MUSIC) / most;
+    }
+
+    /** The knob follows the buttons on the side of the phone. */
+    @Override
+    public boolean onKeyUp(int code, KeyEvent e) {
+        boolean done = super.onKeyUp(code, e);
+        if (code == KeyEvent.KEYCODE_VOLUME_UP || code == KeyEvent.KEYCODE_VOLUME_DOWN) web.postDelayed(() -> js("window.NP_VOLUME&&NP_VOLUME(" + volume(-1) + ")"), 150);
+        return done;
     }
 
     private void pause() { js("window.NP_PAUSE&&NP_PAUSE()"); }
@@ -319,6 +336,9 @@ public class MainActivity extends Activity {
     }
 
     private class Bridge {
+        @JavascriptInterface
+        public double volume(double to) { return MainActivity.this.volume(to); }
+
         private void answer(String id, boolean ok, String body) {
             js("NP_LIVE.got(" + JSONObject.quote(id) + "," + ok + "," + JSONObject.quote(body) + ")");
         }

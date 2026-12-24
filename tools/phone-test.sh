@@ -34,6 +34,7 @@ sleep 5; snap 1-news
 grep -E 'NP_READY|NP_FAILED|Uncaught' shots/log.txt || true
 grep -qE 'NP_READY [1-9][0-9]+ stories' shots/log.txt || { echo "The app fetched no news"; exit 1; }
 failed=0
+grep 'NP_PRICES' shots/log.txt | tail -1; grep -q 'NP_PRICES 100 US dollars' shots/log.txt || { echo "No price of the dollar"; failed=1; }
 # The app asks about breaking news once. Turn it on, allow it, then make Android run the background check now instead of in 15 minutes.
 alerts() {
   tap "Turn on" && sleep 2 && snap 1b-allow; tap "Allow" && sleep 3 || return 1
@@ -43,6 +44,14 @@ alerts() {
   adb logcat -d | grep NP_CHECK; adb logcat -d | grep -q 'NP_CHECK read [1-9]' || { echo "The background check read nothing"; return 1; }
 }
 step alerts || failed=1
+# Turning the left knob a quarter to the left makes the phone quieter.
+quieter() {
+  adb shell cmd media_session volume --stream 3 --set 12 > /dev/null; adb shell input keyevent KEYCODE_VOLUME_UP; sleep 3; a=$(loudness)
+  adb shell uiautomator dump /sdcard/ui.xml > /dev/null && adb pull /sdcard/ui.xml shots/ui.xml > /dev/null; set -- $(python3 tools/find-button.py "$1"); [ $# = 2 ] || return 1
+  adb shell input swipe $(($1 + 60)) $2 $1 $(($2 - 60)) 500; sleep 2; b=$(loudness); echo "The volume knob moved the phone from $a to $b"; [ "$b" -lt "$a" ]
+}
+loudness() { adb shell cmd media_session volume --stream 3 --get | grep -o 'volume is [0-9]*' | grep -o '[0-9]*'; }
+step quieter "Volume. Turn it, or press it to start and pause" || { echo "The volume knob did nothing"; failed=1; }
 moved() { adb logcat -d | grep -c 'NP_AT ' || true; }
 for ms in 200 400 800; do was=$(moved); adb shell input swipe 900 1100 150 1100 $ms; sleep 2; echo "A swipe of $ms ms moved the news $(($(moved) - was)) time(s)"; done
 snap 2-swiped

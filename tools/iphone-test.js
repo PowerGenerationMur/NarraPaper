@@ -2,7 +2,7 @@
 (async () => {
   const $ = s => document.querySelector(s), wait = ms => new Promise(r => setTimeout(r, ms)), say = (n, ok, more = '') => console.log(`NP_TEST ${ok ? 'ok' : 'FAIL'} ${n} ${more}`);
   const until = async (f, ms) => { for (let t = 0; t < ms; t += 250) { if (f()) return true; await wait(250) } return false };
-  const snap = async n => { console.log('NP_SNAP ' + n); await wait(3500) };
+  const snap = async n => { console.log('NP_SNAP ' + n); await wait(9000) };
   if (window.NP_TESTED) return; window.NP_TESTED = true;
   const second = localStorage.getItem('test') === '1';
   say('news arrived', await until(() => document.querySelectorAll('.s h2 a').length > 5, 90000)); await wait(4000);

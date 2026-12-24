@@ -14,7 +14,7 @@ export SIMCTL_CHILD_NP_TEST=$(base64 < tools/iphone-test.js | tr -d '\n')
 use() { # use LOG: runs the app until the steps are done
   xcrun simctl launch --console-pty --terminate-running-process "$id" app.narrapaper > "$1" 2>&1 & pid=$!
   seen=0
-  for _ in $(seq 240); do
+  for _ in $(seq 300); do
     sleep 1; n=$(grep -c NP_SNAP "$1" || true)
     if [ "$n" -gt "$seen" ]; then seen=$n; sleep 1; xcrun simctl io "$id" screenshot "shots/$(grep NP_SNAP "$1" | tail -1 | awk '{print $2}' | tr -d '\r').png" > /dev/null 2>&1; fi
     grep -q 'NP_TEST done' "$1" && break

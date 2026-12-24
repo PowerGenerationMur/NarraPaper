@@ -45,7 +45,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 /// Gives the page the app's own files.
 final class Files: NSObject, WKURLSchemeHandler {
     static let types = ["html": "text/html", "js": "text/javascript", "json": "application/json", "css": "text/css", "woff2": "font/woff2"]
-    static func asset(_ name: String) -> URL? { Bundle.main.resourceURL?.appendingPathComponent("assets").appendingPathComponent(name) }
+    nonisolated static func asset(_ name: String) -> URL? { Bundle.main.resourceURL?.appendingPathComponent("assets").appendingPathComponent(name) }
 
     func webView(_ v: WKWebView, start t: WKURLSchemeTask) {
         guard let u = t.request.url, !u.path.contains(".."), let f = Files.asset(u.path), let data = try? Data(contentsOf: f) else {

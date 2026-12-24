@@ -7,7 +7,7 @@ on:
 permissions: { contents: read, pages: read }
 concurrency: { group: "web-${{ github.ref }}", cancel-in-progress: false }
 jobs:
-  # The news goes out first, with the recordings there are.
+  # Usually a few stories are new: they go out once they are recorded, some minutes later. When many are, the news goes out first.
   make:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -31,7 +31,7 @@ jobs:
         with: { name: todo, path: voice-todo.json }
   publish:
     needs: make
-    if: needs.make.outputs.live && github.ref == 'refs/heads/main'
+    if: needs.make.outputs.live && github.ref == 'refs/heads/main' && (needs.make.outputs.todo == '0' || needs.make.outputs.todo > 60 || github.event_name == 'push')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions: { pages: write, id-token: write }

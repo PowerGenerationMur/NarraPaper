@@ -245,9 +245,10 @@ syn?.addEventListener?.('voiceschanged',()=>{dead.clear();bar()});
 
 /* ---------- announcers: one Arabic and one American voice, recorded on GitHub every half hour (tools/voice.py) and the same on every phone ---------- */
 const canPlay=LIVE?.voices&&(!window.Native||!!Native.screen),lost=new Set(),au=canPlay?new Audio():null;let clips={},gain=null;if(au)au.preload='auto';
-const clip=()=>{if(!au)return null;const s=story()[L],k=LIVE.clip(L,[s.h,...s.body]),c=clips[k];return c&&!lost.has(k)&&c.t.length===lines.length+1?{k,t:c.t,at:c.at}:null};
+const nameOf=(s,l)=>LIVE.clip(l,[s[l].h,...s[l].body]);
+const clip=()=>{if(!au)return null;const k=nameOf(story(),L),c=clips[k];return c&&!lost.has(k)&&c.t.length===lines.length+1?{k,t:c.t,at:c.at}:null};
 const announcer=()=>Object.keys(clips).some(k=>k.startsWith(L));
-let recAt=0;async function recordings(){if(!au||Date.now()-recAt<6e4)return;recAt=Date.now();try{clips=await LIVE.voices();lost.clear();console.log(`NP_RECORDINGS ${Object.keys(clips).length}`);if(ed)bar($('msg').textContent)}catch(e){recAt=0;console.log('NP_RECORDINGS none '+e.message)}}
+let recAt=0;async function recordings(){if(!au||Date.now()-recAt<6e4)return;recAt=Date.now();try{clips=await LIVE.voices();lost.clear();console.log(`NP_RECORDINGS ${Object.keys(clips).length}`);const r=ed?.stories.find(s=>s.en&&clips[nameOf(s,'en')]);if(r)console.log('NP_RECORDED '+JSON.stringify({id:r.id,lang:'en'}));if(ed)bar($('msg').textContent)}catch(e){recAt=0;console.log('NP_RECORDINGS none '+e.message)}}
 /* An iPhone lets a page start sound only from a tap, and fixes the volume of a recording, so there a gain turns it down. */
 if(au&&!window.Native)addEventListener('click',()=>{if(!au.src){au.src='data:audio/wav;base64,'+wav(new Float32Array(800));au.play().catch(()=>{})}},{once:true,capture:true});
 function level(){if(!au||window.Native)return;const v=heardAs(vol);au.volume=v;if(!gain&&Math.abs(au.volume-v)>.02)try{ac??=new(window.AudioContext||window.webkitAudioContext)();gain=ac.createGain();ac.createMediaElementSource(au).connect(gain);gain.connect(ac.destination)}catch{}if(gain){ac.resume?.();gain.gain.value=v}}

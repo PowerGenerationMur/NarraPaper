@@ -86,6 +86,13 @@ adb logcat -d | grep 'NP_' | tail -3 | cut -c1-200
 adb shell input keyevent BACK; sleep 1; adb shell input keyevent HOME; sleep 2; adb shell input keyevent HOME; sleep 4; snap 9-home; adb shell input swipe 540 1700 540 500 200; sleep 3; snap 9-icons; adb shell input keyevent HOME; sleep 1
 adb shell "am start -W -n app.narrapaper/.MainActivity --es story '$(adb logcat -d | grep -o 'NP_TOP .*' | tail -1 | sed 's/^NP_TOP //; s/", source.*//' | tr -d '\r')'"
 sleep 4; adb logcat -d | grep -q NP_OPENED || { echo "The alert did not open its story"; failed=1; }
+# A story that has a recording is read by the announcer.
+announcer() {
+  s=$(adb logcat -d | grep -o 'NP_RECORDED .*' | tail -1 | sed 's/^NP_RECORDED //; s/", source.*//' | tr -d '\r'); [ -n "$s" ] || { echo "::warning::No story here has a recording yet."; return 0; }
+  adb shell input keyevent HOME; sleep 1; adb shell "am start -W -n app.narrapaper/.MainActivity --es story '$s'"; sleep 4
+  tap "Listen or pause" && sleep 8 && adb logcat -d | grep -q 'with the announcer'
+}
+step announcer || { echo "The announcer did not speak"; failed=1; }
 adb logcat -d > shots/log.txt
 grep -E 'NP_RECORDINGS|NP_LOST|NP_SPEAKS|NP_WORD|NP_PHOTO|NP_VOICES|NP_AT|chromium.*Uncaught' shots/log.txt || true
 # A small contact sheet in the log, so the result can be seen without downloading anything.
@@ -107,7 +114,6 @@ adb shell pidof app.narrapaper || {
 ! grep -q 'FATAL EXCEPTION' shots/log.txt || { echo "The app crashed"; exit 1; }
 ! grep -q 'chromium.*Uncaught' shots/log.txt || { echo "The page has an error"; exit 1; }
 grep -q 'NP_SPEAKS en' shots/log.txt || { echo "No English was spoken"; failed=1; }
-# Once the announcers' recordings are online, the app must play them.
-if grep -qE 'NP_RECORDINGS [1-9]' shots/log.txt; then grep -q 'with the announcer' shots/log.txt || { echo "The announcers did not speak"; failed=1; }; fi
+! grep -q 'NP_LOST' shots/log.txt || { echo "A recording did not play"; failed=1; }
 grep -q 'NP_SPEAKS ar' shots/log.txt || echo "::warning::No Arabic was spoken. The emulator may have no Arabic voice."
 exit $failed

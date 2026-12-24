@@ -28,7 +28,7 @@ The iPhone app needs iOS 17 or later.
 - Reads one story, the stories you choose, or all the news one by one, with the clearest male voice the phone has for Arabic and English.
 - Reads with one male voice in Arabic and one in English, using Google's voices on the phone.
 - Groups the news by country and by issue, keeps reports of the same event side by side, and lists related news under each story.
-- The whole app is an old wooden radio. Upright it shows the photo above a glowing dial; on its side the photo makes room for a big speaker. The left knob is the volume (press it to start and pause), the right knob turns the news, and the needle moves to the topic of each story. Keys clack and knobs scratch.
+- The whole app is an old wooden radio. Upright it shows the photo above a glowing dial; on its side the photo makes room for a big speaker. The left knob is the volume (press it to start and pause), the right knob turns the news, and the needle moves to the topic of each story. Keys clack, and the dial scratches when the news turns.
 - A moving strip of prices on top: the dollar in dinars, gold, silver, oil and other currencies. Dollar and metal prices are read from Shafaq News's market reports, other currencies come from frankfurter.dev. A tap lists them all.
 - Sends breaking news as a notification, if you turn it on. The phone itself compares the main feeds, about every 15 minutes on Android and when iOS allows it on iPhone. It alerts you when several outlets report the same grave event, or when an outlet marks a story as breaking, at most eight times a day.
 - Saves a story, its picture and its full text, as one photo in the phone's gallery.

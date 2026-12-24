@@ -274,7 +274,7 @@ async function awake(on){window.Native?.keepAwake?.(!!on);try{if(on&&!lock){lock
 function guess(f,ms,speed){let c=ms/1000*speed;for(let j=0;j<f.length;j++){c-=f[j].n+1+(f[j].stop?5:0);if(c<0)return f[j]}return f.at(-1)}
 const flow=(a,w0,b)=>{const f=[];let p=0;for(let s=a;s<b;s++){const l=lines[s],o=s===a?l.w[w0][0]:0;for(let w=s===a?w0:0;w<l.w.length;w++)f.push({s,w,p:p+l.w[w][0]-o,n:l.w[w][1].length,stop:/[.,،؛:!?؟]$/.test(l.w[w][1])||w===l.w.length-1});p+=l.text.length-o+1}return f};
 /* Speaks lines a to b in one breath, so the voice runs on without a gap between lines. */
-function device(a,w0,b,v,my){return new Promise((ok,no)=>{const f=flow(a,w0,b),text=lines.slice(a,b).map((l,i)=>i?l.text:l.text.slice(l.w[w0][0])).join('\n'),u=window._npu=new SpeechSynthesisUtterance(text);u.volume=vol;let real=false,t0=0;
+function device(a,w0,b,v,my){return new Promise((ok,no)=>{const f=flow(a,w0,b),text=lines.slice(a,b).map((l,i)=>i?l.text:l.text.slice(l.w[w0][0])).join('\n'),u=window._npu=new SpeechSynthesisUtterance(text);u.volume=heardAs(vol);let real=false,t0=0;
  if(v)u.voice=v;u.lang=v?v.lang.replace('_','-'):L==='ar'?'ar-SA':'en-US';u.rate=rate;const go=x=>{if(x&&(x.s!==sent||x.w!==word||!$('words').querySelector('.now')))lit(x.s,x.w)};
  const late=setTimeout(()=>{if(!t0&&my===run)no(Error('silent'))},v?9000:4000);
  u.onstart=()=>{t0=performance.now();clearInterval(timer);timer=setInterval(()=>{if(my!==run)return clearInterval(timer);if(!real)go(guess(f,performance.now()-t0,cps[L]*rate))},90)};
@@ -347,38 +347,39 @@ function dialNow(){const s=ed&&now(),on=mode==='play',R=$('radio'),B=$('band');R
 function fit(){const g=$('said'),r=$('rl'),o=$('open');r.style.removeProperty('--n');let n=+getComputedStyle(r).getPropertyValue('--n')||3;const over=()=>{const a=g.getBoundingClientRect(),l=o.offsetParent?o:r;return g.firstElementChild.getBoundingClientRect().top<a.top+2||l.getBoundingClientRect().bottom>a.bottom+(l===o?6:0)};while(over()&&n>1)r.style.setProperty('--n',--n)}
 /* On its side the phone hides its own bars. */
 function lay(){const x=innerWidth>innerHeight*1.2&&innerHeight<=560&&document.activeElement?.tagName!=='INPUT';if(x!==side){if(x||side)try{window.Native?.radio?.(x)}catch{}side=x;if(x)console.log('NP_RADIO on its side')}$('band').dataset.h='';refit=true;tune()}
-/* The clack of a key, the scratch of a knob, the sound between stations and a faint crackle under the voice. Made here, so there is no recording to load. */
-const HZ=22050,LONG={bed:4,tune:.5,key:.13,up:.09,grain:.075};
+/* The clack of a key, the scratch between two stories and a faint crackle under the voice. Made here, so there is no recording to load. */
+const HZ=22050,LONG={bed:4,tune:.5,key:.13,up:.09};
 const sound=n=>{const N=HZ*LONG[n]|0,a=new Float32Array(N),R=()=>Math.random()*2-1,hit=(at,v,low,ring)=>{for(let i=at*HZ|0,k=0;i<N;i++,k++){const s=k/HZ;a[i]+=v*(R()*Math.exp(-s*520)*.8+Math.sin(s*6.283*ring)*Math.exp(-s*260)*.45+Math.sin(s*6.283*low)*Math.exp(-s*46)*.75)}};let h=0;
  if(n==='key'){hit(0,.55,150,2300);hit(.026,.95,105,1700)}else if(n==='up'){hit(0,.4,190,2700);hit(.014,.22,240,3300)}
- else if(n==='grain'){let g=0;hit(0,.2,320,3000);for(let i=0;i<N;i++){const x=i/N;if(Math.random()<.02)g=R()*1.1;g*=.8;h+=.6*(R()-h);a[i]+=(g+h*.16)*Math.sin(Math.PI*x)}}
  else for(let i=0;i<N;i++){const x=i/N;h+=.35*(R()-h);if(n==='bed')a[i]=h*.02+(Math.random()<.0004?R()*.1:0);else{const e=Math.sin(Math.PI*Math.min(1,x*1.15))**.7;a[i]=(h*.34+Math.sin(i/HZ*6.283*(500+1500*x*x+90*Math.sin(x*40)))*.035+(Math.random()<.004?R()*.5:0))*e*(.75+.25*Math.sin(x*90))}}
  const f=n==='bed'||n==='tune'?200:8;for(let i=0;i<f;i++){a[i]*=i/f;a[N-1-i]*=i/f}return a};
 const wav=a=>{const b=new DataView(new ArrayBuffer(44+a.length*2)),w=(o,s)=>[...s].forEach((c,i)=>b.setUint8(o+i,c.charCodeAt(0)));w(0,'RIFF');b.setUint32(4,36+a.length*2,true);w(8,'WAVEfmt ');b.setUint32(16,16,true);b.setUint16(20,1,true);b.setUint16(22,1,true);b.setUint32(24,HZ,true);b.setUint32(28,HZ*2,true);b.setUint16(32,2,true);b.setUint16(34,16,true);w(36,'data');b.setUint32(40,a.length*2,true);a.forEach((x,i)=>b.setInt16(44+i*2,Math.max(-1,Math.min(1,x))*32767,true));let s='';new Uint8Array(b.buffer).forEach(x=>s+=String.fromCharCode(x));return btoa(s)};
 let ac=null,bedOn=false,bedN=null;const own=()=>!!window.Native?.sound;
-function make(n,loop){ac??=new(window.AudioContext||window.webkitAudioContext)();ac.resume?.();const a=sound(n),b=ac.createBuffer(1,a.length,HZ);b.copyToChannel(a,0);const s=ac.createBufferSource();s.buffer=b;s.loop=loop;const g=ac.createGain();g.gain.value=window.Native?1:vol;s.connect(g);g.connect(ac.destination);s.start();return s}
-const waves={},noise=n=>{try{if(own())Native.sound(n,waves[n]??=wav(sound(n)),false);else make(n,false)}catch{}},hiss=()=>noise('tune'),click=()=>{buzz();noise('key')},grain=()=>{buzz();noise('grain')};
+function make(n,loop){ac??=new(window.AudioContext||window.webkitAudioContext)();ac.resume?.();const a=sound(n),b=ac.createBuffer(1,a.length,HZ);b.copyToChannel(a,0);const s=ac.createBufferSource();s.buffer=b;s.loop=loop;const g=ac.createGain();g.gain.value=window.Native?1:heardAs(vol);s.connect(g);g.connect(ac.destination);s.start();return s}
+const waves={},noise=n=>{try{if(own())Native.sound(n,waves[n]??=wav(sound(n)),false);else make(n,false)}catch{}},hiss=()=>noise('tune'),click=()=>{buzz();noise('key')},tick=()=>{buzz();noise('up')};
 /* Every key and station clacks on the way down and again on the way up. */
 $('radio').addEventListener('pointerdown',e=>{if(e.target.closest('.keys button,#band button'))click()});$('radio').addEventListener('pointerup',e=>{if(e.target.closest('.keys button'))noise('up')});
 function bed(on){if(on===bedOn)return;bedOn=on;try{if(own())Native.sound('bed',on?wav(sound('bed')):'',true);else if(on)bedN=make('bed',true);else{bedN?.stop();bedN=null}}catch{}}
 function dial(d){const n=(opened()?at:ix)+d,m=(opened()?q:ids).length;if(!m)return;if(n<0||n>=m){if(n>=m)toast(t.atend);return}turned+=d;fd=d;hiss();if(opened())go(d);else seek(n)}
 /* Changes what is on the dial and, if the radio was on, reads on from there. */
-async function retune(f){const was=mode==='play'||mode==='next',open=opened();hiss();hush();mode='idle';if(open){while(stack.length)pop();for(let i=0;i<60&&opened();i++)await new Promise(r=>setTimeout(r,25))}f();await new Promise(r=>setTimeout(r,calm()?0:120));if(was&&ids.length)openStory(ids,ix,'all')}
+async function retune(f){const was=mode==='play'||mode==='next',open=opened();hush();mode='idle';if(open){while(stack.length)pop();for(let i=0;i<60&&opened();i++)await new Promise(r=>setTimeout(r,25))}f();await new Promise(r=>setTimeout(r,calm()?0:120));if(was&&ids.length)openStory(ids,ix,'all')}
 /* Turning the radio on reads all the news, unless the person asked to be asked first. */
-const power=()=>{if(!ed)return window.NP_FRESH?.();if(mode==='play'){hush();return set('pause')}hiss();const each=mem.get('mode','off')!=='off';if(!opened())return ids.length&&openStory(ids,ix,each?'play':'all');if(mode==='idle'&&!each)return readAll();if(mode==='done')begin();play()};$('kg').onclick=power;
+const power=()=>{if(!ed)return window.NP_FRESH?.();if(mode==='play'){hush();return set('pause')}const each=mem.get('mode','off')!=='off';if(!opened())return ids.length&&openStory(ids,ix,each?'play':'all');if(mode==='idle'&&!each)return readAll();if(mode==='done')begin();play()};$('kg').onclick=power;
 const full1=()=>{if(!opened()){if(ids.length)openStory(ids,ix)}else raise()};$('pic').onclick=full1;$('said').onclick=full1;
 $('kf').onclick=()=>dial(1);$('kb').onclick=()=>dial(-1);$('ki').onclick=()=>retune(()=>setTab('iraq'));$('kw').onclick=()=>retune(()=>setTab('world'));
 $('band').onclick=e=>{const b=e.target.closest('button');if(b)retune(()=>setCat(b.dataset.station))};
-/* A knob scratches as it turns under the finger. turn gets the degrees and says if the knob moved; press is a tap. */
-function knob(e,turn,press,rest){let a=null,moved=0,g=0;const ang=x=>{const r=e.getBoundingClientRect();return Math.atan2(x.clientY-r.top-r.height/2,x.clientX-r.left-r.width/2)*180/Math.PI};
- e.onpointerdown=x=>{e.setPointerCapture(x.pointerId);a=ang(x);moved=g=0;e.classList.add('held')};e.onpointermove=x=>{if(a===null)return;const n=ang(x),d=(n-a+540)%360-180;a=n;moved+=Math.abs(d);if(moved<7||!turn(d))return;g+=Math.abs(d);if(g>=11){g=0;grain()}};
+/* A knob. A finger that lands near its edge turns it round; one that lands in the middle pushes it up or right for more, down or left for less.
+   turn gets the degrees and says if the knob moved; press is a tap. */
+function knob(e,turn,press,rest){let a=null,x0,y0,round,moved=0;const at=x=>{const r=e.getBoundingClientRect(),dx=x.clientX-r.left-r.width/2,dy=x.clientY-r.top-r.height/2;return[Math.atan2(dy,dx)*180/Math.PI,Math.hypot(dx,dy)/r.width*2]};
+ e.onpointerdown=x=>{e.setPointerCapture(x.pointerId);const[g,far]=at(x);a=g;x0=x.clientX;y0=x.clientY;round=far>.62;moved=0;e.classList.add('held')};
+ e.onpointermove=x=>{if(a===null)return;let d;if(round){const g=at(x)[0];d=(g-a+540)%360-180;a=g}else{d=(x.clientX-x0-x.clientY+y0)*1.7;x0=x.clientX;y0=x.clientY}moved+=Math.abs(d);if(moved>=7)turn(d)};
  e.onpointerup=e.onpointercancel=()=>{a=null;e.classList.remove('held');rest?.()};e.onclick=()=>{if(moved>=7){moved=0;return}click();press()}}
-let sum=0;knob($('kt'),d=>{sum+=d;turned+=d/40;$('kt').style.setProperty('--k',turned*40+'deg');while(Math.abs(sum)>=40){const s=Math.sign(sum);sum-=40*s;turned-=s;dial(s)}return true},()=>dial(1),()=>{sum=0;turned=Math.round(turned);tune()});
+let sum=0;knob($('kt'),d=>{sum+=d;turned+=d/40;$('kt').style.setProperty('--k',turned*40+'deg');while(Math.abs(sum)>=40){const s=Math.sign(sum);sum-=40*s;turned-=s;dial(s)}},()=>dial(1),()=>{sum=0;turned=Math.round(turned);tune()});
 /* The left knob is the volume: the phone's own in the app, the voice's own on a page. */
-let vol=Math.max(0,Math.min(1,+mem.get('vol',1))),volT=0;const realVol=()=>{const v=window.Native?.volume?.(-1);if(typeof v==='number'&&v>=0&&!$('kp').classList.contains('held'))vol=v};window.NP_VOLUME=v=>{if(!$('kp').classList.contains('held')){vol=v;tune()}};
-function loud(v){v=Math.max(0,Math.min(1,v));if(v===vol)return false;vol=v;$('kp').style.setProperty('--k',vol*270-135+'deg');note=t.volp(Math.round(vol*100));$('rq').textContent=note;clearTimeout(noteT);noteT=setTimeout(()=>{note='';tune()},1300);
- if(window.Native?.volume)Native.volume(vol);else{mem.set('vol',vol);if(mode==='play'){clearTimeout(volT);volT=setTimeout(()=>{if(mode==='play'){hush();play()}},350)}}return true}
-knob($('kp'),d=>loud(vol+d/270),power);$('kp').onkeydown=$('kt').onkeydown=e=>{const d={ArrowUp:1,ArrowRight:1,ArrowDown:-1,ArrowLeft:-1}[e.key];if(!d)return;e.preventDefault();e.stopPropagation();grain();if(e.currentTarget.id==='kp')loud(vol+d/15);else dial(d)};
+const heardAs=v=>window.Native?1:v**2.2;let vol=Math.max(0,Math.min(1,+mem.get('vol',1))),volT=0;const realVol=()=>{const v=window.Native?.volume?.(-1);if(typeof v==='number'&&v>=0&&!$('kp').classList.contains('held'))vol=v};window.NP_VOLUME=v=>{if(!$('kp').classList.contains('held')){vol=v;tune()}};
+function loud(v){v=Math.max(0,Math.min(1,v));if(v===vol)return;if(Math.floor(v*15)!==Math.floor(vol*15))tick();vol=v;$('kp').dataset.l=Math.round(vol*100)+'%';$('kp').style.setProperty('--k',vol*270-135+'deg');note=t.volp(Math.round(vol*100));$('rq').textContent=note;clearTimeout(noteT);noteT=setTimeout(()=>{note='';$('kp').dataset.l=t.vol;tune()},1300);
+ if(window.Native?.volume)Native.volume(vol);else{mem.set('vol',vol);if(mode==='play'){clearTimeout(volT);volT=setTimeout(()=>{if(mode==='play'){hush();play()}},250)}}}
+knob($('kp'),d=>loud(vol+d/270),power);$('kp').onkeydown=$('kt').onkeydown=e=>{const d={ArrowUp:1,ArrowRight:1,ArrowDown:-1,ArrowLeft:-1}[e.key];if(!d)return;e.preventDefault();e.stopPropagation();if(e.currentTarget.id==='kp')loud(vol+d/15);else dial(d)};
 addEventListener('resize',()=>{lay();setTimeout(lay,200)});
 /* A swipe over the photo or the words turns to another story. */
 for(const e of[$('pic'),$('said')]){let a=null;e.addEventListener('touchstart',x=>{a=x.touches.length===1?[x.touches[0].clientX,x.touches[0].clientY]:null},{passive:true});e.addEventListener('touchend',x=>{if(!a)return;const dx=x.changedTouches[0].clientX-a[0],dy=x.changedTouches[0].clientY-a[1];a=null;if(Math.abs(dx)>40&&Math.abs(dx)>1.4*Math.abs(dy)){if(x.cancelable)x.preventDefault();dial((dx<0?1:-1)*(L==='ar'?-1:1))}})}

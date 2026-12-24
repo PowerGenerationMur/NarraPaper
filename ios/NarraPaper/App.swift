@@ -96,6 +96,7 @@ final class PageController: UIViewController, WKNavigationDelegate, WKScriptMess
     private var sounds: [String: AVAudioPlayer] = [:]
     private var ids: [ObjectIdentifier: String] = [:]
     private var loaded = false
+    private var reading = false
     private var picture: URL?
     /// Apple lets an app move the phone's volume only through this slider. It sits outside the screen.
     private let slider = MPVolumeView(frame: CGRect(x: -400, y: -400, width: 200, height: 40))
@@ -287,10 +288,16 @@ final class PageController: UIViewController, WKNavigationDelegate, WKScriptMess
 
     private func awake(_ on: Bool) {
         UIApplication.shared.isIdleTimerDisabled = on
-        if !on { sounds.values.forEach { $0.stop() }; sounds = [:] }
+        reading = on
         let a = AVAudioSession.sharedInstance()
-        if on { try? a.setCategory(.playback, mode: .spokenAudio) }
-        try? a.setActive(on, options: .notifyOthersOnDeactivation)
+        if on {
+            try? a.setCategory(.playback, mode: .spokenAudio)
+            try? a.setActive(true)
+        } else {
+            sounds["bed"]?.stop()
+            // The clack of the key that stopped the voice is still sounding.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { if !self.reading { try? a.setActive(false, options: .notifyOthersOnDeactivation) } }
+        }
     }
 
     // MARK: breaking news

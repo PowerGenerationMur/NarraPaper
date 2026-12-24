@@ -63,9 +63,42 @@ def make():
         except Exception as e:print('SKIP',k,repr(e)[:200]);files.pop(k)
     json.dump(files,open('files.json','w'))
 def hear():
-    import nemo.collections.asr as A
-    m=A.models.ASRModel.from_pretrained('nvidia/stt_ar_fastconformer_hybrid_large_pcd_v1.0');m.eval()
+    """What sounds are in the recording, against the sounds of the text with its vowels written out by hand."""
+    import torch,soundfile as sf
+    from transformers import AutoModelForCTC,Wav2Vec2FeatureExtractor
+    from huggingface_hub import hf_hub_download
+    M='facebook/wav2vec2-xlsr-53-espeak-cv-ft';m=AutoModelForCTC.from_pretrained(M).eval();fe=Wav2Vec2FeatureExtractor.from_pretrained(M)
+    names={v:k for k,v in json.load(open(hf_hub_download(M,'vocab.json'))).items()}
+    ipa=lambda x:subprocess.run(['espeak-ng','-v','ar','-q','--ipa',x],capture_output=True,text=True).stdout
+    V='aiu';fold={'æ':'a','ɑ':'a','ɐ':'a','ə':'a','ʌ':'a','ɛ':'i','e':'i','ɪ':'i','ᵻ':'i','y':'i','ʊ':'u','o':'u','ɔ':'u','ɒ':'a'}
+    def flat(s):
+        s=re.sub('[ˈˌ ˤˠʲʰ\\n.‿͡ʔʕ|]','',s);out=[]
+        for c in s:
+            if c=='ː':
+                if out:out[-1]+='ː'
+            else:out.append(fold.get(c,c))
+        return out
+    def cost(r,h):
+        sm=difflib.SequenceMatcher(None,r,h,autojunk=False);return sm
+    def lev(a,b):
+        d=list(range(len(b)+1))
+        for i,x in enumerate(a,1):
+            p,d[0]=d[0],i
+            for j,y in enumerate(b,1):p,d[j]=d[j],min(d[j]+1,d[j-1]+1,p+(x!=y))
+        return d[-1]
+    R=[flat(ipa(x)) for x in G];print('REF',''.join(R[2]))
     for k,fs in json.load(open('files.json')).items():
-        h=[getattr(x,'text',x) for x in m.transcribe(fs,batch_size=1,verbose=False)]
-        total('heard '+k,h);print('HEARD',k,'|',h[2],'|',h[3],flush=True)
+        n=e=vn=ve=0
+        for i,f in enumerate(fs):
+            y,_=sf.read(f,dtype='float32')
+            with torch.no_grad():ids=m(**fe(y,sampling_rate=16000,return_tensors='pt')).logits[0].argmax(-1).tolist()
+            s='';last=None
+            for q in ids:
+                if q!=last and not names[q].startswith('<'):s+=names[q]
+                last=q
+            h=flat(s);e+=lev(R[i],h);n+=len(R[i])
+            # The pattern of vowels alone: what the marks decide.
+            rv,hv=[x[0] for x in R[i] if x[0] in V],[x[0] for x in h if x[0] in V];ve+=lev(rv,hv);vn+=len(rv)
+            if i==2:heard=''.join(h)
+        print(f'RESULT heard {k}: wrong sounds {e/n:.0%}, wrong vowels {ve/vn:.0%}');print('HEARD',k,heard,flush=True)
 {'make':make,'hear':hear}[sys.argv[1]]()

@@ -32,6 +32,10 @@ h1{font:700 25px/1.1 var(--f);letter-spacing:-.035em}#day{font-size:13px;line-he
 #load{grid-column:1/-1;height:3px;margin-bottom:-3px;position:relative;z-index:1;overflow:hidden;opacity:0;transition:opacity .4s}#load.on{opacity:1}#load::after{content:"";position:absolute;inset:0;background:var(--acc);transform-origin:left;transform:scaleX(var(--v,0));transition:transform .4s var(--ease)}[dir=rtl] #load::after{transform-origin:right}
 #tabs{grid-column:1/-1;display:flex;gap:24px;position:relative;border-bottom:1px solid var(--line)}
 #tabs button{padding:6px 0;border-radius:0;color:var(--mute);font-size:17px}#tabs [aria-pressed=true]{color:var(--ink);font-weight:600}
+#cats{grid-column:1/-1;display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;margin-inline:calc(-1*max(16px,2vw));padding:3px max(12px,calc(2vw - 4px))}#cats::-webkit-scrollbar{display:none}
+#cats button{flex:none;padding:0 4px;font-size:14px;color:var(--mute)}#cats span{display:block;padding:8px 13px;border-radius:99px;background:var(--soft);white-space:nowrap}#cats [aria-pressed=true] span{background:var(--ink);color:var(--bg);font-weight:600}
+.rel h3{font:600 18px/1.4 var(--f);margin-top:6px}.rel .r{grid-template-columns:72px minmax(0,1fr);width:100%;text-align:start;min-height:0;padding-inline:0;border-radius:0}.rel .r .ph{height:72px}.rel .r b.h{font:600 16px/1.4 var(--f);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}.rel .meta b{color:var(--acc)}
+#page .rel .ph{height:72px;border-radius:8px;view-transition-name:none}#page .rel .ph::after{display:none}
 #ind{position:absolute;bottom:-1px;left:0;height:3px;width:1px;background:var(--acc);transform-origin:0 50%;transition:transform .38s var(--ease)}
 #fresh.busy svg{animation:sp 1s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
 /* the deck */
@@ -92,6 +96,7 @@ main{position:relative;overflow:hidden}
 .opt{display:flex;align-items:center;justify-content:space-between;gap:12px;border-top:1px solid var(--line);padding-block:8px}.opt>span{font-size:15px}
 .seg{display:flex;background:var(--soft);border-radius:10px;padding:3px}.seg button{min-height:40px;padding:4px 11px;font-size:14px;border-radius:8px;color:var(--mute)}.seg [aria-pressed=true]{background:var(--bg);color:var(--ink);font-weight:600;box-shadow:0 1px 3px #0d111726}
 #fixv{flex:none;font-size:14px}#vn{flex:1;font-size:14px;color:var(--mute);text-align:end}#ref{font-size:14px;color:var(--mute);border-top:1px solid var(--line);padding-top:12px}
+#side{font-size:13px;color:var(--mute);padding-top:8px}@media(min-width:800px) and (min-height:600px){#side{display:none}}
 /* search and choose */
 #list{position:fixed;inset:0;z-index:4;background:var(--bg);display:grid;grid-template-rows:auto minmax(0,1fr) auto}
 .lh{display:flex;gap:4px;align-items:center;padding:8px 10px}#find{flex:1;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--soft);padding:8px 14px;font-size:16px}
@@ -102,6 +107,31 @@ main{position:relative;overflow:hidden}
 #picked{display:flex;gap:8px;padding:10px 16px max(14px,env(safe-area-inset-bottom));border-top:1px solid var(--line)}#picked .go{flex:1}
 #toast{position:fixed;z-index:9;inset-inline:16px;bottom:calc(92px + env(safe-area-inset-bottom));margin-inline:auto;width:fit-content;max-width:calc(100% - 32px);display:flex;align-items:center;gap:6px;background:var(--ink);color:var(--bg);border-radius:12px;padding:4px 16px;min-height:44px;font-size:15px;opacity:0;transform:translateY(14px);transition:.3s var(--ease);pointer-events:none}#toast img{width:52px;height:64px;object-fit:cover;object-position:top;border-radius:6px;margin:6px 6px 6px -8px;animation:keep .6s var(--ease)}@keyframes keep{from{transform:translateY(-34vh) scale(4);opacity:0}}#toast.up{opacity:1;transform:none;pointer-events:auto}#toast button{font-weight:700;text-decoration:underline;text-underline-offset:4px}
 #want{position:fixed;z-index:8;inset:auto 12px max(12px,env(safe-area-inset-bottom));margin-inline:auto;max-width:480px;background:var(--bg);border:1px solid var(--line);border-radius:18px;padding:18px 20px 14px;box-shadow:0 12px 44px #0d111738;animation:want .5s var(--ease)}@keyframes want{from{transform:translateY(120%)}}#want b{font-size:18px}#want p{color:var(--mute);font-size:15px;margin:4px 0 12px}#want div{display:flex;gap:8px;justify-content:flex-end}#want .go{padding-inline:24px}
+/* the old radio, when a phone lies on its side */
+#radio{position:fixed;inset:0;z-index:7;color:#2a1508;background:#1a0d06;animation:vi .5s both;user-select:none;-webkit-user-select:none}
+#radio .box{position:absolute;inset:0;display:grid;grid-template-columns:minmax(0,38fr) minmax(0,62fr);gap:clamp(12px,2.4vw,24px);padding:clamp(12px,4vh,20px) max(20px,env(safe-area-inset-right)) max(clamp(12px,4vh,20px),env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left));background:linear-gradient(#ffd9a030,#0000 14%,#0000 70%,#00000080),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='900' height='420'%3E%3Cfilter id='w' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.0035 .075' numOctaves='5' seed='11'/%3E%3CfeColorMatrix values='0 0 0 0 .13 0 0 0 0 .05 0 0 0 0 .015 1.9 1.1 0 0 -1.02'/%3E%3C/filter%3E%3Crect width='900' height='420' fill='%23894a1f'/%3E%3Crect width='900' height='420' filter='url(%23w)'/%3E%3C/svg%3E") center/cover;box-shadow:inset 0 0 0 3px #3a1c0b,inset 0 0 0 5px #c99a5599,inset 0 0 60px #000000a0}
+.spk{position:relative;border-radius:18px;border:4px solid #c79a55;border-color:#e7c587 #a87a3b #7d5524 #c79a55;box-shadow:0 3px 8px #00000090,inset 0 6px 22px #000000d0;overflow:hidden;background:repeating-linear-gradient(45deg,#0000 0 2px,#00000038 2px 3px),repeating-linear-gradient(-45deg,#0000 0 2px,#ffe2a022 2px 3px),repeating-linear-gradient(90deg,#b08a4c 0 3px,#8d6a35 3px 6px)}
+.spk::before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 46%,#0000 30%,#00000070 100%)}
+.spk i{position:absolute;inset:0;background:repeating-linear-gradient(#0000 0 34px,#0008 34px 36px,#a4622d 36px 39px,#6d3a17 39px 45px,#3b1c0a 45px 47px,#0006 47px 53px);background-position:0 8px}
+.spk b{position:absolute;inset:auto 0 14px;margin:auto;width:fit-content;font:700 clamp(15px,2.3vw,20px)/1 var(--f);letter-spacing:-.02em;color:#3d2308;padding:8px 14px;border-radius:5px;background:linear-gradient(#f5dda4,#c79a4e 55%,#e3c07c);box-shadow:0 2px 5px #000000a0,inset 0 1px #fff6dc;text-shadow:0 1px #ffebbd}
+.face{display:grid;grid-template-rows:minmax(0,1fr) auto;gap:clamp(8px,2.6vh,14px)}
+.glass{position:relative;border-radius:14px;border:4px solid;border-color:#e7c587 #a87a3b #7d5524 #c79a55;overflow:hidden;display:grid;grid-template-rows:auto minmax(0,1fr);background:#d9bd87;box-shadow:0 3px 8px #00000090}
+.glass::before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 40%,#fff0c4,#ffc862 55%,#e58e2c);opacity:0;transition:opacity 1.6s ease-out}.live .glass::before{opacity:1}
+.glass::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:10px;box-shadow:inset 0 5px 18px #3a1a0499,inset 0 -2px 10px #3a1a0455;background:linear-gradient(168deg,#ffffff48,#ffffff12 24%,#0000 25%)}
+.scale{position:relative;z-index:1;border-bottom:1px solid #2a150866;background:repeating-linear-gradient(90deg,#2a1508b0 0 1px,#0000 1px 9px) 0 100%/100% 6px no-repeat,repeating-linear-gradient(90deg,#2a1508 0 1.5px,#0000 1.5px 45px) 0 100%/100% 11px no-repeat}
+#band{display:flex;padding-bottom:7px}#band button{flex:1 1 0;padding:4px 3px;min-height:44px;border-radius:0;font-size:13px;line-height:1.15;color:#2a1508;overflow:hidden;text-wrap:balance}#band [aria-pressed=true]{font-weight:700}
+#ndl{position:absolute;top:0;bottom:0;left:0;width:2.5px;margin-left:-1px;background:#c3170c;box-shadow:0 0 6px #ff4a2090,2px 0 3px #0005;transition:transform .8s var(--ease);pointer-events:none}
+#said{position:relative;z-index:1;padding:clamp(6px,2vh,12px) 16px;overflow:hidden;display:flex;flex-direction:column;justify-content:center;gap:4px}
+#rq{font-size:13px;font-weight:600;color:#6d2408;display:flex;gap:8px;align-items:center}#rq::before{content:"";flex:none;width:9px;height:9px;border-radius:50%;background:#6b4a28;box-shadow:inset 0 1px 2px #0008}.live #rq::before{background:#e3230f;box-shadow:0 0 8px #ff3b1c}
+#rh{font:700 clamp(17px,5.4vh,23px)/1.22 var(--f);color:#2a1508;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}[lang=ar] #rh{line-height:1.45}
+#rl{font-size:clamp(15px,4.4vh,18px);line-height:1.42;color:#3d2009;max-height:4.3em;overflow:hidden}[lang=ar] #rl{line-height:1.6;max-height:4.8em}#rl span{border-radius:4px;padding:0 .1em;margin:0 -.1em}#rl .now{background:#7a1c0c;color:#fff3d6}
+.ctl{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.knob{width:clamp(58px,19vh,78px);aspect-ratio:1;height:auto;min-height:0;padding:0;border-radius:50%;flex:none;position:relative;touch-action:none;background:repeating-conic-gradient(#2c1608 0 5deg,#6a4423 5deg 10deg);box-shadow:0 6px 12px #000000b0,0 1px 0 2px #0006}
+.knob i{position:absolute;inset:11%;border-radius:50%;background:conic-gradient(from 30deg,#f7e2ae,#a97b38,#f1d596,#8f6428,#f7e2ae,#a97b38,#f1d596,#8f6428,#f7e2ae);box-shadow:inset 0 0 0 1px #6b4719,inset 0 2px 5px #fff8,0 1px 3px #000a;transform:rotate(var(--k,0deg));transition:transform .45s var(--ease)}.knob i::after{content:"";position:absolute;left:calc(50% - 2px);top:8%;width:4px;height:26%;border-radius:2px;background:#4a1a08}
+.keys{display:flex;flex:1;justify-content:center;gap:3px;max-width:400px;padding:4px;border-radius:8px;background:#1c0d05;box-shadow:inset 0 2px 6px #000,0 1px #ffffff20}
+.keys button{flex:1 1 0;padding:4px 1px;min-height:44px;font-size:clamp(12.5px,1.9vw,14px);border-radius:4px;color:#2a1508;background:linear-gradient(#fffaea,#eadbb8 70%,#c9b588);box-shadow:0 3px 0 #8d7a50,0 4px 4px #0008;display:grid;place-items:center;transition:transform .12s,box-shadow .12s}.keys button:active,.keys [aria-pressed=true]{transform:translateY(3px);box-shadow:0 0 0 #8d7a50;background:linear-gradient(#e8d6ab,#f3e6c4)}.keys [aria-pressed=true]{font-weight:700}
+#radio :focus-visible{outline:2px solid #fff3d6;outline-offset:1px}
+@media(max-width:700px){#radio .box{grid-template-columns:minmax(0,28fr) minmax(0,72fr)}.spk b{font-size:14px;padding:7px 8px}}
 /* soft movement between screens */
 #deck .cur .ph{view-transition-name:ph}body.rd #deck .cur .ph,body.ls #deck .cur .ph{view-transition-name:none}#page .ph{view-transition-name:ph}
 #deck .cur h2{view-transition-name:hl}body.rd #deck .cur h2,body.ls #deck .cur h2{view-transition-name:none}#words h2{view-transition-name:hl}#cfg1{view-transition-name:cfg}body.rd #cfg1,body.ls #cfg1{view-transition-name:none}#cfg{view-transition-name:cfg}
@@ -114,7 +144,7 @@ main{position:relative;overflow:hidden}
 </style>
 </head>
 <body>
-<header id="hd"><div><h1>NarraPaper</h1><p id="day"></p></div><div class="icons"><select id="edition" hidden></select><button id="fresh" class="i" hidden><svg viewBox="0 0 24 24"><path d="M20 11.500A8 8 0 1 0 18 17.500M20.500 5.500v6h-6"/></svg></button><button id="look" class="i"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.500"/><path d="M16 16l4.500 4.500"/></svg></button><button id="lang"></button></div><nav id="tabs"></nav><i id="load" aria-hidden="true"></i></header>
+<header id="hd"><div><h1>NarraPaper</h1><p id="day"></p></div><div class="icons"><select id="edition" hidden></select><button id="fresh" class="i" hidden><svg viewBox="0 0 24 24"><path d="M20 11.500A8 8 0 1 0 18 17.500M20.500 5.500v6h-6"/></svg></button><button id="look" class="i"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.500"/><path d="M16 16l4.500 4.500"/></svg></button><button id="lang"></button></div><nav id="tabs"></nav><nav id="cats" hidden></nav><i id="load" aria-hidden="true"></i></header>
 <main id="main"><div id="deck" tabindex="0"></div>
 <div id="foot" hidden><button id="pp" class="i arr"><svg class="flip" viewBox="0 0 24 24"><path d="M14.500 5.500L8 12l6.500 6.500"/></svg></button><div id="pg"><span id="pn"></span><i></i></div><button id="pf" class="i arr"><svg class="flip" viewBox="0 0 24 24"><path d="M9.500 5.500L16 12l-6.500 6.500"/></svg></button><button id="shot1" class="i" hidden><svg viewBox="0 0 24 24"><path d="M12 4v11M7.500 11l4.500 4.500 4.500-4.500M5 20h14"/></svg></button><button id="cfg1" class="cfg"><svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button></div></main>
 <section id="list" role="dialog" aria-modal="true" hidden><div class="lh"><button id="lx" class="i"><svg class="flip" viewBox="0 0 24 24"><path d="M14.500 5.500L8 12l6.500 6.500"/></svg></button><input id="find" type="search" autocomplete="off"><button id="spin" class="i"><svg viewBox="0 0 24 24"><path d="M4 7h3.500c5 0 4 10 9 10H20M4 17h3.500c1.700 0 2.700-1.100 3.400-2.600M13 9.600C13.700 8.100 14.700 7 16.500 7H20M17.500 4.500L20 7l-2.500 2.500M17.500 14.500L20 17l-2.500 2.500"/></svg></button></div><div id="rows"></div><div id="picked" hidden><button id="clear"></button><button id="readp" class="go"></button></div></section>
@@ -125,21 +155,24 @@ main{position:relative;overflow:hidden}
 <div class="play"><button id="back" class="i"><svg class="flip" viewBox="0 0 24 24"><path d="M18 6l-8 6 8 6zM6 6v12"/></svg></button><button id="yes" class="go"></button><button id="fwd" class="i"><svg class="flip" viewBox="0 0 24 24"><path d="M6 6l8 6-8 6zM18 6v12"/></svg></button></div>
 <button id="all"></button><div class="two"><button id="rest" hidden></button><button id="skip"></button></div>
 <div class="opt"><span id="rt"></span><div class="seg" id="rate"></div></div><div class="opt"><span id="at"></span><div class="seg" id="ask"></div></div><div class="opt"><span id="zt"></span><div class="seg" id="size"></div></div>
-<div class="opt" id="alr" hidden><span id="nt"></span><div class="seg" id="alerts"></div></div><div class="opt"><span id="vt"></span><span id="vn"></span><button id="fixv" class="go" hidden></button></div><p id="ref"></p></section>
+<div class="opt" id="alr" hidden><span id="nt"></span><div class="seg" id="alerts"></div></div><div class="opt"><span id="vt"></span><span id="vn"></span><button id="fixv" class="go" hidden></button></div><p id="ref"></p><p id="side"></p></section>
+<section id="radio" dir="ltr" hidden><div class="box"><div class="spk"><i></i><b>NarraPaper</b></div>
+<div class="face"><div class="glass"><div class="scale"><div id="band"></div><i id="ndl"></i></div><div id="said"><p id="rq"></p><h2 id="rh"></h2><p id="rl"></p></div></div>
+<div class="ctl"><button id="kp" class="knob"><i></i></button><div class="keys"><button id="ki"></button><button id="kw"></button><button id="kb"><svg viewBox="0 0 24 24"><path d="M18 6l-8 6 8 6zM6 6v12"/></svg></button><button id="kf"><svg viewBox="0 0 24 24"><path d="M6 6l8 6-8 6zM18 6v12"/></svg></button><button id="kl"></button></div><button id="kt" class="knob"><i></i></button></div></div></div></section>
 <section id="want" role="dialog" aria-labelledby="wq" hidden><b id="wq"></b><p id="wp"></p><div><button id="wn"></button><button id="wy" class="go"></button></div></section>
 <div id="toast" role="status"><img alt="" hidden><span></span><button hidden></button></div>
-<script>if(window.Native)document.write('<script src="breaking.js"><\/script><script src="native.js"><\/script>')</script>
+<script>document.write('<script src="breaking.js"><\/script><script src="topics.js"><\/script>'+(window.Native?'<script src="native.js"><\/script>':''))</script>
 <script>
 {
 const LIVE=window.NP_LIVE||null;
 const T={
 en:{other:'عربي',olang:'ar',tabs:{iraq:'Iraq',world:'Rest of the world'},hot:'Breaking',heard:'Heard',cfg:'Reading options',shot:'Save this story as a photo',saving:'Making the photo…',saved:'Saved to your photos',share:'Share',noshot:'The photo could not be saved. Try again.',allow:'Allow NarraPaper to save photos, then try again.',close:'Close',search:'Search and choose stories',find:'Search the news',spin:'Open a random story',clear:'Clear',mine:n=>`Read ${n} chosen`,pick:'Choose this story',more:'Show more',
-idle:'Read this story to you?',next:'Shall I read the next story?',line:'Shall I read this line?',play:'Reading',pause:'Paused',done:'That was the last story',yes:'Read',stop:'Pause',cont:'Continue',back:'Previous line',fwd:'Next line',rest:'Read the rest',skip:'Next story',rate:'Speed',ask:'Ask first',asks:{off:'Never',story:'Each story',line:'Each line'},size:'Text size',sizes:['Small','Medium','Large'],voice:'Voice',male:'Male, Arabic and English',clear2:'Get a clearer voice',all:'Read all the news, one by one',playall:(i,n)=>`Reading all the news, ${i} of ${n}`,alerts:'Breaking news alerts',alertm:{off:'Off',iraq:'Iraq',all:'All'},wantq:'Get breaking news on this phone?',wantp:'You will get a notification when several outlets report a major event. At most eight a day.',wanty:'Turn on',wantn:'Not now',blocked:'Notifications are turned off for NarraPaper on this phone.',setup:'Settings',other1:'Your device’s voice',get:'Get the male voice',
+idle:'Read this story to you?',next:'Shall I read the next story?',line:'Shall I read this line?',play:'Reading',pause:'Paused',done:'That was the last story',yes:'Read',stop:'Pause',cont:'Continue',back:'Previous line',fwd:'Next line',rest:'Read the rest',skip:'Next story',rate:'Speed',ask:'Ask first',asks:{off:'Never',story:'Each story',line:'Each line'},size:'Text size',sizes:['Small','Medium','Large'],voice:'Voice',male:'Male, Arabic and English',clear2:'Get a clearer voice',all:'Read all the news, one by one',allof:n=>`Read all: ${n}`,cat0:'All news',cats:'Topics',rel:'Related news',side:'Turn your phone sideways to listen on an old radio.',ron:'Press the left knob to listen',air:'On air',rend:'That was the last story',power:'Listen or pause',tunef:'Next story',tuneb:'Previous story',shorttabs:{iraq:'Iraq',world:'World'},playall:(i,n)=>`Reading all the news, ${i} of ${n}`,alerts:'Breaking news alerts',alertm:{off:'Off',iraq:'Iraq',all:'All'},wantq:'Get breaking news on this phone?',wantp:'You will get a notification when several outlets report a major event. At most eight a day.',wanty:'Turn on',wantn:'Not now',blocked:'Notifications are turned off for NarraPaper on this phone.',setup:'Settings',other1:'Your device’s voice',get:'Get the male voice',
 nomale:'The male voice is not on this phone yet.',novoice:LIVE?'No English voice is available here. Install one in your phone’s text-to-speech settings.':'This page can’t reach your phone’s voice here. Open the NarraPaper app to listen.',fail:'The voice stopped. Press play to try again.',
 src:'Sources',brief:'(summary only)',ref:'Source for this line: ',photo:'Photo: ',nocap:'This picture ran with the report. We could not confirm when or where it was taken.',none:'No stories here yet.',nofind:'No story matches.',end:'You’re up to date',endp:h=>h?`You’ve heard ${h} stories here.`:'Swipe back and open a story to hear it.',first:'Back to the first story',prev:'Previous story',nxt:'Next story',upd:'Updated ',fresh:'Refresh the news',got:n=>n?`${n} new ${n===1?'story':'stories'}`:'No new stories yet',see:'Show',off:'No outlet answered. You are seeing saved news.',getting:'Getting the news',empty:'No news yet',emptyp:'No outlet answered. Check your connection, then try again.',again:'Try again',full:n=>`Read the full report at ${n}`,err:'The news could not be loaded. Check your connection and open the page again.',
 old:d=>`This edition is from ${d}. The next one has not arrived yet.`,note:LIVE?'Headlines and text come directly from each outlet, in its own words. NarraPaper does not check or translate them.':'Stories are short summaries written by Claude from the linked reports. Open the source to check a detail.'},
 ar:{other:'English',olang:'en',tabs:{iraq:'العراق',world:'بقية العالم'},hot:'عاجل',heard:'استُمع إليه',cfg:'خيارات القراءة',shot:'حفظ الخبر صورةً',saving:'جارٍ تجهيز الصورة…',saved:'حُفظ الخبر في معرض الصور',share:'مشاركة',noshot:'تعذّر حفظ الصورة. حاول مجدداً.',allow:'اسمح لـ NarraPaper بحفظ الصور ثم حاول مجدداً.',close:'إغلاق',search:'البحث واختيار الأخبار',find:'ابحث في الأخبار',spin:'افتح خبراً عشوائياً',clear:'مسح الاختيار',mine:n=>`اقرأ المختار (${n})`,pick:'اختيار هذا الخبر',more:'عرض المزيد',
-idle:'هل أقرأ لك هذا الخبر؟',next:'هل أقرأ الخبر التالي؟',line:'هل أقرأ هذه الجملة؟',play:'جارٍ القراءة',pause:'متوقف مؤقتاً',done:'كان هذا آخر خبر',yes:'اقرأ',stop:'إيقاف مؤقت',cont:'متابعة',back:'الجملة السابقة',fwd:'الجملة التالية',rest:'اقرأ الباقي',skip:'الخبر التالي',rate:'السرعة',ask:'السؤال أولاً',asks:{off:'أبداً',story:'كل خبر',line:'كل جملة'},size:'حجم الخط',sizes:['صغير','متوسط','كبير'],voice:'الصوت',male:'صوت رجل، بالعربية والإنجليزية',clear2:'تنزيل صوت أوضح',all:'اقرأ كل الأخبار، خبراً بعد خبر',playall:(i,n)=>`قراءة كل الأخبار: ${i} من ${n}`,alerts:'تنبيهات الأخبار العاجلة',alertm:{off:'إيقاف',iraq:'العراق',all:'الكل'},wantq:'هل تريد الأخبار العاجلة على هذا الهاتف؟',wantp:'يصلك إشعار حين تنقل عدة مصادر حدثاً كبيراً، بحد أقصى ثمانية إشعارات في اليوم.',wanty:'تفعيل',wantn:'ليس الآن',blocked:'إشعارات NarraPaper متوقفة على هذا الهاتف.',setup:'الإعدادات',other1:'صوت جهازك',get:'تنزيل الصوت الرجالي',
+idle:'هل أقرأ لك هذا الخبر؟',next:'هل أقرأ الخبر التالي؟',line:'هل أقرأ هذه الجملة؟',play:'جارٍ القراءة',pause:'متوقف مؤقتاً',done:'كان هذا آخر خبر',yes:'اقرأ',stop:'إيقاف مؤقت',cont:'متابعة',back:'الجملة السابقة',fwd:'الجملة التالية',rest:'اقرأ الباقي',skip:'الخبر التالي',rate:'السرعة',ask:'السؤال أولاً',asks:{off:'أبداً',story:'كل خبر',line:'كل جملة'},size:'حجم الخط',sizes:['صغير','متوسط','كبير'],voice:'الصوت',male:'صوت رجل، بالعربية والإنجليزية',clear2:'تنزيل صوت أوضح',all:'اقرأ كل الأخبار، خبراً بعد خبر',allof:n=>`اقرأ الكل: ${n}`,cat0:'كل الأخبار',cats:'المواضيع',rel:'أخبار ذات صلة',side:'أدر هاتفك بالعرض لتستمع من راديو قديم.',ron:'اضغط المقبض الأيسر للاستماع',air:'على الهواء',rend:'كان هذا آخر خبر',power:'استماع أو إيقاف',tunef:'الخبر التالي',tuneb:'الخبر السابق',shorttabs:{iraq:'العراق',world:'العالم'},playall:(i,n)=>`قراءة كل الأخبار: ${i} من ${n}`,alerts:'تنبيهات الأخبار العاجلة',alertm:{off:'إيقاف',iraq:'العراق',all:'الكل'},wantq:'هل تريد الأخبار العاجلة على هذا الهاتف؟',wantp:'يصلك إشعار حين تنقل عدة مصادر حدثاً كبيراً، بحد أقصى ثمانية إشعارات في اليوم.',wanty:'تفعيل',wantn:'ليس الآن',blocked:'إشعارات NarraPaper متوقفة على هذا الهاتف.',setup:'الإعدادات',other1:'صوت جهازك',get:'تنزيل الصوت الرجالي',
 nomale:'الصوت الرجالي غير موجود على هذا الهاتف بعد.',novoice:LIVE?'لا يتوفر هنا صوت عربي. ثبّت صوتاً عربياً من إعدادات تحويل النص إلى كلام في هاتفك.':'لا تستطيع هذه الصفحة استخدام صوت هاتفك هنا. افتح تطبيق NarraPaper للاستماع.',fail:'توقف الصوت. اضغط زر القراءة للمحاولة مجدداً.',
 src:'المصادر',brief:'(الملخص فقط)',ref:'مصدر هذه الجملة: ',photo:'الصورة: ',nocap:'نُشرت هذه الصورة مع التقرير، ولم نتمكن من تأكيد تاريخها أو مكانها.',none:'لا أخبار هنا بعد.',nofind:'لا خبر يطابق البحث.',end:'اطلعت على كل الأخبار',endp:h=>h?`عدد الأخبار التي استمعت إليها هنا: ${h}`:'ارجع وافتح خبراً لتسمعه.',first:'العودة إلى الخبر الأول',prev:'الخبر السابق',nxt:'الخبر التالي',upd:'آخر تحديث ',fresh:'تحديث الأخبار',got:n=>n?`أخبار جديدة: ${n}`:'لا أخبار جديدة بعد',see:'عرض',off:'لم يستجب أي مصدر. تظهر لك الأخبار المحفوظة.',getting:'جارٍ جلب الأخبار',empty:'لا أخبار بعد',emptyp:'لم يستجب أي مصدر. تحقق من الاتصال ثم حاول مجدداً.',again:'حاول مجدداً',full:n=>`اقرأ التقرير كاملاً في ${n}`,err:'تعذّر تحميل الأخبار. تحقق من الاتصال وافتح الصفحة من جديد.',
 old:d=>`هذا العدد صادر في ${d}، ولم يصل العدد التالي بعد.`,note:LIVE?'العناوين والنصوص تصل مباشرة من كل مصدر وبكلماته. لا يتحقق NarraPaper منها ولا يترجمها.':'الأخبار ملخصات قصيرة كتبها Claude اعتماداً على التقارير المرتبطة. افتح المصدر للتحقق من أي تفصيل.'}};
@@ -166,28 +199,39 @@ document.addEventListener('load',e=>{const i=e.target;if(i.tagName==='IMG'&&i.cl
 const names=s=>{const a=[...new Set(s.sources.map(x=>outlet(x.name)))];return a.slice(0,2).join(L==='ar'?'، ':', ')+(a.length>2?` +${a.length-2}`:'')};
 const meta=(s,small)=>`<p class="meta">${hot(s)?`<span class="hot">${t.hot}</span>`:''}<b>${esc(names(s))}</b><span>${esc(small?stamp(s).split(/,|،/)[0]:stamp(s))}</span>${heard.has(s.id)?`<span>${t.heard}</span>`:''}</p>`;
 const link=x=>`<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(outlet(x.name))}</a>${x.brief?` ${t.brief}`:''}`;
-const vt=f=>{if(calm()||!document.startViewTransition)return f();try{const v=document.startViewTransition(f);v.ready.catch(()=>{});v.finished.catch(()=>{})}catch{f()}};
+const vt=f=>{if(calm()||RD||!document.startViewTransition)return f();try{const v=document.startViewTransition(f);v.ready.catch(()=>{});v.finished.catch(()=>{})}catch{f()}};
 /* Screens stack up; the phone's back button closes the top one. */
-const stack=[],pop=()=>{const f=stack.pop();f?.();return !!f};
+let RD=false;const stack=[],pop=()=>{const f=stack.pop();f?.();return !!f};
 /* The app asks the page first when the back button is pressed. */
 window.NP_BACK=pop;
 /* What lies behind the top screen can't be reached by a screen reader or the keyboard. */
-const solo=()=>{const r=!$('reader').hidden,l=!$('list').hidden;$('hd').inert=$('main').inert=r||l;$('list').inert=r};
+const solo=()=>{const r=!$('reader').hidden,l=!$('list').hidden;$('hd').inert=$('main').inert=r||l||RD;$('list').inert=r||RD;$('reader').inert=RD};
 const up=f=>{stack.push(f);solo();if(window.Native)return;try{history.pushState({np:stack.length},'')}catch{}},down=()=>{if(!window.Native&&history.state?.np===stack.length&&stack.length)history.back();else pop()};
 addEventListener('popstate',pop);
 let tt=0;const toast=(m,act,f,pic)=>{const e=$('toast'),b=e.lastChild,im=e.firstChild;clearTimeout(tt);if(!m)return e.classList.remove('up');im.hidden=!pic;if(pic)im.src=pic;e.children[1].textContent=m;b.hidden=!act;b.textContent=act||'';b.onclick=()=>{f?.();toast()};e.classList.add('up');tt=setTimeout(()=>toast(),act?9000:4000)};
 
 /* ---------- deck ---------- */
-let ids=[],at0=0,moved=false,dirty=false;const key=()=>L+tab;
+let ids=[],at0=0,moved=false,dirty=false,cat='',menu=[],ct=0;const key=()=>L+tab+cat;
+/* Each story's categories and headline words are worked out once. */
+const once=f=>{const m=new Map();return s=>{const k=L+s.id;let x=m.get(k);if(!x)m.set(k,x=f(s));return x}},tagsOf=once(s=>NPTopics.tags(s[L].h,s[L].body[0],L)),wordsOf=once(s=>NPBreaking.words(s[L].h));
+/* What the deck shows: one category or all of the section, with reports of the same event side by side. */
+const shownList=(k=tab,c=cat)=>{let a=list(k);if(c)a=a.filter(s=>tagsOf(s).includes(c));return[...NPTopics.together(a.slice(0,150),wordsOf),...a.slice(150)]};
+async function drawCats(){const my=++ct,a=list();for(let i=0;i<a.length;i+=40){a.slice(i,i+40).forEach(tagsOf);if(LIVE)await new Promise(r=>setTimeout(r));if(my!==ct)return}
+ menu=NPTopics.menu(a.map(tagsOf));if(cat&&!menu.some(x=>x.key===cat))menu.unshift({key:cat});const n=$('cats');n.setAttribute('aria-label',t.cats);n.hidden=menu.length<2;n.innerHTML=[{key:''},...menu].map(x=>`<button data-cat="${x.key}" aria-pressed="${x.key===cat}"><span>${x.key?NPTopics.name(x.key,L):t.cat0}</span></button>`).join('');inkCats(false);tune();
+ /* The rest is worked out in advance, so that a story can name its related news at once. */
+ for(let b=ed.stories.filter(s=>s[L]),i=0;LIVE&&i<b.length;i+=30){await new Promise(r=>setTimeout(r,16));if(my!==ct)return;b.slice(i,i+30).forEach(tagsOf)}}
+function inkCats(soft=true){for(const b of $('cats').children){const on=b.dataset.cat===cat;b.setAttribute('aria-pressed',on);if(on){const p=$('cats'),x=b.getBoundingClientRect(),y=p.getBoundingClientRect();p.scrollBy({left:x.left+x.width/2-y.left-y.width/2,behavior:soft&&!calm()?'smooth':'instant'})}}}
+function setCat(c){if(c===cat)return;cat=c;shown=30;inkCats();swapDeck()}
+function related(s){const x=y=>({w:wordsOf(y),tags:()=>tagsOf(y)}),me=x(s),now=+new Date(s.time);return ed.stories.filter(y=>y!==s&&y[L]&&Math.abs(new Date(y.time)-now)<5*864e5).map(y=>[NPTopics.near(me,x(y)),y]).filter(y=>y[0]).sort((a,b)=>b[0]-a[0]||new Date(b[1].time)-new Date(a[1].time)).slice(0,5).map(y=>y[1])}
 const slide=s=>`<article class="s" data-id="${esc(s.id)}">${ph(s)}<div class="tx">${meta(s)}<h2><a href="#" role="button" draggable="false" data-open="${esc(s.id)}">${esc(s[L].h)}</a></h2><p class="sum">${esc(s[L].body[0]||'')}</p></div></article>`;
 const endCard=()=>`<article class="s end"><div class="tx"><h2>${ids.length?t.end:t.none}</h2>${ids.length?`<p>${t.endp(ids.filter(i=>heard.has(i)).length)}</p>`:''}<p>${t.note}</p>${ids.length?`<button class="go" data-first="1">${t.first}</button>`:''}</div></article>`;
 const W=()=>$('deck').clientWidth||1,pos=()=>Math.max(0,Math.min($('deck').children.length-1,Math.round(Math.abs($('deck').scrollLeft)/W())));
 function seek(i,soft=true){$('deck').scrollTo({left:(L==='ar'?-1:1)*i*W(),behavior:soft&&!calm()?'smooth':'instant'})}
-function drawDeck(){dirty=false;ids=list().map(s=>s.id);let k=Math.max(0,ids.indexOf(cur[key()]));if(k>=shown-4)shown=k+20;
+function drawDeck(){dirty=false;drawCats();ids=shownList().map(s=>s.id);let k=Math.max(0,ids.indexOf(cur[key()]));if(k>=shown-4)shown=k+20;
  $('deck').innerHTML=ids.slice(0,shown).map(i=>slide(byId(i))).join('')+(ids.length<=shown?endCard():'');cur[key()]=ids[k];at0=k;seek(k,false);mark();drift()}
 function mark(){const i=pos(),n=ids.length,k=$('deck').children;for(let j=0;j<k.length;j++)k[j].classList.toggle('cur',j===i);
  $('pn').textContent=n?`${Math.min(i+1,n)} / ${n}`:'';$('pg').lastElementChild.style.setProperty('--v',n?Math.min(i+1,n)/n:0);$('pp').disabled=!i;$('pf').disabled=i>=k.length-1;$('cfg1').disabled=$('shot1').disabled=!ids[i];
- if(ids[i]&&ids[i]!==cur[key()]){cur[key()]=ids[i];moved=true;if(i!==at0)buzz();if(window.Native)console.log('NP_AT '+(i+1))}at0=i;fetchPics(ids.slice(i,i+4));
+ if(ids[i]&&ids[i]!==cur[key()]){cur[key()]=ids[i];moved=true;if(i!==at0)buzz();if(window.Native)console.log('NP_AT '+(i+1))}at0=i;fetchPics(ids.slice(i,i+4));tune();
  if(ids.length>shown&&i>shown-8){const a=shown;shown+=30;$('deck').insertAdjacentHTML('beforeend',ids.slice(a,shown).map(x=>slide(byId(x))).join('')+(ids.length<=shown?endCard():''))}}
 const fetchPics=a=>LIVE?.photos?.(a.map(byId).filter(s=>s&&!s.photo),s=>document.querySelectorAll(`[data-id="${CSS.escape(s.id)}"] .ph`).forEach(e=>{const c=e.className;e.outerHTML=ph(s)}));
 /* The photo and the words move at different speeds as a card passes. */
@@ -202,8 +246,9 @@ function draw(){t=T[L];const r=document.documentElement;r.lang=L;r.dir=L==='ar'?
  drawDeck();if(!$('list').hidden)drawRows()}
 function blank(){$('foot').hidden=true;$('deck').innerHTML=`<article class="s end"><div class="tx"><h2>${LIVE&&!failed?t.getting:t.empty}</h2>${LIVE&&failed?`<p>${t.emptyp}</p><button class="go" data-again="1">${t.again}</button>`:''}</div></article>`}
 let failed=false;
-function setTab(k){if(k===tab)return;tab=k;mem.set('tab',k);shown=30;if(!ed){for(const b of $('tabs').querySelectorAll('button'))b.setAttribute('aria-pressed',b.dataset.tab===k);return ink()}for(const b of $('tabs').querySelectorAll('button'))b.setAttribute('aria-pressed',b.dataset.tab===k);ink();
- const d=$('deck');if(calm())return drawDeck();d.animate([{opacity:1},{opacity:0}],{duration:130,fill:'forwards'}).onfinish=e=>{drawDeck();d.animate([{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'none'}],{duration:300,easing:'cubic-bezier(.22,.8,.2,1)'});e.target.cancel()}}
+function setTab(k){if(k===tab)return;tab=k;cat='';mem.set('tab',k);shown=30;if(!ed){for(const b of $('tabs').querySelectorAll('button'))b.setAttribute('aria-pressed',b.dataset.tab===k);return ink()}for(const b of $('tabs').querySelectorAll('button'))b.setAttribute('aria-pressed',b.dataset.tab===k);ink();
+ swapDeck()}
+function swapDeck(){const d=$('deck');if(calm()||RD)return drawDeck();d.animate([{opacity:1},{opacity:0}],{duration:130,fill:'forwards'}).onfinish=e=>{drawDeck();d.animate([{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'none'}],{duration:300,easing:'cubic-bezier(.22,.8,.2,1)'});e.target.cancel()}}
 
 /* ---------- search and choose ---------- */
 function drawRows(){const m=s=>!find||(s[L].h+' '+s[L].body.join(' ')+' '+s.sources.map(x=>x.name+' '+outlet(x.name)).join(' ')).toLowerCase().includes(find),a=(find?[...list('iraq'),...list('world')]:list()).filter(m);
@@ -224,25 +269,26 @@ syn?.addEventListener?.('voiceschanged',()=>{dead.clear();bar()});
 
 /* ---------- reader ---------- */
 let q=[],at=0,mode='idle',run=0,sent=0,word=0,spans=[],lines=[],timer=0,rest=false,all=false,lock=null,cps={en:14.5,ar:12};
-const story=()=>byId(q[at]),reading=()=>mode==='play',free=()=>all||ask==='off',opened=()=>!$('reader').hidden;
+const story=()=>byId(q[at]),reading=()=>mode==='play',free=()=>all||RD||ask==='off',opened=()=>!$('reader').hidden;
 function paint(){const s=story();lines=[s[L].h,...s[L].body].map(x=>({text:x,w:[...x.matchAll(/\S+/g)].map(m=>[m.index,m[0]])}));
  $('top').dataset.id=s.id;$('top').innerHTML=ph(s)+`<div class="info">${meta(s)}${s.photo?`<p class="cred">${LIVE?'':esc(s.photo[L]||t.nocap)+' '}${t.photo}${esc(outlet(s.photo.credit))}</p>`:''}</div>`;
  $('words').innerHTML=lines.map((l,i)=>{const b=l.w.map(([,m],j)=>`<span class="w" data-s="${i}" data-w="${j}">${esc(m)}</span>`).join(' ');return i?`<p>${b}</p>`:`<h2 id="sh">${b}</h2>`}).join('');
  $('tail').innerHTML=`<div class="info src">${LIVE&&okUrl(s.sources[0].url)?`<a class="full" href="${esc(s.sources[0].url)}" target="_blank" rel="noopener">${esc(t.full(outlet(s.sources[0].name)))}</a>`:''}<div>${t.src}: ${s.sources.filter(x=>okUrl(x.url)).map(link).join('')}</div><small>${t.note}</small></div>`;
+ const rel=related(s);if(rel.length)$('tail').insertAdjacentHTML('beforeend',`<div class="info rel"><h3>${t.rel}</h3>${rel.map(y=>`<button class="r" data-id="${esc(y.id)}" data-rel="${esc(y.id)}">${ph(y)}<span>${meta(y,true).replace(/^<p/,'<span').replace(/p>$/,'span>')}<b class="h">${esc(y[L].h)}</b></span></button>`).join('')}</div>`);
  spans=lines.map((l,i)=>[...$('words').children[i].children]);fetchPics([s.id,...q.slice(at+1,at+3)])}
 function begin(){sent=word=0;rest=false;paint();$('page').scrollTop=0;$('reader').classList.remove('scr');$('rn').textContent=names(story());$('cfg').style.setProperty('--r',0);$('words').classList.remove('rd');ref()}
 function ref(){const s=story(),ix=sent?s.lines?.[sent-1]:s.sources.map((_,i)=>i),x=(ix||[]).map(i=>s.sources[i]).filter(x=>x&&okUrl(x.url));$('ref').innerHTML=x.length?t.ref+x.map(link).join(L==='ar'?'، ':', '):''}
 function lit(s,w,on=true){const moved=s!==sent;sent=s;word=w;if(moved)ref();$('words').classList.add('rd');$('words').querySelector('.now')?.classList.remove('now');[...$('words').children].forEach((p,i)=>p.classList.toggle('on',i===s));
- const e=spans[s]?.[w];if(!e)return;let c=w,all=0;lines.forEach((l,i)=>{all+=l.w.length;if(i<s)c+=l.w.length});$('cfg').style.setProperty('--r',c/all);if(on)e.classList.add('now');const r=e.getBoundingClientRect(),b=$('page').getBoundingClientRect();if(r.top<b.top+(sent?76:0)||r.bottom>b.bottom-116)$('page').scrollTo({top:$('page').scrollTop+r.top-b.top-b.height*.32,behavior:calm()?'instant':'smooth'})}
+ tune();const e=spans[s]?.[w];if(!e)return;let c=w,all=0;lines.forEach((l,i)=>{all+=l.w.length;if(i<s)c+=l.w.length});$('cfg').style.setProperty('--r',c/all);if(on)e.classList.add('now');const r=e.getBoundingClientRect(),b=$('page').getBoundingClientRect();if(r.top<b.top+(sent?76:0)||r.bottom>b.bottom-116)$('page').scrollTo({top:$('page').scrollTop+r.top-b.top-b.height*.32,behavior:calm()?'instant':'smooth'})}
 function bar(msg){const M=mode,on=M==='play'||M==='pause'||M==='line',v=voice();$('msg').hidden=!msg;$('msg').textContent=msg||'';
  $('q').textContent={idle:t.idle,next:t.next,line:t.line,play:all?t.playall(at+1,q.length):t.play,pause:t.pause,done:t.done}[M];$('yes').innerHTML=reading()?HOLD:PLAY;$('yes').setAttribute('aria-label',reading()?t.stop:M==='pause'?t.cont:t.yes);
- $('back').disabled=!on||(!sent&&!word);$('fwd').disabled=!on;$('rest').hidden=M!=='line';$('rest').textContent=t.rest;$('skip').textContent=t.skip;$('all').hidden=all;$('all').textContent=t.all;$('skip').disabled=at+1>=q.length;
+ $('back').disabled=!on||(!sent&&!word);$('fwd').disabled=!on;$('rest').hidden=M!=='line';$('rest').textContent=t.rest;$('skip').textContent=t.skip;$('all').hidden=all;$('all').textContent=cat?t.allof(NPTopics.name(cat,L)):t.all;$('side').textContent=t.side;tune();$('skip').disabled=at+1>=q.length;
  const seg=(i,o,c)=>$(i).innerHTML=o.map(([k,x])=>`<button data-${i}="${k}" aria-pressed="${k===c}">${x}</button>`).join('');$('rt').textContent=t.rate;$('at').textContent=t.ask;$('zt').textContent=t.size;$('vt').textContent=t.voice;
  seg('rate',[.8,1,1.2,1.4].map(x=>[x,x+'×']),rate);seg('ask',Object.entries(t.asks),ask);seg('size',t.sizes.map((x,i)=>[i,x]),size);$('alr').hidden=!window.Native?.alerts;$('nt').textContent=t.alerts;seg('alerts',Object.entries(t.alertm),mem.get('alerts','off'));
  const man=v&&rank(v)<99,no=!man&&!!window.Native;$('vn').textContent=man?t.male:no?t.nomale:v?t.other1:'';const thin=man&&/^com\.apple\..*compact/.test(v.voiceURI);$('fixv').hidden=!no&&!thin;$('fixv').textContent=thin?t.clear2:t.get;$('cfg').classList.toggle('on',M==='play');$('cfg').classList.toggle('go2',on);$('cfg').setAttribute('aria-expanded',sheetUp())}
 function set(m,msg){mode=m;if(m==='pause')awake(false);bar(msg)}
 const sheetUp=()=>$('sheet').classList.contains('up');
-function sheet(){if(sheetUp())return;bar($('msg').textContent);$('sheet').classList.add('up');$('veil').classList.add('up');$('cfg').setAttribute('aria-expanded',true);up(()=>{$('sheet').classList.remove('up');$('veil').classList.remove('up');$('cfg').setAttribute('aria-expanded',false);if(opened())$('cfg').focus({preventScroll:true})});$('yes').focus({preventScroll:true})}
+function sheet(){if(sheetUp()||RD)return;bar($('msg').textContent);$('sheet').classList.add('up');$('veil').classList.add('up');$('cfg').setAttribute('aria-expanded',true);up(()=>{$('sheet').classList.remove('up');$('veil').classList.remove('up');$('cfg').setAttribute('aria-expanded',false);if(opened())$('cfg').focus({preventScroll:true})});$('yes').focus({preventScroll:true})}
 const unsheet=()=>{if(sheetUp())down()};
 function hush(){run++;clearInterval(timer);try{syn?.cancel()}catch{}}
 async function awake(on){window.Native?.keepAwake?.(!!on);try{if(on&&!lock){lock=await navigator.wakeLock.request('screen');lock.onrelease=()=>lock=null}else if(!on&&lock){await lock.release();lock=null}}catch{lock=null}}
@@ -258,7 +304,7 @@ function device(a,w0,b,v,my){return new Promise((ok,no)=>{const f=flow(a,w0,b),t
  u.onend=()=>{clearTimeout(late);clearInterval(timer);if(my!==run)return no(Error('old'));if(!t0)return no(Error('silent'));if(!real&&text.length>60){const c=text.length/((performance.now()-t0)/1000)/rate;if(c>5&&c<30)cps[L]=(cps[L]+c)/2}ok()};
  u.onerror=e=>{clearTimeout(late);clearInterval(timer);no(Error(e.error))};syn.speak(u)})}
 async function play(){hush();const my=run,v=voice();
- awake(true);set('play');lit(sent,word);const end=ask==='line'&&!rest&&!all?sent+1:lines.length;
+ awake(true);set('play');lit(sent,word);const end=ask==='line'&&!rest&&!all&&!RD?sent+1:lines.length;
  try{if(!syn){await new Promise(r=>setTimeout(r,400));throw Error('novoice')}/* the sheet has closed by then, so the message can open it again */
   if(window.Native){for(let a=sent,w=word;a<end;w=0){let b=a+1,n=lines[a].text.length;while(b<end&&n+lines[b].text.length<3500)n+=lines[b++].text.length+1;await device(a,w,b,v,my);a=b}}else for(let i=sent,w=word;i<end;i++,w=0)await device(i,w,i+1,v,my);
   if(my!==run)return;
@@ -269,7 +315,7 @@ async function play(){hush();const my=run,v=voice();
   if(v&&c!=='interrupted'&&c!=='canceled'){dead.add(v.voiceURI);if(voice())return play();dead.clear()}
   hush();set('pause',v?t.fail:t.novoice);sheet()}}
 /* Reads on from this story to the end of its section, then through the other section. */
-function readAll(){const id=story().id,k=sec(story()),a=[...list(k),...list(k==='iraq'?'world':'iraq')].map(s=>s.id);q=a;at=Math.max(0,a.indexOf(id));all=true;if(mode==='done')begin();play();unsheet()}
+function readAll(){const id=story().id,k=sec(story()),a=cat&&ids.includes(id)?ids:[...shownList(k,''),...shownList(k==='iraq'?'world':'iraq','')].map(s=>s.id);q=a;at=Math.max(0,a.indexOf(id));all=true;if(mode==='done')begin();play();unsheet()}
 function finish(){awake(false);$('words').classList.remove('rd');$('words').querySelector('.now')?.classList.remove('now')}
 /* Slide softly to the next or previous story. d is +1 or -1 in reading order. */
 let tn=0;const still=()=>{tn++;const p=$('page');p.classList.remove('drag');p.style.transform=p.style.opacity=''};
@@ -280,7 +326,7 @@ async function turn(d){const n=at+d;if(n<0||n>=q.length){still();return}hush();s
  if(!calm())void p.offsetWidth;still();bar();return was}
 const go=d=>turn(d).then(m=>{if((m==='play'||m==='next')&&free())play()});
 function openStory(a,i,how){all=false;q=a.filter(x=>byId(x)?.[L]);if(!q.length)return;hush();still();moved=true;at=Math.max(0,Math.min(i,q.length-1));mode='idle';
- const first=!opened();const show=()=>{$('reader').hidden=false;document.body.classList.add('rd');begin();bar();solo();if(how==='sheet')sheet();else if(how==='play')play();else $('page').focus({preventScroll:true})};
+ const first=!opened();const show=()=>{$('reader').hidden=false;document.body.classList.add('rd');begin();bar();solo();if(how==='sheet')sheet();else if(how==='play')play();else if(how==='all')readAll();else $('page').focus({preventScroll:true})};
  if(first){up(shut);vt(show)}else show()}
 function shut(){hush();still();awake(false);finish();mode='idle';const id=q[at];vt(()=>{$('reader').hidden=true;document.body.classList.remove('rd');solo();const k=ids.indexOf(id);if(k>=0)cur[key()]=id;
  if(dirty)draw();else if(k>=shown-4)drawDeck();else{for(const e of $('deck').children){const s=byId(e.dataset.id);if(s&&heard.has(s.id))e.querySelector('.meta').outerHTML=meta(s)}const z=$('deck').querySelector('.end p');if(z&&ids.length)z.textContent=t.endp(ids.filter(i=>heard.has(i)).length);if(k>=0)seek(k,false);mark();drift()}
@@ -291,13 +337,45 @@ window.NP_PAUSE=()=>{if(reading()){hush();set('pause')}};
 function jump(s,w){if(s>=lines.length)return turn(1).then(m=>{if(m==='play')play()});const p=mode==='play';hush();lit(Math.max(0,s),w);if(p)play();else set('pause')}
 function swap(){L=L==='ar'?'en':'ar';mem.set('lang',L);if(mem.get('alerts','off')!=='off')window.Native?.alerts?.('',mem.get('alerts'),L);picks.clear();shown=30;vt(draw);dead.clear()}
 
+/* ---------- the old radio: the phone on its side ---------- */
+const now=()=>opened()?story():byId(ids[Math.min(pos(),ids.length-1)]);let turned=0,rsent=null;
+const flat=()=>innerWidth>innerHeight*1.2&&innerHeight<=560&&matchMedia('(any-pointer:coarse)').matches&&!/^portrait/.test(screen.orientation?.type||'')&&document.activeElement?.tagName!=='INPUT';
+function radio(){const on=flat();if(on===RD)return;if(on&&sheetUp())down();RD=on;$('radio').hidden=!on;if(on)$('want').hidden=true;solo();try{window.Native?.radio?.(on)}catch{}rsent=null;tune();if(on)console.log('NP_RADIO');else{bed(false);$('cfg').classList.toggle('on',mode==='play');if(mode==='line'||mode==='next')sheet()}}
+/* Draws the dial. Called whenever the story, the word or the voice changes. */
+function tune(){if(!RD||!t)return;const s=ed&&now(),on=mode==='play',R=$('radio');R.lang=L;R.classList.toggle('live',on);R.setAttribute('aria-label',t.cfg);
+ const most=innerWidth<760?4:5,m=menu.slice(0,most);if(cat&&!m.some(x=>x.key===cat))m[most-1]={key:cat};const st=[{key:''},...m],html=st.map(x=>`<button data-station="${x.key}" aria-pressed="${x.key===cat}">${x.key?NPTopics.name(x.key,L):t.cat0}</button>`).join('');if($('band').dataset.h!==L+cat+html.length+tab){$('band').innerHTML=html;$('band').dataset.h=L+cat+html.length+tab}
+ const a=opened()?q:ids,i=opened()?at:pos(),x=(Math.max(0,st.findIndex(x=>x.key===cat))+.1+.8*(a.length>1?i/(a.length-1):.5))/st.length;$('ndl').style.transform=`translateX(${x*$('band').clientWidth}px)`;
+ $('kt').style.setProperty('--k',turned*40+'deg');$('kp').style.setProperty('--k',on?'130deg':'0deg');
+ for(const[k,v]of[['ki',t.shorttabs.iraq],['kw',t.shorttabs.world],['kl',t.other]])$(k).textContent=v;$('ki').setAttribute('aria-pressed',tab==='iraq');$('kw').setAttribute('aria-pressed',tab==='world');for(const[k,v]of[['kp',t.power],['kt',t.tunef],['kf',t.tunef],['kb',t.tuneb]])$(k).setAttribute('aria-label',v);
+ $('said').dir=L==='ar'?'rtl':'ltr';const msg=opened()&&!$('msg').hidden?$('msg').textContent:'';$('rq').textContent=msg||(!s?t.none:on?t.air+' · '+names(s):mode==='done'&&opened()?t.rend:mode==='pause'?t.pause:t.ron);$('rh').textContent=s?s[L].h:'';
+ const k=s&&opened()&&(on||mode==='pause')&&sent>0?s.id+L+sent:'';if(k!==rsent){rsent=k;$('rl').innerHTML=k?lines[sent].w.map(([,w])=>`<span>${esc(w)}</span>`).join(' '):s?esc(s[L].body[0]||''):''}
+ if(k){const e=$('rl').children[word];if(e&&!e.classList.contains('now')){$('rl').querySelector('.now')?.classList.remove('now');e.classList.add('now');$('rl').scrollTop=Math.max(0,e.offsetTop-$('rl').offsetTop-e.offsetHeight*1.2)}}
+ bed(on)}
+/* The sound between stations, and a faint crackle under the voice. Made here, so there is no recording to load. */
+const HZ=11025;const sound=n=>{const N=HZ*(n==='bed'?4:.6)|0,a=new Float32Array(N);let h=0;for(let i=0;i<N;i++){const x=i/N,r=Math.random()*2-1;h+=.35*(r-h);if(n==='bed'){a[i]=h*.018+(Math.random()<.0007?(Math.random()-.5)*.16:0)}else{const e=Math.sin(Math.PI*Math.min(1,x*1.15))**.7;a[i]=(h*.3+Math.sin(i/HZ*6.283*(500+1500*x*x+90*Math.sin(x*40)))*.035)*e*(.75+.25*Math.sin(x*90))}}for(let i=0;i<200;i++){a[i]*=i/200;a[N-1-i]*=i/200}return a};
+const wav=a=>{const b=new DataView(new ArrayBuffer(44+a.length*2)),w=(o,s)=>[...s].forEach((c,i)=>b.setUint8(o+i,c.charCodeAt(0)));w(0,'RIFF');b.setUint32(4,36+a.length*2,true);w(8,'WAVEfmt ');b.setUint32(16,16,true);b.setUint16(20,1,true);b.setUint16(22,1,true);b.setUint32(24,HZ,true);b.setUint32(28,HZ*2,true);b.setUint16(32,2,true);b.setUint16(34,16,true);w(36,'data');b.setUint32(40,a.length*2,true);a.forEach((x,i)=>b.setInt16(44+i*2,Math.max(-1,Math.min(1,x))*32767,true));let s='';new Uint8Array(b.buffer).forEach(x=>s+=String.fromCharCode(x));return btoa(s)};
+let ac=null,bedOn=false,bedN=null;const own=()=>!!window.Native?.sound;
+function make(n,loop){ac??=new(window.AudioContext||window.webkitAudioContext)();ac.resume?.();const a=sound(n),b=ac.createBuffer(1,a.length,HZ);b.copyToChannel(a,0);const s=ac.createBufferSource();s.buffer=b;s.loop=loop;s.connect(ac.destination);s.start();return s}
+const hiss=()=>{buzz();try{if(own())Native.sound('tune',wav(sound('tune')),false);else make('tune',false)}catch{}};
+function bed(on){if(on===bedOn)return;bedOn=on;try{if(own())Native.sound('bed',on?wav(sound('bed')):'',true);else if(on)bedN=make('bed',true);else{bedN?.stop();bedN=null}}catch{}}
+function dial(d){turned+=d;hiss();if(opened())go(d);else seek(pos()+d);tune()}
+/* Changes what is on the dial and, if the radio was on, reads on from there. */
+async function retune(f){const was=mode==='play'||mode==='next',open=opened();hiss();hush();mode='idle';if(open){while(stack.length)pop();for(let i=0;i<60&&opened();i++)await new Promise(r=>setTimeout(r,25))}f();await new Promise(r=>setTimeout(r,calm()?0:120));if(was&&ids.length&&RD)openStory(ids,Math.min(pos(),ids.length-1),'all');tune()}
+$('kp').onclick=()=>{if(!ed)return;hiss();if(mode==='play'){hush();return set('pause')}if(!opened())return ids.length&&openStory(ids,Math.min(pos(),ids.length-1),'all');if(mode==='pause')play();else{if(mode==='done')begin();readAll()}};
+$('kf').onclick=()=>dial(1);$('kb').onclick=()=>dial(-1);$('ki').onclick=()=>retune(()=>setTab('iraq'));$('kw').onclick=()=>retune(()=>setTab('world'));$('kl').onclick=()=>retune(swap);
+$('band').onclick=e=>{const b=e.target.closest('button');if(b)retune(()=>setCat(b.dataset.station))};
+/* The right knob turns under the finger; a tap moves one story on. */
+let kn=null;const ang=e=>{const r=$('kt').getBoundingClientRect();return Math.atan2(e.clientY-r.top-r.height/2,e.clientX-r.left-r.width/2)*180/Math.PI};
+$('kt').onpointerdown=e=>{$('kt').setPointerCapture(e.pointerId);kn={a:ang(e),d:0,n:0}};$('kt').onpointermove=e=>{if(!kn)return;let x=ang(e)-kn.a;x=(x+540)%360-180;kn.a+=x;kn.d+=x;while(Math.abs(kn.d)>=40){const d=Math.sign(kn.d);kn.d-=40*d;kn.n++;dial(d)}};$('kt').onpointerup=()=>{const n=kn?.n;kn=null;$('kt').dataset.n=n||''};$('kt').onpointercancel=()=>kn=null;$('kt').onclick=()=>{if($('kt').dataset.n)$('kt').dataset.n='';else dial(1)};
+addEventListener('resize',()=>{radio();if(RD)setTimeout(tune,150)});screen.orientation?.addEventListener?.('change',()=>setTimeout(radio,60));
+
 /* ---------- breaking news alerts: the phone itself looks for them, even when the app is closed ---------- */
 async function alerts(m){$('want').hidden=true;const r=await LIVE.alerts(m,L);mem.set('alerts',r==='on'?m:'off');bar();if(r==='denied')toast(t.blocked,t.setup,()=>Native.openSettings())}
-const want=()=>{if(!window.Native?.alerts||mem.get('alerts',''))return;$('wq').textContent=t.wantq;$('wp').textContent=t.wantp;$('wn').textContent=t.wantn;$('wy').textContent=t.wanty;$('want').hidden=false};
+const want=()=>{if(RD||!window.Native?.alerts||mem.get('alerts',''))return;$('wq').textContent=t.wantq;$('wp').textContent=t.wantp;$('wn').textContent=t.wantn;$('wy').textContent=t.wanty;$('want').hidden=false};
 $('wy').onclick=()=>alerts('all');$('wn').onclick=()=>{mem.set('alerts','off');$('want').hidden=true};
 /* A tap on an alert lands here with the story's id, headline and address. */
 window.NP_OPEN=async x=>{if(!LIVE||!x)return;if(x.lang&&x.lang!==L&&T[x.lang]){while(stack.length)pop();for(let i=0;i<60&&opened();i++)await new Promise(r=>setTimeout(r,25));swap()}const f=()=>ed?.stories.find(s=>s[L]&&(s.id===x.id||s[L].h===x.h));let s=f();if(!s){await window.NP_FRESH();s=f()}
- if(!s){if(okUrl(x.url))location.href=x.url;return}console.log('NP_OPENED '+s.id);if(opened())return openStory([s.id],0);while(stack.length)pop();setTab(sec(s));cur[key()]=s.id;draw();openStory(ids,ids.indexOf(s.id))};
+ if(!s){if(okUrl(x.url))location.href=x.url;return}console.log('NP_OPENED '+s.id);if(opened())return openStory([s.id],0);while(stack.length)pop();setTab(sec(s));cat='';cur[key()]=s.id;draw();openStory(ids,ids.indexOf(s.id))};
 
 /* ---------- save a story as a photo ---------- */
 let busy=false;const kept=new Map(),keep=k=>{const[r,pic]=kept.get(k);toast(t.saved,t.share,()=>Native.share(r),pic)};
@@ -323,6 +401,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,.w,a');co
  if(d.open){e.preventDefault();return openStory(ids,ids.indexOf(d.open))}if(d.again)return window.NP_FRESH();if(b?.tagName==='A')return;
  if(d.tab)return setTab(d.tab);if(d.first)return seek(0);if(d.more){rowsN+=40;return drawRows()}
  if(d.pick){picks.has(d.pick)?picks.delete(d.pick):picks.add(d.pick);b.setAttribute('aria-pressed',picks.has(d.pick));$('picked').hidden=!picks.size;$('readp').textContent=t.mine(picks.size);return}
+ if(d.cat!=null)return setCat(d.cat);
+ if(d.rel){const a=[...$('tail').querySelectorAll('[data-rel]')].map(x=>x.dataset.rel);buzz();return openStory(a,a.indexOf(d.rel))}
  if(d.rate){rate=+d.rate;mem.set('rate',rate);if(mode==='play')play();else{hush();bar()}return}
  if(d.ask){ask=d.ask;rest=all=false;mem.set('mode',ask);if(mode==='play')play();else bar();return}
  if(d.size){size=+d.size;mem.set('size',size);document.documentElement.style.setProperty('--fs',[.88,1,1.24][size]);return bar()}
@@ -344,7 +424,7 @@ pg.addEventListener('touchmove',e=>{if(!g)return;const dx=e.touches[0].clientX-g
 const drop=()=>{if(g?.d===1){pg.classList.remove('drag');const d=(g.dx<0?1:-1)*(L==='ar'?-1:1);if(Math.abs(g.dx)>64&&at+d>=0&&at+d<q.length){buzz();go(d)}else pg.style.transform=pg.style.opacity=''}g=null};pg.addEventListener('touchend',drop);pg.addEventListener('touchcancel',drop);
 let sy=0,sd=0;const sh=$('sheet');sh.addEventListener('touchstart',e=>{sy=sh.scrollTop?-1:e.touches[0].clientY;sd=0},{passive:true});sh.addEventListener('touchmove',e=>{if(sy<0)return;sd=Math.max(0,e.touches[0].clientY-sy);sh.style.transition='none';sh.style.transform=`translateY(${sd}px)`},{passive:true});sh.addEventListener('touchend',()=>{sh.style.transition=sh.style.transform='';if(sd>90)unsheet()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&mode==='play')awake(true)});addEventListener('pagehide',hush);
-draw();
+draw();radio();
 if(LIVE){const load=v=>{$('load').style.setProperty('--v',v);$('load').classList.toggle('on',v<1)};
  /* New stories go to the front, unless the reader is already in the middle of the news. */
  const take=x=>{if(!x.stories.length)return;data={editions:[x]};ed=x;if(opened())dirty=true;else{if(!moved)cur={};draw()}};let b=false;

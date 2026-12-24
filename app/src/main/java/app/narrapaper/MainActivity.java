@@ -81,6 +81,7 @@ public class MainActivity extends Activity {
         s.setAllowFileAccess(false);
         s.setAllowContentAccess(false);
         s.setTextZoom(100);
+        s.setMediaPlaybackRequiresUserGesture(false);
         web.setWebViewClient(new Client());
         web.addJavascriptInterface(new Bridge(), "Native");
         startSound();
@@ -190,6 +191,21 @@ public class MainActivity extends Activity {
         View v = getWindow().getDecorView();
         int f = v.getSystemUiVisibility();
         v.setSystemUiVisibility(dark ? f & ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR : f | View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
+    }
+
+    /** The old radio fills the whole screen, also beside the camera. */
+    @SuppressWarnings("deprecation")
+    private void fill(boolean on) {
+        int all = View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+            | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_LAYOUT_STABLE;
+        View v = getWindow().getDecorView();
+        int f = v.getSystemUiVisibility();
+        v.setSystemUiVisibility(on ? f | all : f & ~all);
+        if (Build.VERSION.SDK_INT >= 28) {
+            WindowManager.LayoutParams p = getWindow().getAttributes();
+            p.layoutInDisplayCutoutMode = on ? WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES : WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_DEFAULT;
+            getWindow().setAttributes(p);
+        }
     }
 
     @Override
@@ -390,6 +406,9 @@ public class MainActivity extends Activity {
                 if (tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, id) != TextToSpeech.SUCCESS) event(id, "error", -2);
             });
         }
+
+        @JavascriptInterface
+        public void radio(boolean on) { runOnUiThread(() -> fill(on)); }
 
         @JavascriptInterface
         public void stop() { runOnUiThread(() -> { if (ready) tts.stop(); }); }

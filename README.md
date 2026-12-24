@@ -27,6 +27,8 @@ The iPhone app needs iOS 17 or later.
 - One small button holds everything for reading aloud: play, pause, speed, text size and whether to ask first. Each word lights up as it is spoken.
 - Reads one story, the stories you choose, or all the news one by one, with the clearest male voice the phone has for Arabic and English.
 - Reads with one male voice in Arabic and one in English, using Google's voices on the phone.
+- Groups the news by country and by issue, keeps reports of the same event side by side, and lists related news under each story.
+- Becomes an old radio when the phone lies on its side: the left knob starts and pauses the voice, the right knob moves through the stories, and the stations on the dial are the day's countries and issues.
 - Sends breaking news as a notification, if you turn it on. The phone itself compares the main feeds, about every 15 minutes on Android and when iOS allows it on iPhone. It alerts you when several outlets report the same grave event, or when an outlet marks a story as breaking, at most eight times a day.
 - Saves a story, its picture and its full text, as one photo in the phone's gallery.
 - Links every story to its source. Headlines and text are the outlets' own words.
@@ -38,6 +40,6 @@ Edit [`feeds.json`](app/src/main/assets/feeds.json). Each line has a name, a lan
 
 ## How it is built
 
-`app/src/main/assets/index.html` is the whole interface, `native.js` fetches and reads the feeds, and `breaking.js` decides what is breaking news. `MainActivity.java` and `Alerts.java` lend the page the phone's voices, network and notifications on Android, and the Swift files in `ios` do the same on iPhone. GitHub Actions builds both apps, uses them on a virtual Android phone and a virtual iPhone, and then makes a release.
+`app/src/main/assets/index.html` is the whole interface, `native.js` fetches and reads the feeds, and `breaking.js` decides what is breaking news. `topics.js` sorts stories into countries and issues. `MainActivity.java` and `Alerts.java` lend the page the phone's voices, network and notifications on Android, and the Swift files in `ios` do the same on iPhone. GitHub Actions builds both apps, uses them on a virtual Android phone and a virtual iPhone, and then makes a release.
 
 Releases are signed with the key in the `SIGNING_KEY` repository secret (a PKCS12 file in base64). Keep that key: Android only updates an app signed with the same one.

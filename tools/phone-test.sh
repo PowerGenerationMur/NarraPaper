@@ -60,6 +60,17 @@ adb shell input keyevent BACK; sleep 2; snap 6-back
 # The second try may find the app in Arabic already.
 arabic() { tap "عربي" || true; sleep 2; tap "خيارات القراءة" && sleep 2 && snap 7-arabic && tap "اقرأ" && sleep 6 && snap 8-arabic; }
 step arabic || failed=1
+# On its side the phone becomes an old radio.
+side() {
+  adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1; sleep 4; snap a-radio
+  adb logcat -d | grep -q NP_RADIO || { echo "The phone on its side shows no radio"; return 1; }
+  was=$(adb logcat -d | grep -c 'NP_SPEAKS' || true); tap "${1}" && sleep 7 && snap b-radio-on || return 1
+  [ "$(adb logcat -d | grep -c 'NP_SPEAKS' || true)" -ge "$was" ] || return 1
+  adb shell settings put system user_rotation 0; sleep 3
+}
+adb shell input keyevent BACK; sleep 1; adb shell input keyevent BACK; sleep 1; open_app; sleep 3; tap "English" || true; sleep 2
+step side "Listen or pause" || failed=1; adb shell settings put system user_rotation 0; sleep 2
+adb logcat -d | grep 'NP_' | tail -3 | cut -c1-200
 # A tap on an alert brings its story to the app.
 adb shell input keyevent BACK; sleep 1; adb shell input keyevent HOME; sleep 1; snap 9-home
 adb shell "am start -W -n app.narrapaper/.MainActivity --es story '$(adb logcat -d | grep -o 'NP_TOP .*' | tail -1 | sed 's/^NP_TOP //; s/", source.*//' | tr -d '\r')'"
@@ -70,9 +81,9 @@ grep -E 'NP_SPEAKS|NP_WORD|NP_PHOTO|NP_VOICES|NP_AT|chromium.*Uncaught' shots/lo
 pip install -q pillow && python3 - <<'P'
 import base64, glob, io
 from PIL import Image
-sheet = Image.new('RGB', (1550, 1340), 'grey')
-for i, f in enumerate(sorted(glob.glob('shots/*.png'))[:10]):
-    im = Image.open(f).convert('RGB'); im.thumbnail((300, 665)); sheet.paste(im, (i % 5 * 310, i // 5 * 670))
+sheet = Image.new('RGB', (2170, 1340), 'grey')
+for i, f in enumerate(sorted(glob.glob('shots/*.png'))[:14]):
+    im = Image.open(f).convert('RGB'); im.thumbnail((300, 665)); sheet.paste(im, (i % 7 * 310, i // 7 * 670))
 b = io.BytesIO(); sheet.save(b, 'JPEG', quality=62)
 print('SHEET ' + base64.b64encode(b.getvalue()).decode())
 P

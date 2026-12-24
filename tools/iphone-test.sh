@@ -14,7 +14,7 @@ export SIMCTL_CHILD_NP_TEST=$(base64 < tools/iphone-test.js | tr -d '\n')
 use() { # use LOG: runs the app until the steps are done
   xcrun simctl launch --console-pty --terminate-running-process "$id" app.narrapaper > "$1" 2>&1 & pid=$!
   seen=0
-  for _ in $(seq 300); do
+  for _ in $(seq 360); do
     sleep 1; n=$(grep -c NP_SNAP "$1" || true)
     if [ "$n" -gt "$seen" ]; then seen=$n; sleep 1; xcrun simctl io "$id" screenshot "shots/$(grep NP_SNAP "$1" | tail -1 | awk '{print $2}' | tr -d '\r').png" > /dev/null 2>&1; fi
     grep -q 'NP_TEST done' "$1" && break
@@ -22,14 +22,14 @@ use() { # use LOG: runs the app until the steps are done
   sleep 2; xcrun simctl terminate "$id" app.narrapaper || true; wait $pid || true
 }
 use shots/log.txt; use shots/log2.txt
-xcrun simctl io "$id" screenshot shots/7-home.png > /dev/null 2>&1 || true
+xcrun simctl io "$id" screenshot shots/9-home.png > /dev/null 2>&1 || true
 cat shots/log.txt shots/log2.txt | grep -E 'NP_|Uncaught' | cut -c1-300 || true
 pip3 install -q --break-system-packages pillow && python3 - <<'P'
 import base64, glob, io
 from PIL import Image
-f = sorted(glob.glob('shots/*.png'))[:10]; sheet = Image.new('RGB', (1550, 1340), 'grey')
+f = sorted(glob.glob('shots/*.png'))[:12]; sheet = Image.new('RGB', (1860, 1340), 'grey')
 for i, x in enumerate(f):
-    im = Image.open(x).convert('RGB'); im.thumbnail((300, 665)); sheet.paste(im, (i % 5 * 310, i // 5 * 670))
+    im = Image.open(x).convert('RGB'); im.thumbnail((300, 665)); sheet.paste(im, (i % 6 * 310, i // 6 * 670))
 b = io.BytesIO(); sheet.save(b, 'JPEG', quality=62); print('SHEET ' + base64.b64encode(b.getvalue()).decode())
 P
 for l in shots/log.txt shots/log2.txt; do grep -q 'NP_TEST done' $l || { echo "The steps did not finish"; tail -40 $l; exit 1; }; done

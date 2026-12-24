@@ -91,6 +91,7 @@ final class PageController: UIViewController, WKNavigationDelegate, WKScriptMess
     private static var waiting: String?
     private var web: WKWebView!
     private let voice = AVSpeechSynthesizer()
+    private var sounds: [String: AVAudioPlayer] = [:]
     private var ids: [ObjectIdentifier: String] = [:]
     private var loaded = false
     private var picture: URL?
@@ -114,7 +115,7 @@ final class PageController: UIViewController, WKNavigationDelegate, WKScriptMess
         let c = WKWebViewConfiguration()
         c.setURLSchemeHandler(Files(), forURLScheme: "np")
         c.userContentController.add(self, name: "np")
-        let calls = ["get", "head", "image", "savePhoto", "share", "speak", "stop", "installVoices", "keepAwake", "alerts", "openSettings", "check"]
+        let calls = ["get", "head", "image", "savePhoto", "share", "speak", "stop", "installVoices", "keepAwake", "alerts", "openSettings", "check", "sound", "turn"]
         let bridge = """
         {const post=(f,a)=>webkit.messageHandlers.np.postMessage([f,...a]);window.NP_VOICES=\(quote(voices()));
         window.Native={voices:()=>window.NP_VOICES};for(const f of \(json(calls)))Native[f]=(...a)=>post(f,a);
@@ -132,7 +133,7 @@ final class PageController: UIViewController, WKNavigationDelegate, WKScriptMess
         view.addSubview(web)
         NSLayoutConstraint.activate([
             web.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor), web.bottomAnchor.constraint(equalTo: view.bottomAnchor),
-            web.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor), web.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor),
+            web.leadingAnchor.constraint(equalTo: view.leadingAnchor), web.trailingAnchor.constraint(equalTo: view.trailingAnchor),
         ])
         voice.delegate = self
         NotificationCenter.default.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: .main) { [weak self] _ in self?.pause() }
@@ -173,6 +174,7 @@ final class PageController: UIViewController, WKNavigationDelegate, WKScriptMess
         case "log": print(s[0]); fflush(stdout)
         #if DEBUG
         case "check": Task { await Alerts.check() }
+        case "turn": view.window?.windowScene?.requestGeometryUpdate(.iOS(interfaceOrientations: s[0] == "side" ? .landscapeRight : .portrait))
         #endif
         case "get", "head":
             Task {
@@ -190,6 +192,7 @@ final class PageController: UIViewController, WKNavigationDelegate, WKScriptMess
         case "share": share()
         case "speak": speak(s[0], s[1], s[2], s[3], (a[5] as? NSNumber)?.floatValue ?? 1)
         case "stop": voice.stopSpeaking(at: .immediate)
+        case "sound": sound(s[0], s[1], (a[3] as? NSNumber)?.boolValue ?? false)
         case "installVoices": tell("For a clear male voice, download the Enhanced version of Majed (Arabic) and Daniel (English) here:\nSettings › Accessibility › Read & Speak › Voices\n\nللحصول على صوت رجالي واضح، نزّل النسخة المحسّنة من صوت ماجد للعربية وDaniel للإنجليزية من:\nالإعدادات › تسهيلات الاستخدام › القراءة والتحدث › الأصوات")
         case "keepAwake": awake((a[1] as? NSNumber)?.boolValue ?? false)
         case "alerts": alerts(s[0], s[1], s[2])
@@ -248,6 +251,16 @@ final class PageController: UIViewController, WKNavigationDelegate, WKScriptMess
         voice.speak(u)
     }
 
+    /// The crackle of the old radio. It plays beside the voice, and an empty sound ends it.
+    private func sound(_ name: String, _ data: String, _ loop: Bool) {
+        sounds[name]?.stop()
+        sounds[name] = nil
+        guard let d = Data(base64Encoded: data), !d.isEmpty, let p = try? AVAudioPlayer(data: d) else { return }
+        p.numberOfLoops = loop ? -1 : 0
+        p.play()
+        sounds[name] = p
+    }
+
     private func event(_ id: String, _ type: String, _ at: Int = 0) { js("window.NP_TTS&&NP_TTS.on(\(quote(id)),'\(type)',\(at))") }
     private func event(_ u: AVSpeechUtterance, _ type: String, _ at: Int = 0, last: Bool = false) {
         DispatchQueue.main.async {
@@ -264,6 +277,7 @@ final class PageController: UIViewController, WKNavigationDelegate, WKScriptMess
 
     private func awake(_ on: Bool) {
         UIApplication.shared.isIdleTimerDisabled = on
+        if !on { sounds.values.forEach { $0.stop() }; sounds = [:] }
         let a = AVAudioSession.sharedInstance()
         if on { try? a.setCategory(.playback, mode: .spokenAudio) }
         try? a.setActive(on, options: .notifyOthersOnDeactivation)

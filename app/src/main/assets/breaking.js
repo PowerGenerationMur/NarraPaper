@@ -56,6 +56,6 @@ var NPBreaking = (() => {
     const x = find(items.filter(s => s.lang === lang), now).find(s => (mode !== 'iraq' || s.iraq) && !sent.some(y => y.h === s.h || alike(words(s.h), words(y.h), .4)));
     return { read: items.length, alert: x ? { id: x.id, h: x.h.replace(SAYS, ''), url: x.url, source: x.name, outlets: x.outlets } : null };
   }
-  return { find, parse, check, hash, IRAQ };
+  return { find, parse, check, hash, IRAQ, words, alike };
 })();
 if (typeof module !== 'undefined') module.exports = NPBreaking;

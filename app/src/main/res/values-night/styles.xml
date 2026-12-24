@@ -1,5 +1,5 @@
 <resources>
-    <color name="page">#0b0d12</color>
+    <color name="page">#1a0d06</color>
     <style name="App" parent="@android:style/Theme.Material.NoActionBar">
         <item name="android:statusBarColor">@color/page</item>
         <item name="android:navigationBarColor">@color/page</item>

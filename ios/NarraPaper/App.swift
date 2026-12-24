@@ -88,6 +88,7 @@ enum Net {
 /// Shows the page, and lends it what a web page can't do: fetch feeds, use the phone's voices, save photos, keep the screen on, send alerts.
 final class PageController: UIViewController, WKNavigationDelegate, WKScriptMessageHandler, AVSpeechSynthesizerDelegate {
     static weak var shown: PageController?
+    override var preferredStatusBarStyle: UIStatusBarStyle { .lightContent }
     private static var waiting: String?
     private var web: WKWebView!
     private let voice = AVSpeechSynthesizer()

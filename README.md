@@ -22,13 +22,13 @@ The iPhone app needs iOS 17 or later.
 
 ## What it does
 
-- Two sections: Iraq, and the rest of the world. Swipe left and right between stories, and tap one to open it.
+- Two sections: Iraq, and the rest of the world. Swipe left and right between stories, and tap one to read it in full.
 - Fetches the news itself, straight from about 35 news feeds, when you open it and whenever you tap refresh.
 - One small button holds everything for reading aloud: play, pause, speed, text size and whether to ask first. Each word lights up as it is spoken.
 - Reads one story, the stories you choose, or all the news one by one, with the clearest male voice the phone has for Arabic and English.
 - Reads with one male voice in Arabic and one in English, using Google's voices on the phone.
 - Groups the news by country and by issue, keeps reports of the same event side by side, and lists related news under each story.
-- Becomes an old radio when the phone lies on its side: the left knob starts and pauses the voice, the right knob moves through the stories, and the stations on the dial are the day's countries and issues.
+- The whole app is an old wooden radio. Upright it shows the photo above a glowing dial; on its side the photo makes room for a big speaker. The left knob starts and pauses the voice, the right knob turns to the next story, and the stations on the dial are the day's countries and issues.
 - Sends breaking news as a notification, if you turn it on. The phone itself compares the main feeds, about every 15 minutes on Android and when iOS allows it on iPhone. It alerts you when several outlets report the same grave event, or when an outlet marks a story as breaking, at most eight times a day.
 - Saves a story, its picture and its full text, as one photo in the phone's gallery.
 - Links every story to its source. Headlines and text are the outlets' own words.

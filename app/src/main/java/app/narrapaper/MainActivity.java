@@ -187,10 +187,6 @@ public class MainActivity extends Activity {
         int page = getColor(R.color.page);
         getWindow().setStatusBarColor(page);
         getWindow().setNavigationBarColor(page);
-        boolean dark = (c.uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
-        View v = getWindow().getDecorView();
-        int f = v.getSystemUiVisibility();
-        v.setSystemUiVisibility(dark ? f & ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR : f | View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
     }
 
     /** The old radio fills the whole screen, also beside the camera. */

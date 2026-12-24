@@ -27,9 +27,9 @@ cat shots/log.txt shots/log2.txt | grep -E 'NP_|Uncaught' | cut -c1-300 || true
 pip3 install -q --break-system-packages pillow && python3 - <<'P'
 import base64, glob, io
 from PIL import Image
-f = sorted(glob.glob('shots/*.png'))[:12]; sheet = Image.new('RGB', (1860, 1340), 'grey')
+f = sorted(glob.glob('shots/*.png'))[:14]; sheet = Image.new('RGB', (2170, 1340), 'grey')
 for i, x in enumerate(f):
-    im = Image.open(x).convert('RGB'); im.thumbnail((300, 665)); sheet.paste(im, (i % 6 * 310, i // 6 * 670))
+    im = Image.open(x).convert('RGB'); im.thumbnail((300, 665)); sheet.paste(im, (i % 7 * 310, i // 7 * 670))
 b = io.BytesIO(); sheet.save(b, 'JPEG', quality=62); print('SHEET ' + base64.b64encode(b.getvalue()).decode())
 P
 for l in shots/log.txt shots/log2.txt; do grep -q 'NP_TEST done' $l || { echo "The steps did not finish"; tail -40 $l; exit 1; }; done

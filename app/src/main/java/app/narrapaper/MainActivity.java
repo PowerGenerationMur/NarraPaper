@@ -65,6 +65,8 @@ public class MainActivity extends Activity {
     private TextToSpeech tts;
     private volatile boolean ready;
     private AudioManager audio;
+    /** The page plays a recording: the web view then takes the sound itself, and stops for a call itself. */
+    private volatile boolean byPage;
     private AudioFocusRequest focus;
     private String story;
     private boolean loaded;
@@ -135,7 +137,7 @@ public class MainActivity extends Activity {
         setVolumeControlStream(AudioManager.STREAM_MUSIC);
         AudioAttributes speech = new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build();
         focus = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN).setAudioAttributes(speech).setWillPauseWhenDucked(true)
-            .setOnAudioFocusChangeListener(change -> { if (change < 0) pause(); }).build();
+            .setOnAudioFocusChangeListener(change -> { if (change < 0 && !byPage) pause(); }).build();
     }
 
     /** The volume knob moves the phone's own volume, from 0 to 1. A number below 0 only asks. */
@@ -458,11 +460,22 @@ public class MainActivity extends Activity {
         /** The page says when reading starts and stops: keep the screen on and take the sound for that long. */
         @JavascriptInterface
         public void keepAwake(boolean on) {
+            byPage = false;
             runOnUiThread(() -> {
                 if (!on) audio.abandonAudioFocusRequest(focus);
                 else if (audio.requestAudioFocus(focus) == AudioManager.AUDIOFOCUS_REQUEST_FAILED) pause();
                 if (on) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
                 else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            });
+        }
+
+        /** The same while the page plays a recording. */
+        @JavascriptInterface
+        public void screen() {
+            byPage = true;
+            runOnUiThread(() -> {
+                audio.abandonAudioFocusRequest(focus);
+                getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
             });
         }
     }

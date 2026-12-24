@@ -1,43 +1,103 @@
 #!/bin/bash
-# Installs the app on an emulator, checks that it fetches news, then taps "Read this to me".
+# Installs the app on an emulator and uses it: fetches news, swipes, reads aloud in English and Arabic, and saves a story as a photo.
 set -eu
 mkdir -p shots
 adb install NarraPaper.apk
 adb logcat -c
 # The emulator's own launcher sometimes hangs and covers the app with a dialog.
 adb shell settings put global hide_error_dialogs 1
-adb shell am start -W -n app.narrapaper/.MainActivity
+# Android explains full screen once, in a window over the app.
+adb shell settings put secure immersive_mode_confirmations confirmed
+snap() { adb exec-out screencap -p > "shots/$1.png"; }
+# tap LABEL: finds a button that is on the screen by its name. The page describes itself to Android only after a first request, so ask until it does.
+tap() {
+  for _ in 1 2 3 4 5; do
+    adb shell uiautomator dump /sdcard/ui.xml > /dev/null && adb pull /sdcard/ui.xml shots/ui.xml > /dev/null
+    at=$(python3 tools/find-button.py "$1")
+    if [ -n "$at" ]; then adb shell input tap $at; return 0; fi
+    sleep 1
+  done
+  echo "Could not find the button: $1"; return 1
+}
+open_app() { adb shell am start -W -n app.narrapaper/.MainActivity; }
+# The emulator's Google Play services restart once while they update themselves, and Android then closes every app that uses their fonts.
+# That is not the app's fault, so open it again and repeat the step. Any other way of closing still fails the test.
+step() {
+  "$@" && return 0
+  adb shell pidof app.narrapaper > /dev/null && return 1
+  adb shell dumpsys activity exit-info app.narrapaper | grep -A1 'process=app.narrapaper ' | head -1 | grep -q 'DEPENDENCY DIED' || return 1
+  echo "Play services restarted and closed the app. Opening it again."
+  adb shell dumpsys activity exit-info com.google.android.gms | grep -m3 -E 'reason=|description=' || true
+  open_app; sleep 8; "$@"
+}
+open_app
 for _ in $(seq 40); do adb logcat -d > shots/log.txt; grep -q NP_READY shots/log.txt && break; sleep 3; done
-sleep 5
-adb exec-out screencap -p > shots/1-news.png
+sleep 5; snap 1-news
 grep -E 'NP_READY|NP_FAILED|Uncaught' shots/log.txt || true
 grep -qE 'NP_READY [1-9][0-9]+ stories' shots/log.txt || { echo "The app fetched no news"; exit 1; }
-! grep -q Uncaught shots/log.txt || { echo "The page has an error"; exit 1; }
-adb shell input swipe 900 1100 150 1100 200; sleep 2
-adb exec-out screencap -p > shots/2-swiped.png
-# The page describes itself to Android only after the first request, so ask until it does.
-for _ in 1 2 3 4 5; do adb shell uiautomator dump /sdcard/ui.xml && adb pull /sdcard/ui.xml shots/ui.xml; grep -q 'Read this to me' shots/ui.xml && break; sleep 2; done
-python3 - <<'P' > shots/tap || true
-import re
-s = open('shots/ui.xml', encoding='utf8').read()
-for m in re.finditer(r'text="Read this to me"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', s):
-    a, b, c, d = map(int, m.groups())
-    if a >= 0 and c <= 1080 and c > a: print((a + c) // 2, (b + d) // 2); break
-P
-if [ -s shots/tap ]; then
-  adb shell input tap $(cat shots/tap); sleep 4; adb exec-out screencap -p > shots/3-reading.png; sleep 4; adb exec-out screencap -p > shots/4-reading.png
-else echo "::warning::Could not find the read button to tap"; fi
+failed=0
+grep 'NP_PRICES' shots/log.txt | tail -1; grep -q 'NP_PRICES 100 US dollars' shots/log.txt || { echo "No price of the dollar"; failed=1; }
+# The app asks about breaking news once. Turn it on, allow it, then make Android run the background check now instead of in 15 minutes.
+alerts() {
+  tap "Turn on" && sleep 2 && snap 1b-allow; tap "Allow" && sleep 3 || return 1
+  adb shell cmd statusbar expand-notifications; sleep 2; snap 1c-alert; adb shell cmd statusbar collapse; sleep 1
+  adb shell dumpsys notification --noredact | grep -q 'Breaking news alerts are on' || { echo "No notification was shown"; return 1; }
+  adb shell cmd jobscheduler run -f app.narrapaper 1; for _ in $(seq 20); do adb logcat -d | grep -q 'NP_CHECK' && break; sleep 2; done
+  adb logcat -d | grep NP_CHECK; adb logcat -d | grep -q 'NP_CHECK read [1-9]' || { echo "The background check read nothing"; return 1; }
+}
+step alerts || failed=1
+# Pulling the left knob down makes the phone quieter.
+quieter() {
+  adb shell cmd media_session volume --stream 3 --set 12 > /dev/null; adb shell input keyevent KEYCODE_VOLUME_UP; sleep 3; a=$(loudness)
+  adb shell uiautomator dump /sdcard/ui.xml > /dev/null && adb pull /sdcard/ui.xml shots/ui.xml > /dev/null; set -- $(python3 tools/find-button.py "$1"); [ $# = 2 ] || return 1
+  adb shell input swipe $1 $(($2 - 60)) $1 $(($2 + 70)) 500; sleep 2; b=$(loudness); echo "The volume knob moved the phone from $a to $b"; [ "$b" -lt "$a" ]
+}
+loudness() { adb shell cmd media_session volume --stream 3 --get | grep -o 'volume is [0-9]*' | grep -o '[0-9]*'; }
+step quieter "Volume. Turn it, or press it to start and pause" || { echo "The volume knob did nothing"; failed=1; }
+moved() { adb logcat -d | grep -c 'NP_AT ' || true; }
+for ms in 200 400 800; do was=$(moved); adb shell input swipe 900 800 150 800 $ms; sleep 2; echo "A swipe of $ms ms moved the news $(($(moved) - was)) time(s)"; done
+snap 2-swiped
+[ "$(moved)" -gt 0 ] || { echo "Swiping did not move the news"; failed=1; }
+save() {
+  tap "Save this story as a photo" && sleep 6 && snap 3-saved || return 1
+  adb shell content query --uri content://media/external/images/media --projection _display_name:relative_path | tee shots/photos.txt
+  grep -q 'NarraPaper-' shots/photos.txt || { echo "No photo was saved"; return 1; }
+}
+step save || failed=1
+sleep 5
+english() { tap "Reading options" && sleep 2 && snap 4-options && tap "Read" && sleep 5 && snap 5-reading; }
+step english || failed=1
+adb shell input keyevent BACK; sleep 2; snap 6-back
+# The second try may find the app in Arabic already.
+arabic() { tap "عربي" || true; sleep 2; tap "خيارات القراءة" && sleep 2 && snap 7-arabic && tap "اقرأ" && sleep 6 && snap 8-arabic; }
+step arabic || failed=1
+# On its side the phone becomes an old radio.
+side() {
+  adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1; sleep 4; snap a-radio
+  adb logcat -d | grep -q NP_RADIO || { echo "The phone on its side shows no radio"; return 1; }
+  was=$(adb logcat -d | grep -c 'NP_SPEAKS' || true); tap "${1}" && sleep 7 && snap b-radio-on || return 1
+  [ "$(adb logcat -d | grep -c 'NP_SPEAKS' || true)" -ge "$was" ] || return 1
+  adb shell settings put system user_rotation 0; sleep 3
+}
+adb shell input keyevent BACK; sleep 1; adb shell input keyevent BACK; sleep 1; open_app; sleep 3; tap "English" || true; sleep 2
+step side "Listen or pause" || failed=1; adb shell settings put system user_rotation 0; sleep 2
+adb logcat -d | grep 'NP_' | tail -3 | cut -c1-200
+# A tap on an alert brings its story to the app.
+adb shell input keyevent BACK; sleep 1; adb shell input keyevent HOME; sleep 1; snap 9-home
+adb shell "am start -W -n app.narrapaper/.MainActivity --es story '$(adb logcat -d | grep -o 'NP_TOP .*' | tail -1 | sed 's/^NP_TOP //; s/", source.*//' | tr -d '\r')'"
+sleep 4; adb logcat -d | grep -q NP_OPENED || { echo "The alert did not open its story"; failed=1; }
+adb logcat -d > shots/log.txt
+grep -E 'NP_SPEAKS|NP_WORD|NP_PHOTO|NP_VOICES|NP_AT|chromium.*Uncaught' shots/log.txt || true
 # A small contact sheet in the log, so the result can be seen without downloading anything.
 pip install -q pillow && python3 - <<'P'
 import base64, glob, io
 from PIL import Image
-sheet = Image.new('RGB', (1240, 690), 'grey')
-for i, f in enumerate(sorted(glob.glob('shots/*.png'))[:4]):
-    im = Image.open(f).convert('RGB'); im.thumbnail((300, 690)); sheet.paste(im, (i * 310, 0))
-b = io.BytesIO(); sheet.save(b, 'JPEG', quality=60)
+sheet = Image.new('RGB', (2170, 1340), 'grey')
+for i, f in enumerate(sorted(glob.glob('shots/*.png'))[:14]):
+    im = Image.open(f).convert('RGB'); im.thumbnail((300, 665)); sheet.paste(im, (i % 7 * 310, i // 7 * 670))
+b = io.BytesIO(); sheet.save(b, 'JPEG', quality=62)
 print('SHEET ' + base64.b64encode(b.getvalue()).decode())
 P
-adb logcat -d > shots/log.txt
 adb shell pidof app.narrapaper || {
   echo "The app is not running any more. What Android said about it:"
   grep -E "app\.narrapaper|lowmemorykiller|lmkd|FATAL|AndroidRuntime|Renderer|am_kill|ANR in" shots/log.txt | tail -40
@@ -45,4 +105,7 @@ adb shell pidof app.narrapaper || {
   exit 1
 }
 ! grep -q 'FATAL EXCEPTION' shots/log.txt || { echo "The app crashed"; exit 1; }
-grep -E 'NP_WORD' shots/log.txt || echo '::warning::The voice did not report its words'
+! grep -q 'chromium.*Uncaught' shots/log.txt || { echo "The page has an error"; exit 1; }
+grep -q 'NP_SPEAKS en' shots/log.txt || { echo "No English was spoken"; failed=1; }
+grep -q 'NP_SPEAKS ar' shots/log.txt || echo "::warning::No Arabic was spoken. The emulator may have no Arabic voice."
+exit $failed

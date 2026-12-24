@@ -1,7 +1,9 @@
 <resources>
-    <color name="tile">#0b6b75</color>
+    <color name="page">#1a0d06</color>
     <style name="App" parent="@android:style/Theme.Material.Light.NoActionBar">
-        <item name="android:statusBarColor">@color/tile</item>
-        <item name="android:windowBackground">@color/tile</item>
+        <item name="android:statusBarColor">@color/page</item>
+        <item name="android:navigationBarColor">@color/page</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowBackground">@color/page</item>
     </style>
 </resources>

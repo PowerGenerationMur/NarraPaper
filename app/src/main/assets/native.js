@@ -38,13 +38,15 @@ const MIDEAST = /\bgaza|israel|palestin|west bank|lebanon|lebanese|beirut|hezbol
 const waiting = {};
 let n = 0;
 const get = url => new Promise((ok, no) => { const id = 'g' + ++n; waiting[id] = [ok, no]; N.get(id, url) });
+/* Only the start of a web page: enough to find its picture. */
+const head = url => new Promise((ok, no) => { const id = 'h' + ++n; waiting[id] = [ok, no]; N.head(id, url) }), looked = new Set();
 const text = html => { const d = new DOMParser().parseFromString(String(html || '').replace(/<\?xml[^>]*\?>/g, '').replace(/<(br|\/p|\/div|\/li|\/h\d)[^>]*>/gi, '\n$&'), 'text/html'); d.querySelectorAll('script,style,figure,blockquote,iframe,figcaption').forEach(e => e.remove()); return d.body.textContent.replace(/[^\S\n]+/g, ' ').replace(/\s*\n\s*/g, '\n').trim() };
 const flat = s => s.replace(/\s+/g, ' ');
 const plain = s => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
 /* Agency datelines ("Shafaq News- Baghdad") are often a paragraph of their own. */
 const story = raw => { const ps = text(raw).split('\n'); if (/^(Shafaq News|شفق نيوز)/.test(ps[0])) { if (ps[0].length < 60 && ps.length > 1) ps.shift(); else ps[0] = ps[0].replace(/^(Shafaq News|شفق نيوز)[\s\-–ـ/]*/, '') } return ps.join(' ') };
 const hash = s => { let a = 5381, b = 52711; for (const c of s) { const k = c.codePointAt(0); a = a * 33 ^ k; b = b * 31 ^ k } return 'l' + (a >>> 0).toString(36) + (b >>> 0).toString(36) };
-const sentences = s => { const out = []; let size = 0; for (const x of s.match(/[^.!?؟]+(?:[.!?؟]+(?=\s|$)["”»’)]*|$)|[^\s]+/g) || []) { const y = x.trim(); if (!y) continue; const last = out.length - 1; if (last >= 0 && (y.length < 25 || out[last].length < 25)) out[last] += ' ' + y; else out.push(y); size += y.length; if (size > 900) break } return out.slice(0, 8).map(x => x.slice(0, 600)) };
+const sentences = s => { const out = []; let size = 0; for (const x of s.match(/[^.!?؟]+(?:[.!?؟]+(?=\s|$)["”»’)]*|$)|[^\s]+/g) || []) { const y = x.trim(); if (!y) continue; const last = out.length - 1; if (last >= 0 && (y.length < 25 || out[last].length < 25)) out[last] += ' ' + y; else out.push(y); size += y.length; if (size > 2600) break } return out.slice(0, 24).map(x => x.length > 900 ? x.slice(0, 900).replace(/\s+\S*$/, '') + '…' : x) };
 const https = u => { try { const x = new URL(String(u).replace(/^http:/, 'https:')); return x.protocol === 'https:' ? x.href : '' } catch { return '' } };
 
 function parse(xml, f) {
@@ -54,7 +56,7 @@ function parse(xml, f) {
   if (!items.length) throw Error('empty feed');
   return items.slice(0, 40).map(e => {
     const link = https(one(e, 'link') || kids(e, 'link').map(x => x.getAttribute('href')).find(Boolean) || one(e, 'guid')), h = flat(text(one(e, 'title')));
-    const raw = one(e, 'description') || one(e, 'summary') || one(e, 'encoded') || one(e, 'content'), full = one(e, 'encoded');
+    const full = one(e, 'encoded'), raw = [one(e, 'description'), one(e, 'summary'), full, one(e, 'content')].reduce((a, b) => b.length > a.length && text(b).length > text(a).length ? b : a, '');
     const time = Date.parse(one(e, 'pubDate') || one(e, 'date') || one(e, 'published') || one(e, 'updated'));
     if (!link || !h || isNaN(time)) return null;
     const media = [...e.getElementsByTagName('*')].filter(x => ['thumbnail', 'content', 'enclosure'].includes(x.localName) && x.getAttribute('url') && (!x.getAttribute('type') || /image/.test(x.getAttribute('type')))).sort((a, b) => (+b.getAttribute('width') || 0) - (+a.getAttribute('width') || 0))[0]?.getAttribute('url');
@@ -65,7 +67,7 @@ function parse(xml, f) {
   }).filter(Boolean);
 }
 const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || { at: 0, stories: [] } } catch { return { at: 0, stories: [] } } };
-const store = x => { for (let k = x.stories.length; k > 50; k = k / 2 | 0) { try { localStorage.setItem(KEY, JSON.stringify({ at: x.at, stories: x.stories.slice(0, k) })); return } catch { } } };
+const store = x => { for (let k = x.stories.length; k > 0; k = k / 2 | 0) { try { localStorage.setItem(KEY, JSON.stringify({ at: x.at, stories: x.stories.slice(0, k) })); return } catch { } } };
 let box = load();
 const edition = extra => ({ date: 'live', updated: new Date(box.at || Date.now()).toISOString(), stories: box.stories, ...extra });
 window.NP_LIVE = {
@@ -82,15 +84,16 @@ window.NP_LIVE = {
     await Promise.all(feeds.map(async f => { try { fresh.push(...parse(await get(f.url), f)) } catch (e) { failed++; failures.push(f.url + ' ' + e.message) } progress(++done, feeds.length) }));
     window.NP_FAILED = failures;
     if (failed === feeds.length) return edition({ ok: false });
-    let added = 0; const before = new Set(old.keys());
-    for (const s of fresh) { const o = old.get(s.id); if (!o) { if (!before.has(s.id)) added++ } else if (!s.photo && o.photo) s.photo = o.photo; if (!o || o.region !== 'iraq') old.set(s.id, s); else old.set(s.id, { ...s, region: o.region }) }
+    const before = new Set(old.keys());
+    for (const s of fresh) { const o = old.get(s.id); if (o && !s.photo && o.photo) s.photo = o.photo; if (!o || o.region !== 'iraq') old.set(s.id, s); else old.set(s.id, { ...s, region: o.region }) }
     const cut = Date.now() - KEEP_DAYS * 864e5;
     const all = [...old.values()].filter(s => Date.parse(s.time) > cut).sort((a, b) => b.time.localeCompare(a.time)).filter(s => { const k = (s.en ? 'e' : 'a') + (s.en || s.ar).h.toLowerCase().replace(/[^\p{L}\p{N}]/gu, ''); return !titles.has(k) && titles.add(k) }).slice(0, MAX);
+    const added = all.filter(s => !before.has(s.id)).length;
     box = { at: Date.now(), stories: all }; store(box);
     console.log(`NP_READY ${all.length} stories, ${added} new, ${failed} of ${feeds.length} feeds failed, ${list.length} voices`); failures.forEach(x => console.log('NP_FAILED ' + x));
     return edition({ ok: true, added, failed });
   },
   /* Feeds without pictures: look the picture up on the story's own page when its card comes near. */
-  photos(stories, show) { for (const s of stories) { if (s.tried) continue; s.tried = true; get(s.sources[0].url).then(h => { const m = h.match(/<meta[^>]+property=["']og:image["'][^>]*content=["']([^"']+)/i) || h.match(/<meta[^>]+content=["']([^"']+)["'][^>]*property=["']og:image["']/i), u = m && https(m[1].replace(/&amp;/g, '&')); if (u) { s.photo = { url: u, credit: s.sources[0].name }; store(box); show(s) } }).catch(() => { }) } }
+  photos(stories, show) { for (const s of stories) { if (looked.has(s.id)) continue; looked.add(s.id); head(s.sources[0].url).then(h => { const m = h.match(/<meta[^>]+property=["']og:image["'][^>]*content=["']([^"']+)/i) || h.match(/<meta[^>]+content=["']([^"']+)["'][^>]*property=["']og:image["']/i), u = m && https(m[1].replace(/&amp;/g, '&')); if (u) { s.photo = { url: u, credit: s.sources[0].name }; store(box); show(s) } }).catch(() => { }) } }
 };
 }

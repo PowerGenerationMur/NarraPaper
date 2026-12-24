@@ -6,6 +6,10 @@ import android.content.ActivityNotFoundException;
 import android.content.ContentValues;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.content.res.Configuration;
+import android.media.AudioAttributes;
+import android.media.AudioFocusRequest;
+import android.media.AudioManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -15,6 +19,7 @@ import android.speech.tts.TextToSpeech;
 import android.speech.tts.UtteranceProgressListener;
 import android.speech.tts.Voice;
 import android.util.Base64;
+import android.view.View;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.RenderProcessGoneDetail;
@@ -51,9 +56,13 @@ public class MainActivity extends Activity {
     private static final int MAX_BYTES = 8_000_000;
     private static final Pattern CHARSET = Pattern.compile("(?:charset|encoding)\\s*=\\s*[\"']?([\\w-]+)", Pattern.CASE_INSENSITIVE);
     private final ExecutorService pool = Executors.newFixedThreadPool(8);
+    /** Pictures and saves have their own threads, so a slow feed never holds them up. */
+    private final ExecutorService pictures = Executors.newFixedThreadPool(3);
     private WebView web;
     private TextToSpeech tts;
     private volatile boolean ready;
+    private AudioManager audio;
+    private AudioFocusRequest focus;
     private final Map<String, Voice> known = new ConcurrentHashMap<>();
 
     @Override
@@ -69,9 +78,20 @@ public class MainActivity extends Activity {
         s.setTextZoom(100);
         web.setWebViewClient(new Client());
         web.addJavascriptInterface(new Bridge(), "Native");
+        startSound();
         startVoice();
         web.loadUrl("https://" + HOST + "/index.html");
     }
+
+    /** Reading stops for a phone call or for sound from another app. */
+    private void startSound() {
+        audio = getSystemService(AudioManager.class);
+        AudioAttributes speech = new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build();
+        focus = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN).setAudioAttributes(speech).setWillPauseWhenDucked(true)
+            .setOnAudioFocusChangeListener(change -> { if (change < 0) pause(); }).build();
+    }
+
+    private void pause() { js("window.NP_PAUSE&&NP_PAUSE()"); }
 
     private void startVoice() {
         tts = new TextToSpeech(this, status -> {
@@ -103,7 +123,28 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
-        if (web.canGoBack()) web.goBack(); else super.onBackPressed();
+        // The page closes its top screen, or answers false when there is nothing left to close.
+        web.evaluateJavascript("!!(window.NP_BACK&&NP_BACK())", r -> { if (!"true".equals(r)) super.onBackPressed(); });
+    }
+
+    /** There are no playback controls outside the app, so the voice pauses when the app leaves the screen. */
+    @Override
+    protected void onStop() {
+        super.onStop();
+        pause();
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    public void onConfigurationChanged(Configuration c) {
+        super.onConfigurationChanged(c);
+        int page = getColor(R.color.page);
+        getWindow().setStatusBarColor(page);
+        getWindow().setNavigationBarColor(page);
+        boolean dark = (c.uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+        View v = getWindow().getDecorView();
+        int f = v.getSystemUiVisibility();
+        v.setSystemUiVisibility(dark ? f & ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR : f | View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
     }
 
     @Override
@@ -116,7 +157,9 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         tts.shutdown();
+        audio.abandonAudioFocusRequest(focus);
         pool.shutdownNow();
+        pictures.shutdownNow();
         web.destroy();
         web = null;
         super.onDestroy();
@@ -157,7 +200,7 @@ public class MainActivity extends Activity {
 
     private static class Page { byte[] body; String type; }
 
-    private Page download(String address) throws IOException {
+    private Page download(String address, int most) throws IOException {
         URL u = new URL(address);
         if (!"https".equals(u.getProtocol())) throw new IOException("https only");
         HttpURLConnection c = (HttpURLConnection) u.openConnection();
@@ -170,7 +213,7 @@ public class MainActivity extends Activity {
             ByteArrayOutputStream out = new ByteArrayOutputStream();
             byte[] b = new byte[16384];
             try (InputStream in = c.getInputStream()) {
-                for (int n; (n = in.read(b)) > 0 && out.size() < MAX_BYTES; ) out.write(b, 0, n);
+                for (int n; (n = in.read(b)) > 0 && out.size() < most; ) out.write(b, 0, n);
             }
             Page p = new Page();
             p.body = out.toByteArray();
@@ -214,9 +257,9 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void image(String id, String url) {
-            pool.execute(() -> {
+            pictures.execute(() -> {
                 try {
-                    Page p = download(url);
+                    Page p = download(url, MAX_BYTES);
                     String type = p.type.split(";")[0].trim();
                     if (!type.startsWith("image/")) type = "image/jpeg";
                     answer(id, true, "data:" + type + ";base64," + Base64.encodeToString(p.body, Base64.NO_WRAP));
@@ -231,7 +274,7 @@ public class MainActivity extends Activity {
                 answer(id, true, "permission");
                 return;
             }
-            pool.execute(() -> {
+            pictures.execute(() -> {
                 try { answer(id, true, savePicture(base64, name.replaceAll("[^\\w-]", ""))); } catch (Exception e) { answer(id, false, String.valueOf(e.getMessage())); }
             });
         }
@@ -246,7 +289,15 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void get(String id, String url) {
             pool.execute(() -> {
-                try { answer(id, true, text(download(url))); } catch (Exception e) { answer(id, false, String.valueOf(e.getMessage())); }
+                try { answer(id, true, text(download(url, MAX_BYTES))); } catch (Exception e) { answer(id, false, String.valueOf(e.getMessage())); }
+            });
+        }
+
+        /** The first part of a web page, where it names its picture. */
+        @JavascriptInterface
+        public void head(String id, String url) {
+            pool.execute(() -> {
+                try { answer(id, true, text(download(url, 200_000))); } catch (Exception e) { answer(id, false, String.valueOf(e.getMessage())); }
             });
         }
 
@@ -285,14 +336,17 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public void stop() { if (ready) tts.stop(); }
+        public void stop() { runOnUiThread(() -> { if (ready) tts.stop(); }); }
 
         @JavascriptInterface
         public void installVoices() { runOnUiThread(() -> open(new Intent(TextToSpeech.Engine.ACTION_INSTALL_TTS_DATA))); }
 
+        /** The page says when reading starts and stops: keep the screen on and take the sound for that long. */
         @JavascriptInterface
         public void keepAwake(boolean on) {
             runOnUiThread(() -> {
+                if (!on) audio.abandonAudioFocusRequest(focus);
+                else if (audio.requestAudioFocus(focus) == AudioManager.AUDIOFOCUS_REQUEST_FAILED) pause();
                 if (on) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
                 else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
             });

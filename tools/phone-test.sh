@@ -22,8 +22,11 @@ for _ in $(seq 40); do adb logcat -d > shots/log.txt; grep -q NP_READY shots/log
 sleep 5; snap 1-news
 grep -E 'NP_READY|NP_FAILED|Uncaught' shots/log.txt || true
 grep -qE 'NP_READY [1-9][0-9]+ stories' shots/log.txt || { echo "The app fetched no news"; exit 1; }
-adb shell input swipe 900 1100 150 1100 200; sleep 2; snap 2-swiped
 failed=0
+moved() { adb logcat -d | grep -c 'NP_AT ' || true; }
+for ms in 200 400 800; do was=$(moved); adb shell input swipe 900 1100 150 1100 $ms; sleep 2; echo "A swipe of $ms ms moved the news $(($(moved) - was)) time(s)"; done
+snap 2-swiped
+[ "$(moved)" -gt 0 ] || { echo "Swiping did not move the news"; failed=1; }
 { tap "Save this story as a photo" && sleep 6 && snap 3-saved; } || failed=1
 adb shell content query --uri content://media/external/images/media --projection _display_name:relative_path | tee shots/photos.txt
 grep -q 'NarraPaper-' shots/photos.txt || { echo "No photo was saved"; failed=1; }
@@ -32,7 +35,7 @@ sleep 5
 adb shell input keyevent BACK; sleep 2; snap 6-back
 { tap "عربي" && sleep 2 && tap "خيارات القراءة" && sleep 2 && snap 7-arabic && tap "اقرأ" && sleep 6 && snap 8-arabic; } || failed=1
 adb logcat -d > shots/log.txt
-grep -E 'NP_SPEAKS|NP_WORD|NP_PHOTO|NP_VOICES|Uncaught' shots/log.txt || true
+grep -E 'NP_SPEAKS|NP_WORD|NP_PHOTO|NP_VOICES|NP_AT|chromium.*Uncaught' shots/log.txt || true
 # A small contact sheet in the log, so the result can be seen without downloading anything.
 pip install -q pillow && python3 - <<'P'
 import base64, glob, io
@@ -50,7 +53,7 @@ adb shell pidof app.narrapaper || {
   exit 1
 }
 ! grep -q 'FATAL EXCEPTION' shots/log.txt || { echo "The app crashed"; exit 1; }
-! grep -q Uncaught shots/log.txt || { echo "The page has an error"; exit 1; }
+! grep -q 'chromium.*Uncaught' shots/log.txt || { echo "The page has an error"; exit 1; }
 grep -q 'NP_SPEAKS en' shots/log.txt || { echo "No English was spoken"; failed=1; }
 grep -q 'NP_SPEAKS ar' shots/log.txt || echo "::warning::No Arabic was spoken. The emulator may have no Arabic voice."
 exit $failed

@@ -1,0 +1,15 @@
+name: Iraqi voice trial
+on: { push: { branches: [claude/iraqi-trial] } }
+permissions: { contents: read }
+jobs:
+  t:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy: { fail-fast: false, matrix: { kind: [A, B, C], seed: [1, 2] } }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: sudo apt-get install -y -q ffmpeg libsndfile1 espeak-ng > /dev/null; pip install -q uv --break-system-packages; uv venv -q --python 3.12 v; uv venv -q --python 3.12 n
+      - run: |
+          (. n/bin/activate && uv pip install -q 'torch==2.8.*' 'torchaudio==2.8.*' --index-url https://download.pytorch.org/whl/cpu && uv pip install -q 'transformers<5' soundfile librosa > n.log 2>&1 || tail -5 n.log) &
+          . v/bin/activate && uv pip install -q 'torch==2.8.*' 'torchaudio==2.8.*' --index-url https://download.pytorch.org/whl/cpu && uv pip install -q voxcpm==2.0.3 catt-tashkeel==1.0.2 'torchcodec==0.7.*' && python trial/trial.py make ${{ matrix.kind }} ${{ matrix.seed }}
+          deactivate; wait; . n/bin/activate && python trial/trial.py hear 2>&1 | tail -40

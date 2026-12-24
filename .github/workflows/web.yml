@@ -53,10 +53,10 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
       - uses: actions/cache@v4
-        with: { path: "~/.cache", key: "announcer-${{ matrix.lang }}-1" }
+        with: { path: "~/.cache", key: "announcer-${{ matrix.lang }}-2" }
       - uses: actions/download-artifact@v4
         with: { name: todo }
-      - run: pip install -q uv && if [ ${{ matrix.lang }} = ar ]; then uv pip install --system -q supertonic==1.3.1 num2words==0.5.14; else sudo apt-get install -y -q espeak-ng > /dev/null; uv pip install --system -q 'torch==2.8.*' --index-url https://download.pytorch.org/whl/cpu; uv pip install --system -q kokoro==0.9.4 soundfile pip; fi
+      - run: pip install -q uv && if [ ${{ matrix.lang }} = ar ]; then uv pip install --system -q supertonic==1.3.1 catt-tashkeel==1.0.2 num2words==0.5.14; else sudo apt-get install -y -q espeak-ng > /dev/null; uv pip install --system -q 'torch==2.8.*' --index-url https://download.pytorch.org/whl/cpu; uv pip install --system -q kokoro==0.9.4 soundfile pip; fi
       - run: command -v ffmpeg > /dev/null || sudo apt-get install -y -q ffmpeg > /dev/null; python tools/voice.py ${{ matrix.lang }} ${{ matrix.part }} 4 ${{ github.event_name == 'pull_request' && '2' || '13' }}
       - uses: actions/upload-artifact@v4
         with: { name: "new-${{ matrix.lang }}-${{ matrix.part }}", path: out }
@@ -89,3 +89,13 @@ jobs:
       - id: go
         uses: actions/deploy-pages@v4
         with: { artifact_name: github-pages-voices }
+  # GitHub has not once started the schedule above for this repository, so each run asks for the next one.
+  next:
+    needs: [make, publish-voices]
+    if: "always() && needs.make.outputs.live && github.ref == 'refs/heads/main'"
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: { actions: write }
+    steps:
+      - run: gh workflow run again.yml -R "$GITHUB_REPOSITORY"
+        env: { GH_TOKEN: "${{ github.token }}" }

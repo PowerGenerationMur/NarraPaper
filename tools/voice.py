@@ -1,11 +1,13 @@
 """Reads stories aloud into dist-style files: out/<key>.mp3, and out/<part>.json with the second at which every line starts.
-Arabic: Supertonic 3, voice M3 (OpenRAIL-M: say that the voice is made by a computer). American English: Kokoro, am_michael (Apache 2.0).
+Arabic: Supertonic 3, voice M5 (OpenRAIL-M: say that the voice is made by a computer), after CATT (Apache 2.0) has added the vowel marks. American English: Kokoro, am_michael (Apache 2.0).
 Usage: voice.py LANG PART PARTS MINUTES"""
 import ast, json, os, re, subprocess, sys, time
 import numpy as np
 
 LANG, PART, PARTS, MINUTES = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), float(sys.argv[4])
 RATE = {'ar': 44100, 'en': 24000}[LANG]
+# Raise a language's number to have its stories recorded again.
+VERSION = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'voice-version.json')))[LANG]
 AFTER_HEADLINE, AFTER_LINE = .7, .32
 
 def words(text):
@@ -36,12 +38,36 @@ def words(text):
         return ('' if re.search(r'[وبلكـ]$', text[:m.start()]) else ' ') + said + ' '
     return re.sub(r' {2,}', ' ', re.sub(r'\d+(?:\.\d+)?', figure, text)).strip()
 
+MARKS = '\u064b-\u0652\u0670'
+WORD = f'[\u0621-\u063a\u0641-\u064a][\u0621-\u063a\u0641-\u064a{MARKS}]*'
+
+def vowels(text, mark):
+    """Writes the vowel marks: without them the voice guesses, and says qatl for qutila. mark gives them for bare words between spaces."""
+    text = re.sub(f'[{MARKS}\u0640]', '', text)
+    bare = re.findall(WORD, text)
+    if not bare:
+        return text
+    full = mark(' '.join(bare)).split()
+    if [re.sub(f'[{MARKS}]', '', x) for x in full] != bare:
+        print('NO MARKS', text[:60])
+        return text
+    # News that opens with this word reports a death. The marks for "the killing of" are rarely meant there.
+    if bare[0] in ('قتل', 'قتلت'):
+        full[0] = {'قتل': 'قُتِلَ', 'قتلت': 'قُتِلَتْ'}[bare[0]]
+    words = iter(full)
+    text = re.sub(WORD, lambda m: next(words), text)
+    # An announcer drops the last short vowel before a pause.
+    return re.sub(r'[\u064c-\u0650\u0652]+(?=\s*(?:[.،!؟:]|$))', '', text)
+
 def speaker():
     if LANG == 'ar':
+        from catt_tashkeel import CATTEncoderOnly
         from supertonic import TTS
+        catt = CATTEncoderOnly()
         tts = TTS(auto_download=True)
-        style = tts.get_voice_style(voice_name='M3')
+        style = tts.get_voice_style(voice_name='M5')
         def say(x):
+            x = vowels(x, lambda w: catt.do_tashkeel(w, verbose=False))
             try:
                 return tts.synthesize(text=x, voice_style=style, lang='ar', total_steps=8, speed=1.0)[0]
             except ValueError as e:  # The voice names the characters it does not know. Leave them out.
@@ -86,7 +112,7 @@ def main():
         except Exception as e:  # One bad story must not stop the rest: the phone's own voice reads it.
             print('SKIP', x['key'], repr(e)[:200])
             continue
-        made[x['key']] = {'t': starts + [round(at / RATE, 2)], 'at': int(time.time())}
+        made[x['key']] = {'t': starts + [round(at / RATE, 2)], 'at': int(time.time()), 'v': VERSION}
         sound += at / RATE
     json.dump(made, open(f'out/{LANG}-{PART}.json', 'w'))
     print(f'{LANG} {PART + 1}/{PARTS}: {len(made)} of {len(todo)} stories, {sound / 60:.0f} minutes of sound in {(time.time() - began) / 60:.1f} minutes')

@@ -1,0 +1,13 @@
+name: Start the next refresh
+# Waits, then starts web.yml, which asks for this again. A newer request replaces one that is waiting, so there is never more than one.
+# To stop the refreshing, disable this workflow on the Actions page.
+on: workflow_dispatch
+permissions: { actions: write }
+concurrency: { group: again, cancel-in-progress: true }
+jobs:
+  wait:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - run: sleep 1080 && gh workflow run web.yml -R "$GITHUB_REPOSITORY"
+        env: { GH_TOKEN: "${{ github.token }}" }

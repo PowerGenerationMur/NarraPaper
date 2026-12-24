@@ -245,7 +245,7 @@ syn?.addEventListener?.('voiceschanged',()=>{dead.clear();bar()});
 
 /* ---------- announcers: one Arabic and one American voice, recorded on GitHub every half hour (tools/voice.py) and the same on every phone ---------- */
 const canPlay=LIVE?.voices&&(!window.Native||!!Native.screen),lost=new Set(),au=canPlay?new Audio():null;let clips={},gain=null;if(au)au.preload='auto';
-const clip=()=>{if(!au)return null;const s=story()[L],k=LIVE.clip(L,[s.h,...s.body]),c=clips[k];return c&&!lost.has(k)&&c.t.length===lines.length+1?{k,t:c.t}:null};
+const clip=()=>{if(!au)return null;const s=story()[L],k=LIVE.clip(L,[s.h,...s.body]),c=clips[k];return c&&!lost.has(k)&&c.t.length===lines.length+1?{k,t:c.t,at:c.at}:null};
 const announcer=()=>Object.keys(clips).some(k=>k.startsWith(L));
 let recAt=0;async function recordings(){if(!au||Date.now()-recAt<6e4)return;recAt=Date.now();try{clips=await LIVE.voices();lost.clear();console.log(`NP_RECORDINGS ${Object.keys(clips).length}`);if(ed)bar($('msg').textContent)}catch(e){recAt=0;console.log('NP_RECORDINGS none '+e.message)}}
 /* An iPhone lets a page start sound only from a tap, and fixes the volume of a recording, so there a gain turns it down. */
@@ -253,7 +253,7 @@ if(au&&!window.Native)addEventListener('click',()=>{if(!au.src){au.src='data:aud
 function level(){if(!au||window.Native)return;const v=heardAs(vol);au.volume=v;if(!gain&&Math.abs(au.volume-v)>.02)try{ac??=new(window.AudioContext||window.webkitAudioContext)();gain=ac.createGain();ac.createMediaElementSource(au).connect(gain);gain.connect(ac.destination)}catch{}if(gain){ac.resume?.();gain.gain.value=v}}
 /* Plays the recording from line a, word w0, to the start of line b. The time each line starts is known; the words in it are counted out. */
 function announce(a,w0,b,c,my){return new Promise((ok,no)=>{const cost=x=>x.n+1+(x.stop?5:0),fs=lines.map((_,i)=>{const f=flow(i,0,i+1);let n=0;for(const x of f){x.at=n;n+=cost(x)}const len=c.t[i+1]-c.t[i]-(i?.32:.7);f.forEach(x=>x.at=c.t[i]+x.at/n*len);return f});
- const src=LIVE.clipUrl(c.k),from=fs[a][w0]?.at??c.t[a];let begun=false,seen=performance.now(),last=-1,over=false;
+ const src=LIVE.clipUrl(c.k,c.at),from=fs[a][w0]?.at??c.t[a];let begun=false,seen=performance.now(),last=-1,over=false;
  const stop=(f,x)=>{if(over)return;over=true;clearInterval(timer);au.onended=au.onerror=au.onpause=au.onloadedmetadata=null;f(x)};
  au.onpause=()=>{if(my===run&&begun&&au.paused&&!au.ended)stop(no,Error('paused'))};au.onended=()=>stop(ok);au.onerror=()=>stop(no,Error('no recording'));
  const seek=()=>{if(Math.abs(au.currentTime-from)>.05)au.currentTime=from;au.playbackRate=rate;begun=true};

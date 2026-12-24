@@ -88,6 +88,7 @@ main{position:relative;overflow:hidden}
 .play{display:flex;justify-content:center;align-items:center;gap:14px;margin:14px 0 8px}#yes{width:72px;height:72px;border-radius:50%;padding:0;display:grid;place-items:center}#yes svg{width:32px;height:32px;fill:currentColor;stroke:none}
 .play .i{width:52px;height:52px}
 .two{display:flex;justify-content:center;gap:8px;margin-bottom:6px}.two button{color:var(--acc)}
+#all{display:block;width:100%;min-height:48px;border-radius:12px;background:var(--soft);color:var(--ink);font-weight:600;margin-bottom:4px}#all[hidden]{display:none}
 .opt{display:flex;align-items:center;justify-content:space-between;gap:12px;border-top:1px solid var(--line);padding-block:8px}.opt>span{font-size:15px}
 .seg{display:flex;background:var(--soft);border-radius:10px;padding:3px}.seg button{min-height:40px;padding:4px 11px;font-size:14px;border-radius:8px;color:var(--mute)}.seg [aria-pressed=true]{background:var(--bg);color:var(--ink);font-weight:600;box-shadow:0 1px 3px #0d111726}
 #fixv{flex:none;font-size:14px}#vn{flex:1;font-size:14px;color:var(--mute);text-align:end}#ref{font-size:14px;color:var(--mute);border-top:1px solid var(--line);padding-top:12px}
@@ -122,7 +123,7 @@ main{position:relative;overflow:hidden}
 <div id="veil"></div>
 <section id="sheet" role="dialog" aria-modal="true" aria-labelledby="q"><div class="grab"></div><p id="q" role="status"></p><p id="msg" role="alert" hidden></p>
 <div class="play"><button id="back" class="i"><svg class="flip" viewBox="0 0 24 24"><path d="M18 6l-8 6 8 6zM6 6v12"/></svg></button><button id="yes" class="go"></button><button id="fwd" class="i"><svg class="flip" viewBox="0 0 24 24"><path d="M6 6l8 6-8 6zM18 6v12"/></svg></button></div>
-<div class="two"><button id="rest" hidden></button><button id="skip"></button></div>
+<button id="all"></button><div class="two"><button id="rest" hidden></button><button id="skip"></button></div>
 <div class="opt"><span id="rt"></span><div class="seg" id="rate"></div></div><div class="opt"><span id="at"></span><div class="seg" id="ask"></div></div><div class="opt"><span id="zt"></span><div class="seg" id="size"></div></div>
 <div class="opt" id="alr" hidden><span id="nt"></span><div class="seg" id="alerts"></div></div><div class="opt"><span id="vt"></span><span id="vn"></span><button id="fixv" class="go" hidden></button></div><p id="ref"></p></section>
 <section id="want" role="dialog" aria-labelledby="wq" hidden><b id="wq"></b><p id="wp"></p><div><button id="wn"></button><button id="wy" class="go"></button></div></section>
@@ -133,13 +134,13 @@ main{position:relative;overflow:hidden}
 const LIVE=window.NP_LIVE||null;
 const T={
 en:{other:'عربي',olang:'ar',tabs:{iraq:'Iraq',world:'Rest of the world'},hot:'Breaking',heard:'Heard',cfg:'Reading options',shot:'Save this story as a photo',saving:'Making the photo…',saved:'Saved to your photos',share:'Share',noshot:'The photo could not be saved. Try again.',allow:'Allow NarraPaper to save photos, then try again.',close:'Close',search:'Search and choose stories',find:'Search the news',spin:'Open a random story',clear:'Clear',mine:n=>`Read ${n} chosen`,pick:'Choose this story',more:'Show more',
-idle:'Read this story to you?',next:'Shall I read the next story?',line:'Shall I read this line?',play:'Reading',pause:'Paused',wait:'Preparing the voice',done:'That was the last story',yes:'Read',stop:'Pause',cont:'Continue',back:'Previous line',fwd:'Next line',rest:'Read the rest',skip:'Next story',rate:'Speed',ask:'Ask first',asks:{off:'Never',story:'Each story',line:'Each line'},size:'Text size',sizes:['Small','Medium','Large'],voice:'Voice',male:'Male, Arabic and English',alerts:'Breaking news alerts',alertm:{off:'Off',iraq:'Iraq',all:'All'},wantq:'Get breaking news on this phone?',wantp:'You will get a notification when several outlets report a major event. At most eight a day.',wanty:'Turn on',wantn:'Not now',blocked:'Notifications are turned off for NarraPaper on this phone.',setup:'Settings',other1:'Your phone’s voice',claude:'Claude voice',get:'Get the male voice',
-nomale:'The male voice is not on this phone yet.',novoice:'No English voice is available here. Install one in your phone’s text-to-speech settings.',fail:'The voice stopped. Press play to try again.',busy:'The voice is busy. Wait a minute, then press play.',denied:'Claude’s voice is turned off for this page. Allow it, then press play.',
+idle:'Read this story to you?',next:'Shall I read the next story?',line:'Shall I read this line?',play:'Reading',pause:'Paused',done:'That was the last story',yes:'Read',stop:'Pause',cont:'Continue',back:'Previous line',fwd:'Next line',rest:'Read the rest',skip:'Next story',rate:'Speed',ask:'Ask first',asks:{off:'Never',story:'Each story',line:'Each line'},size:'Text size',sizes:['Small','Medium','Large'],voice:'Voice',male:'Male, Arabic and English',clear2:'Get a clearer voice',all:'Read all the news, one by one',playall:(i,n)=>`Reading all the news, ${i} of ${n}`,alerts:'Breaking news alerts',alertm:{off:'Off',iraq:'Iraq',all:'All'},wantq:'Get breaking news on this phone?',wantp:'You will get a notification when several outlets report a major event. At most eight a day.',wanty:'Turn on',wantn:'Not now',blocked:'Notifications are turned off for NarraPaper on this phone.',setup:'Settings',other1:'Your device’s voice',get:'Get the male voice',
+nomale:'The male voice is not on this phone yet.',novoice:LIVE?'No English voice is available here. Install one in your phone’s text-to-speech settings.':'This page can’t reach your phone’s voice here. Open the NarraPaper app to listen.',fail:'The voice stopped. Press play to try again.',
 src:'Sources',brief:'(summary only)',ref:'Source for this line: ',photo:'Photo: ',nocap:'This picture ran with the report. We could not confirm when or where it was taken.',none:'No stories here yet.',nofind:'No story matches.',end:'You’re up to date',endp:h=>h?`You’ve heard ${h} stories here.`:'Swipe back and open a story to hear it.',first:'Back to the first story',prev:'Previous story',nxt:'Next story',upd:'Updated ',fresh:'Refresh the news',got:n=>n?`${n} new ${n===1?'story':'stories'}`:'No new stories yet',see:'Show',off:'No outlet answered. You are seeing saved news.',getting:'Getting the news',empty:'No news yet',emptyp:'No outlet answered. Check your connection, then try again.',again:'Try again',full:n=>`Read the full report at ${n}`,err:'The news could not be loaded. Check your connection and open the page again.',
 old:d=>`This edition is from ${d}. The next one has not arrived yet.`,note:LIVE?'Headlines and text come directly from each outlet, in its own words. NarraPaper does not check or translate them.':'Stories are short summaries written by Claude from the linked reports. Open the source to check a detail.'},
 ar:{other:'English',olang:'en',tabs:{iraq:'العراق',world:'بقية العالم'},hot:'عاجل',heard:'استُمع إليه',cfg:'خيارات القراءة',shot:'حفظ الخبر صورةً',saving:'جارٍ تجهيز الصورة…',saved:'حُفظ الخبر في معرض الصور',share:'مشاركة',noshot:'تعذّر حفظ الصورة. حاول مجدداً.',allow:'اسمح لـ NarraPaper بحفظ الصور ثم حاول مجدداً.',close:'إغلاق',search:'البحث واختيار الأخبار',find:'ابحث في الأخبار',spin:'افتح خبراً عشوائياً',clear:'مسح الاختيار',mine:n=>`اقرأ المختار (${n})`,pick:'اختيار هذا الخبر',more:'عرض المزيد',
-idle:'هل أقرأ لك هذا الخبر؟',next:'هل أقرأ الخبر التالي؟',line:'هل أقرأ هذه الجملة؟',play:'جارٍ القراءة',pause:'متوقف مؤقتاً',wait:'جارٍ تجهيز الصوت',done:'كان هذا آخر خبر',yes:'اقرأ',stop:'إيقاف مؤقت',cont:'متابعة',back:'الجملة السابقة',fwd:'الجملة التالية',rest:'اقرأ الباقي',skip:'الخبر التالي',rate:'السرعة',ask:'السؤال أولاً',asks:{off:'أبداً',story:'كل خبر',line:'كل جملة'},size:'حجم الخط',sizes:['صغير','متوسط','كبير'],voice:'الصوت',male:'صوت رجل، بالعربية والإنجليزية',alerts:'تنبيهات الأخبار العاجلة',alertm:{off:'إيقاف',iraq:'العراق',all:'الكل'},wantq:'هل تريد الأخبار العاجلة على هذا الهاتف؟',wantp:'يصلك إشعار حين تنقل عدة مصادر حدثاً كبيراً، بحد أقصى ثمانية إشعارات في اليوم.',wanty:'تفعيل',wantn:'ليس الآن',blocked:'إشعارات NarraPaper متوقفة على هذا الهاتف.',setup:'الإعدادات',other1:'صوت هاتفك',claude:'صوت Claude',get:'تنزيل الصوت الرجالي',
-nomale:'الصوت الرجالي غير موجود على هذا الهاتف بعد.',novoice:'لا يتوفر هنا صوت عربي. ثبّت صوتاً عربياً من إعدادات تحويل النص إلى كلام في هاتفك.',fail:'توقف الصوت. اضغط زر القراءة للمحاولة مجدداً.',busy:'الصوت مشغول الآن. انتظر دقيقة ثم اضغط زر القراءة.',denied:'صوت Claude غير مسموح به في هذه الصفحة. اسمح به ثم اضغط زر القراءة.',
+idle:'هل أقرأ لك هذا الخبر؟',next:'هل أقرأ الخبر التالي؟',line:'هل أقرأ هذه الجملة؟',play:'جارٍ القراءة',pause:'متوقف مؤقتاً',done:'كان هذا آخر خبر',yes:'اقرأ',stop:'إيقاف مؤقت',cont:'متابعة',back:'الجملة السابقة',fwd:'الجملة التالية',rest:'اقرأ الباقي',skip:'الخبر التالي',rate:'السرعة',ask:'السؤال أولاً',asks:{off:'أبداً',story:'كل خبر',line:'كل جملة'},size:'حجم الخط',sizes:['صغير','متوسط','كبير'],voice:'الصوت',male:'صوت رجل، بالعربية والإنجليزية',clear2:'تنزيل صوت أوضح',all:'اقرأ كل الأخبار، خبراً بعد خبر',playall:(i,n)=>`قراءة كل الأخبار: ${i} من ${n}`,alerts:'تنبيهات الأخبار العاجلة',alertm:{off:'إيقاف',iraq:'العراق',all:'الكل'},wantq:'هل تريد الأخبار العاجلة على هذا الهاتف؟',wantp:'يصلك إشعار حين تنقل عدة مصادر حدثاً كبيراً، بحد أقصى ثمانية إشعارات في اليوم.',wanty:'تفعيل',wantn:'ليس الآن',blocked:'إشعارات NarraPaper متوقفة على هذا الهاتف.',setup:'الإعدادات',other1:'صوت جهازك',get:'تنزيل الصوت الرجالي',
+nomale:'الصوت الرجالي غير موجود على هذا الهاتف بعد.',novoice:LIVE?'لا يتوفر هنا صوت عربي. ثبّت صوتاً عربياً من إعدادات تحويل النص إلى كلام في هاتفك.':'لا تستطيع هذه الصفحة استخدام صوت هاتفك هنا. افتح تطبيق NarraPaper للاستماع.',fail:'توقف الصوت. اضغط زر القراءة للمحاولة مجدداً.',
 src:'المصادر',brief:'(الملخص فقط)',ref:'مصدر هذه الجملة: ',photo:'الصورة: ',nocap:'نُشرت هذه الصورة مع التقرير، ولم نتمكن من تأكيد تاريخها أو مكانها.',none:'لا أخبار هنا بعد.',nofind:'لا خبر يطابق البحث.',end:'اطلعت على كل الأخبار',endp:h=>h?`عدد الأخبار التي استمعت إليها هنا: ${h}`:'ارجع وافتح خبراً لتسمعه.',first:'العودة إلى الخبر الأول',prev:'الخبر السابق',nxt:'الخبر التالي',upd:'آخر تحديث ',fresh:'تحديث الأخبار',got:n=>n?`أخبار جديدة: ${n}`:'لا أخبار جديدة بعد',see:'عرض',off:'لم يستجب أي مصدر. تظهر لك الأخبار المحفوظة.',getting:'جارٍ جلب الأخبار',empty:'لا أخبار بعد',emptyp:'لم يستجب أي مصدر. تحقق من الاتصال ثم حاول مجدداً.',again:'حاول مجدداً',full:n=>`اقرأ التقرير كاملاً في ${n}`,err:'تعذّر تحميل الأخبار. تحقق من الاتصال وافتح الصفحة من جديد.',
 old:d=>`هذا العدد صادر في ${d}، ولم يصل العدد التالي بعد.`,note:LIVE?'العناوين والنصوص تصل مباشرة من كل مصدر وبكلماته. لا يتحقق NarraPaper منها ولا يترجمها.':'الأخبار ملخصات قصيرة كتبها Claude اعتماداً على التقارير المرتبطة. افتح المصدر للتحقق من أي تفصيل.'}};
 const OUT={'Shafaq News':'شفق نيوز','Rudaw':'رووداو','Al Jazeera':'الجزيرة','BBC News':'بي بي سي','The National':'ذا ناشيونال','Reuters':'رويترز','France 24':'فرانس 24','UN News':'أخبار الأمم المتحدة','Sky News Arabia':'سكاي نيوز عربية','Global Voices':'الأصوات العالمية','DW':'دويتشه فيله','RFI':'إذاعة فرنسا الدولية','Kurdistan 24':'كوردستان 24'};
@@ -214,17 +215,16 @@ $('clear').onclick=()=>{picks.clear();drawRows()};$('readp').onclick=()=>{const 
 $('spin').onclick=()=>{const a=[...list('iraq'),...list('world')],f=a.filter(s=>!heard.has(s.id)),x=f.length?f:a;if(x.length)openStory(x.map(s=>s.id),Math.random()*x.length|0)};
 
 /* ---------- voices: one male voice for each language, on this device ---------- */
-const syn=window.speechSynthesis,dead=new Set();let tts=null,ttsDone=false,vs=[];
+const syn=window.speechSynthesis,dead=new Set();let vs=[];
 /* Google's male voices, from the open readium/speech voice list; then the usual male names on other systems. */
-const MALE={ar:[/ar-xa-x-ard-local/,/ar-xa-x-are-local/,/ar-xa-x-ard/,/ar-xa-x-are/,/majed|maged|hamed|naayf|shakir|tarik/i],en:[/en-us-x-iom-local/,/en-us-x-tpd-local/,/en-us-x-iol-local/,/en-gb-x-rjs-local/,/en-gb-x-gb[bd]-local/,/en-us-x-(iom|tpd|iol)/,/en-gb-x-(rjs|gbb|gbd)/,/google uk english male|daniel|\bguy\b|\bdavid\b|\balex\b|andrew|brian/i]};
+const MALE={ar:[/(premium|enhanced).*ma[jg]ed/i,/ar-xa-x-ard-local/,/ar-xa-x-are-local/,/ar-xa-x-ard/,/ar-xa-x-are/,/majed|maged|hamed|naayf|shakir|tarik/i],en:[/(premium|enhanced).*\.(evan|nathan|tom|aaron|arthur|jamie|lee|daniel|oliver)/i,/en-us-x-iom-local/,/en-us-x-tpd-local/,/en-us-x-iol-local/,/en-gb-x-rjs-local/,/en-gb-x-gb[bd]-local/,/en-us-x-(iom|tpd|iol)/,/en-gb-x-(rjs|gbb|gbd)/,/google uk english male|daniel|\bguy\b|\bdavid\b|\balex\b|andrew|brian/i]};
 const rank=v=>{const i=MALE[L].findIndex(r=>r.test(v.voiceURI+' '+v.name));return i<0?99:i};
 const voice=()=>{vs=syn?syn.getVoices():[];return vs.filter(v=>v.lang.toLowerCase().startsWith(L)&&!dead.has(v.voiceURI)).sort((a,b)=>rank(a)-rank(b)||b.localService-a.localService)[0]};
-const ttsP=Promise.resolve(window.claude?.use?.('tts')).then(x=>{if(x){tts=x;x.onLine?.(e=>cloud.line?.(e));x.onPosition?.(e=>cloud.pos?.(e))}}).catch(()=>{}).finally(()=>{ttsDone=true;bar()});
 syn?.addEventListener?.('voiceschanged',()=>{dead.clear();bar()});
 
 /* ---------- reader ---------- */
-let q=[],at=0,mode='idle',run=0,sent=0,word=0,spans=[],lines=[],timer=0,held=false,rest=false,last=Promise.resolve(),lock=null,cps={en:14.5,ar:12};
-const story=()=>byId(q[at]),reading=()=>mode==='play'||mode==='wait',opened=()=>!$('reader').hidden;
+let q=[],at=0,mode='idle',run=0,sent=0,word=0,spans=[],lines=[],timer=0,rest=false,all=false,lock=null,cps={en:14.5,ar:12};
+const story=()=>byId(q[at]),reading=()=>mode==='play',free=()=>all||ask==='off',opened=()=>!$('reader').hidden;
 function paint(){const s=story();lines=[s[L].h,...s[L].body].map(x=>({text:x,w:[...x.matchAll(/\S+/g)].map(m=>[m.index,m[0]])}));
  $('top').dataset.id=s.id;$('top').innerHTML=ph(s)+`<div class="info">${meta(s)}${s.photo?`<p class="cred">${LIVE?'':esc(s.photo[L]||t.nocap)+' '}${t.photo}${esc(outlet(s.photo.credit))}</p>`:''}</div>`;
  $('words').innerHTML=lines.map((l,i)=>{const b=l.w.map(([,m],j)=>`<span class="w" data-s="${i}" data-w="${j}">${esc(m)}</span>`).join(' ');return i?`<p>${b}</p>`:`<h2 id="sh">${b}</h2>`}).join('');
@@ -235,16 +235,16 @@ function ref(){const s=story(),ix=sent?s.lines?.[sent-1]:s.sources.map((_,i)=>i)
 function lit(s,w,on=true){const moved=s!==sent;sent=s;word=w;if(moved)ref();$('words').classList.add('rd');$('words').querySelector('.now')?.classList.remove('now');[...$('words').children].forEach((p,i)=>p.classList.toggle('on',i===s));
  const e=spans[s]?.[w];if(!e)return;let c=w,all=0;lines.forEach((l,i)=>{all+=l.w.length;if(i<s)c+=l.w.length});$('cfg').style.setProperty('--r',c/all);if(on)e.classList.add('now');const r=e.getBoundingClientRect(),b=$('page').getBoundingClientRect();if(r.top<b.top+(sent?76:0)||r.bottom>b.bottom-116)$('page').scrollTo({top:$('page').scrollTop+r.top-b.top-b.height*.32,behavior:calm()?'instant':'smooth'})}
 function bar(msg){const M=mode,on=M==='play'||M==='pause'||M==='line',v=voice();$('msg').hidden=!msg;$('msg').textContent=msg||'';
- $('q').textContent={idle:t.idle,next:t.next,line:t.line,play:t.play,pause:t.pause,wait:t.wait,done:t.done}[M];$('yes').innerHTML=reading()?HOLD:PLAY;$('yes').setAttribute('aria-label',reading()?t.stop:M==='pause'?t.cont:t.yes);
- $('back').disabled=!on||(!sent&&!word);$('fwd').disabled=!on;$('rest').hidden=M!=='line';$('rest').textContent=t.rest;$('skip').textContent=t.skip;$('skip').disabled=at+1>=q.length;
+ $('q').textContent={idle:t.idle,next:t.next,line:t.line,play:all?t.playall(at+1,q.length):t.play,pause:t.pause,done:t.done}[M];$('yes').innerHTML=reading()?HOLD:PLAY;$('yes').setAttribute('aria-label',reading()?t.stop:M==='pause'?t.cont:t.yes);
+ $('back').disabled=!on||(!sent&&!word);$('fwd').disabled=!on;$('rest').hidden=M!=='line';$('rest').textContent=t.rest;$('skip').textContent=t.skip;$('all').hidden=all;$('all').textContent=t.all;$('skip').disabled=at+1>=q.length;
  const seg=(i,o,c)=>$(i).innerHTML=o.map(([k,x])=>`<button data-${i}="${k}" aria-pressed="${k===c}">${x}</button>`).join('');$('rt').textContent=t.rate;$('at').textContent=t.ask;$('zt').textContent=t.size;$('vt').textContent=t.voice;
  seg('rate',[.8,1,1.2,1.4].map(x=>[x,x+'×']),rate);seg('ask',Object.entries(t.asks),ask);seg('size',t.sizes.map((x,i)=>[i,x]),size);$('alr').hidden=!window.Native?.alerts;$('nt').textContent=t.alerts;seg('alerts',Object.entries(t.alertm),mem.get('alerts','off'));
- const man=v&&rank(v)<99,no=!man&&!!window.Native;$('vn').textContent=man?t.male:no?t.nomale:v?t.other1:tts?t.claude:'';$('fixv').hidden=!no;$('fixv').textContent=t.get;$('cfg').classList.toggle('on',M==='play');$('cfg').classList.toggle('go2',on);$('cfg').setAttribute('aria-expanded',sheetUp())}
+ const man=v&&rank(v)<99,no=!man&&!!window.Native;$('vn').textContent=man?t.male:no?t.nomale:v?t.other1:'';const thin=man&&/^com\.apple\..*compact/.test(v.voiceURI);$('fixv').hidden=!no&&!thin;$('fixv').textContent=thin?t.clear2:t.get;$('cfg').classList.toggle('on',M==='play');$('cfg').classList.toggle('go2',on);$('cfg').setAttribute('aria-expanded',sheetUp())}
 function set(m,msg){mode=m;if(m==='pause')awake(false);bar(msg)}
 const sheetUp=()=>$('sheet').classList.contains('up');
 function sheet(){if(sheetUp())return;bar($('msg').textContent);$('sheet').classList.add('up');$('veil').classList.add('up');$('cfg').setAttribute('aria-expanded',true);up(()=>{$('sheet').classList.remove('up');$('veil').classList.remove('up');$('cfg').setAttribute('aria-expanded',false);if(opened())$('cfg').focus({preventScroll:true})});$('yes').focus({preventScroll:true})}
 const unsheet=()=>{if(sheetUp())down()};
-function hush(){run++;held=false;clearInterval(timer);try{syn?.cancel()}catch{}try{tts?.stop()}catch{}}
+function hush(){run++;clearInterval(timer);try{syn?.cancel()}catch{}}
 async function awake(on){window.Native?.keepAwake?.(!!on);try{if(on&&!lock){lock=await navigator.wakeLock.request('screen');lock.onrelease=()=>lock=null}else if(!on&&lock){await lock.release();lock=null}}catch{lock=null}}
 /* For voices that report no word positions: which of the coming words is being spoken after ms. */
 function guess(f,ms,speed){let c=ms/1000*speed;for(let j=0;j<f.length;j++){c-=f[j].n+1+(f[j].stop?5:0);if(c<0)return f[j]}return f.at(-1)}
@@ -252,29 +252,24 @@ const flow=(a,w0,b)=>{const f=[];let p=0;for(let s=a;s<b;s++){const l=lines[s],o
 /* Speaks lines a to b in one breath, so the voice runs on without a gap between lines. */
 function device(a,w0,b,v,my){return new Promise((ok,no)=>{const f=flow(a,w0,b),text=lines.slice(a,b).map((l,i)=>i?l.text:l.text.slice(l.w[w0][0])).join('\n'),u=window._npu=new SpeechSynthesisUtterance(text);let real=false,t0=0;
  if(v)u.voice=v;u.lang=v?v.lang.replace('_','-'):L==='ar'?'ar-SA':'en-US';u.rate=rate;const go=x=>{if(x&&(x.s!==sent||x.w!==word||!$('words').querySelector('.now')))lit(x.s,x.w)};
- const late=setTimeout(()=>{if(!t0&&my===run)no(Error('silent'))},tts?2500:9000);
+ const late=setTimeout(()=>{if(!t0&&my===run)no(Error('silent'))},v?9000:4000);
  u.onstart=()=>{t0=performance.now();clearInterval(timer);timer=setInterval(()=>{if(my!==run)return clearInterval(timer);if(!real)go(guess(f,performance.now()-t0,cps[L]*rate))},90)};
  u.onboundary=e=>{if(my!==run||e.name==='sentence')return;const j=f.findLastIndex(x=>x.p<=e.charIndex);if(j>0)real=true;if(real)go(f[Math.max(0,j)])};
  u.onend=()=>{clearTimeout(late);clearInterval(timer);if(my!==run)return no(Error('old'));if(!t0)return no(Error('silent'));if(!real&&text.length>60){const c=text.length/((performance.now()-t0)/1000)/rate;if(c>5&&c<30)cps[L]=(cps[L]+c)/2}ok()};
  u.onerror=e=>{clearTimeout(late);clearInterval(timer);no(Error(e.error))};syn.speak(u)})}
-async function cloud(a,end,my,again){await Promise.race([last,new Promise(r=>setTimeout(r,800))]);if(my!==run)throw Error('old');
- const w0=word,part=lines.slice(a,end).map((l,i)=>({text:i?l.text:l.text.slice(l.w[w0][0]),id:String(a+i),...(L==='en'?{language:'en'}:{})}));let c=a,f=w0;
- cloud.line=({id})=>{if(my!==run)return;const n=+id;if(!lines[n])return;if(n!==c)f=0;c=n;lit(c,f)};cloud.pos=({ms})=>{if(my===run&&mode==='play'){const x=guess(flow(c,f,c+1),ms,cps[L]*rate);lit(x.s,x.w)}};
- const p=tts.speak(part,{rate});last=Promise.resolve(p).catch(()=>{});
- try{await p}catch(e){if(e?.code==='busy'&&!again&&my===run){await new Promise(r=>setTimeout(r,700));if(my===run)return cloud(sent,end,my,true)}throw e}}
-async function play(){hush();const my=run;let v=voice();if(!v&&!ttsDone){set('wait');await ttsP;if(my!==run)return}
- awake(true);set('play');lit(sent,word);const end=ask==='line'&&!rest?sent+1:lines.length;
- try{
-  if(v||(syn&&!tts)){if(window.Native){for(let a=sent,w=word;a<end;w=0){let b=a+1,n=lines[a].text.length;while(b<end&&n+lines[b].text.length<3500)n+=lines[b++].text.length+1;await device(a,w,b,v,my);a=b}}else for(let i=sent,w=word;i<end;i++,w=0)await device(i,w,i+1,v,my)}
-  else if(tts)await cloud(sent,end,my);else throw Error('novoice');
+async function play(){hush();const my=run,v=voice();
+ awake(true);set('play');lit(sent,word);const end=ask==='line'&&!rest&&!all?sent+1:lines.length;
+ try{if(!syn){await new Promise(r=>setTimeout(r,400));throw Error('novoice')}/* the sheet has closed by then, so the message can open it again */
+  if(window.Native){for(let a=sent,w=word;a<end;w=0){let b=a+1,n=lines[a].text.length;while(b<end&&n+lines[b].text.length<3500)n+=lines[b++].text.length+1;await device(a,w,b,v,my);a=b}}else for(let i=sent,w=word;i<end;i++,w=0)await device(i,w,i+1,v,my);
   if(my!==run)return;
   if(end<lines.length){lit(end,0,false);set('line');sheet();return}
   heard.add(story().id);mem.set('heard',JSON.stringify([...heard].slice(-2000)));
-  if(at+1<q.length){const m=await turn(1);if(!m||m==='pause')return;if(ask==='off')play();else{set('next');sheet()}}else{finish();set('done');sheet()}
- }catch(e){if(my!==run)return;const c=e?.code||e?.message;
-  if(v){if(c!=='interrupted'&&c!=='canceled'){dead.add(v.voiceURI);if(!ttsDone){set('wait');await ttsP;if(my!==run)return}if(voice()||tts)return play();dead.clear()}hush();set('pause',t.fail);return sheet()}
-  if(!tts){hush();set('pause',t.novoice);return sheet()}
-  if(held){held=false;return}hush();set('pause',c==='busy'||c==='rate_limited'?t.busy:c==='not_granted'?t.denied:c==='viewer_stopped'||c==='stopped'?'':t.fail);if($('msg').textContent)sheet()}}
+  if(at+1<q.length){const m=await turn(1);if(!m||m==='pause')return;if(free())play();else{set('next');sheet()}}else{finish();all=false;set('done');sheet()}
+ }catch(e){if(my!==run)return;const c=e?.message;
+  if(v&&c!=='interrupted'&&c!=='canceled'){dead.add(v.voiceURI);if(voice())return play();dead.clear()}
+  hush();set('pause',v?t.fail:t.novoice);sheet()}}
+/* Reads on from this story to the end of its section, then through the other section. */
+function readAll(){const id=story().id,k=sec(story()),a=[...list(k),...list(k==='iraq'?'world':'iraq')].map(s=>s.id);q=a;at=Math.max(0,a.indexOf(id));all=true;if(mode==='done')begin();play();unsheet()}
 function finish(){awake(false);$('words').classList.remove('rd');$('words').querySelector('.now')?.classList.remove('now')}
 /* Slide softly to the next or previous story. d is +1 or -1 in reading order. */
 let tn=0;const still=()=>{tn++;const p=$('page');p.classList.remove('drag');p.style.transform=p.style.opacity=''};
@@ -283,8 +278,8 @@ async function turn(d){const n=at+d;if(n<0||n>=q.length){still();return}hush();s
  if(!calm()){p.style.transform=`translateX(${x*64}px)`;p.style.opacity=0;await new Promise(r=>setTimeout(r,200));if(my!==tn)return;p.classList.add('drag');p.style.transform=`translateX(${-x*48}px)`}
  hush();const was=mode;mode='idle';begin();if(ids.includes(story().id))cur[key()]=story().id;
  if(!calm())void p.offsetWidth;still();bar();return was}
-const go=d=>turn(d).then(m=>{if((m==='play'||m==='next')&&ask==='off')play()});
-function openStory(a,i,how){q=a.filter(x=>byId(x)?.[L]);if(!q.length)return;hush();still();moved=true;at=Math.max(0,Math.min(i,q.length-1));mode='idle';
+const go=d=>turn(d).then(m=>{if((m==='play'||m==='next')&&free())play()});
+function openStory(a,i,how){all=false;q=a.filter(x=>byId(x)?.[L]);if(!q.length)return;hush();still();moved=true;at=Math.max(0,Math.min(i,q.length-1));mode='idle';
  const first=!opened();const show=()=>{$('reader').hidden=false;document.body.classList.add('rd');begin();bar();solo();if(how==='sheet')sheet();else if(how==='play')play();else $('page').focus({preventScroll:true})};
  if(first){up(shut);vt(show)}else show()}
 function shut(){hush();still();awake(false);finish();mode='idle';const id=q[at];vt(()=>{$('reader').hidden=true;document.body.classList.remove('rd');solo();const k=ids.indexOf(id);if(k>=0)cur[key()]=id;
@@ -329,16 +324,15 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,.w,a');co
  if(d.tab)return setTab(d.tab);if(d.first)return seek(0);if(d.more){rowsN+=40;return drawRows()}
  if(d.pick){picks.has(d.pick)?picks.delete(d.pick):picks.add(d.pick);b.setAttribute('aria-pressed',picks.has(d.pick));$('picked').hidden=!picks.size;$('readp').textContent=t.mine(picks.size);return}
  if(d.rate){rate=+d.rate;mem.set('rate',rate);if(mode==='play')play();else{hush();bar()}return}
- if(d.ask){ask=d.ask;rest=false;mem.set('mode',ask);if(mode==='play')play();else bar();return}
+ if(d.ask){ask=d.ask;rest=all=false;mem.set('mode',ask);if(mode==='play')play();else bar();return}
  if(d.size){size=+d.size;mem.set('size',size);document.documentElement.style.setProperty('--fs',[.88,1,1.24][size]);return bar()}
  if(d.alerts)return alerts(d.alerts);
  if(d.w){hush();lit(+d.s,+d.w);return play()}
  if(b)return;const r=e.target.closest('.r');if(r)return openStory(JSON.parse($('rows').dataset.ids),JSON.parse($('rows').dataset.ids).indexOf(r.dataset.id));
  const s=e.target.closest('.s:not(.end)');if(s)openStory(ids,ids.indexOf(s.dataset.id))});
 $('cfg1').onclick=()=>openStory(ids,pos(),'sheet');$('cfg').onclick=()=>sheetUp()?unsheet():sheet();$('veil').onclick=unsheet;$('rx').onclick=down;$('lang').onclick=swap;
-$('yes').onclick=()=>{if(mode==='play'){if(tts?.pause&&!voice()){held=true;try{tts.pause()}catch{}}else hush();return set('pause')}if(mode==='wait'){hush();return set('idle')}
- if(mode==='pause'&&held){held=false;set('play');try{tts.resume()}catch{play()}return unsheet()}if(mode==='done')begin();play();unsheet()};
-$('rest').onclick=()=>{rest=true;play();unsheet()};$('skip').onclick=()=>{go(1)};
+$('yes').onclick=()=>{if(mode==='play'){hush();return set('pause')}if(mode==='done')begin();play();unsheet()};
+$('all').onclick=readAll;$('rest').onclick=()=>{rest=true;play();unsheet()};$('skip').onclick=()=>{go(1)};
 $('back').onclick=()=>jump(word>2?sent:sent-1,0);$('fwd').onclick=()=>jump(sent+1,0);$('fixv').onclick=()=>window.Native?.installVoices();
 $('edition').onchange=e=>{ed=data.editions[+e.target.value];cur={};picks.clear();draw()};$('pp').onclick=()=>seek(pos()-1);$('pf').onclick=()=>seek(pos()+1);
 const step=e=>(e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0)*(L==='ar'?-1:1);

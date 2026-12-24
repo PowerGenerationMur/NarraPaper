@@ -25,6 +25,7 @@ The iPhone app needs iOS 17 or later.
 - Two sections: Iraq, and the rest of the world. Swipe left and right between stories, and tap one to open it.
 - Fetches the news itself, straight from about 35 news feeds, when you open it and whenever you tap refresh.
 - One small button holds everything for reading aloud: play, pause, speed, text size and whether to ask first. Each word lights up as it is spoken.
+- Reads one story, the stories you choose, or all the news one by one, with the clearest male voice the phone has for Arabic and English.
 - Reads with one male voice in Arabic and one in English, using Google's voices on the phone.
 - Sends breaking news as a notification, if you turn it on. The phone itself compares the main feeds, about every 15 minutes on Android and when iOS allows it on iPhone. It alerts you when several outlets report the same grave event, or when an outlet marks a story as breaking, at most eight times a day.
 - Saves a story, its picture and its full text, as one photo in the phone's gallery.

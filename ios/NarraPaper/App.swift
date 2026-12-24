@@ -190,7 +190,7 @@ final class PageController: UIViewController, WKNavigationDelegate, WKScriptMess
         case "share": share()
         case "speak": speak(s[0], s[1], s[2], s[3], (a[5] as? NSNumber)?.floatValue ?? 1)
         case "stop": voice.stopSpeaking(at: .immediate)
-        case "installVoices": tell("Settings › Accessibility › Read & Speak › Voices\n\nالإعدادات › تسهيلات الاستخدام › القراءة والتحدث › الأصوات")
+        case "installVoices": tell("For a clear male voice, download the Enhanced version of Majed (Arabic) and Daniel (English) here:\nSettings › Accessibility › Read & Speak › Voices\n\nللحصول على صوت رجالي واضح، نزّل النسخة المحسّنة من صوت ماجد للعربية وDaniel للإنجليزية من:\nالإعدادات › تسهيلات الاستخدام › القراءة والتحدث › الأصوات")
         case "keepAwake": awake((a[1] as? NSNumber)?.boolValue ?? false)
         case "alerts": alerts(s[0], s[1], s[2])
         case "openSettings": if let u = URL(string: UIApplication.openNotificationSettingsURLString) { UIApplication.shared.open(u) }

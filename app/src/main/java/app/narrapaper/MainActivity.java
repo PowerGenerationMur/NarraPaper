@@ -142,6 +142,7 @@ public class MainActivity extends Activity {
             ready = status == TextToSpeech.SUCCESS;
             js("window.NP_TTS&&NP_TTS.voices()");
         }, engine());
+        tts.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build());
         tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
             @Override public void onStart(String id) { event(id, "start", 0); }
             @Override public void onDone(String id) { event(id, "end", 0); }

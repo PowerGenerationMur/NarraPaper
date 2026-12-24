@@ -43,13 +43,16 @@ def make():
     kind,seed=sys.argv[2],int(sys.argv[3]);os.makedirs('out',exist_ok=True);files={}
     from voxcpm import VoxCPM
     m=VoxCPM.from_pretrained('openbmb/VoxCPM2',load_denoiser=False,optimize=False,device='cpu');sr=m.tts_model.sample_rate
+    gen=m.generate
+    def g(**k):torch.manual_seed(seed);return gen(**k)
+    m.generate=g
     print('RESULT model',next(m.tts_model.parameters()).dtype,torch.get_num_threads(),flush=True)
     ref='ref.wav';hello='أهلاً بكم مستمعينا الكرام، معكم نشرة الأخبار من بغداد. نبدأ بأهم العناوين لهذا اليوم، ثم ننتقل إلى التفاصيل.'
-    t0=time.time();w=m.generate(text='('+{'A':A,'B':B,'C':C}[kind]+')'+hello,seed=seed);sf.write(ref,w,sr);print(f'RESULT design {kind}{seed}: {len(w)/sr:.1f}s of sound in {time.time()-t0:.0f}s',flush=True)
+    t0=time.time();w=m.generate(text='('+{'A':A,'B':B,'C':C}[kind]+')'+hello);sf.write(ref,w,sr);print(f'RESULT design {kind}{seed}: {len(w)/sr:.1f}s of sound in {time.time()-t0:.0f}s',flush=True)
     for name,X in [('marks',T),('plain',P)]:
         k=f'vox {kind}{seed} {name}';files[k]=[];t0=time.time();n=0
         for i,x in enumerate(X[:6 if name=='marks' else 3]):
-            w=m.generate(text=x,reference_wav_path=ref,seed=seed);n+=len(w)/sr;f=f'out/{name}-{i}.wav';sf.write(f,librosa.resample(w,orig_sr=sr,target_sr=16000),16000);files[k].append(f)
+            w=m.generate(text=x,reference_wav_path=ref);n+=len(w)/sr;f=f'out/{name}-{i}.wav';sf.write(f,librosa.resample(w,orig_sr=sr,target_sr=16000),16000);files[k].append(f)
             sf.write(f'out/{name}-{i}-full.wav',w,sr)
         print(f'RESULT speed {k}: {(time.time()-t0)/n:.1f} times the length of the sound',flush=True)
     json.dump(files,open('files.json','w'))

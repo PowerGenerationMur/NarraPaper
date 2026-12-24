@@ -1,7 +1,7 @@
 """Reads stories aloud into dist-style files: out/<key>.mp3, and out/<part>.json with the second at which every line starts.
 Arabic: Supertonic 3, voice M3 (OpenRAIL-M: say that the voice is made by a computer). American English: Kokoro, am_michael (Apache 2.0).
 Usage: voice.py LANG PART PARTS MINUTES"""
-import json, os, re, subprocess, sys, time
+import ast, json, os, re, subprocess, sys, time
 import numpy as np
 
 LANG, PART, PARTS, MINUTES = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), float(sys.argv[4])
@@ -14,6 +14,9 @@ def words(text):
     if LANG == 'en':
         return text
     from num2words import num2words
+    text = re.sub('[\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]', '', text)
+    for a, b in {'؛': '،', 'ژ': 'ج', 'گ': 'ك', 'ک': 'ك', 'چ': 'تش', 'پ': 'ب', 'ڤ': 'ف', 'ی': 'ي', 'ھ': 'ه', 'ە': 'ه', 'ێ': 'ي', 'ۆ': 'و', 'ڕ': 'ر', 'ڵ': 'ل'}.items():
+        text = text.replace(a, b)
     text = text.translate(str.maketrans('٠١٢٣٤٥٦٧٨٩٫٬٪', '0123456789.,%'))
     text = re.sub(r'(?<=\d),(?=\d{3})', '', text)
     text = re.sub(r'\d{1,3}(?:\.\d{3}){2,}', lambda m: m[0].replace('.', ''), text)
@@ -38,7 +41,15 @@ def speaker():
         from supertonic import TTS
         tts = TTS(auto_download=True)
         style = tts.get_voice_style(voice_name='M3')
-        return lambda x: tts.synthesize(text=x, voice_style=style, lang='ar', total_steps=8, speed=1.0)[0]
+        def say(x):
+            try:
+                return tts.synthesize(text=x, voice_style=style, lang='ar', total_steps=8, speed=1.0)[0]
+            except ValueError as e:  # The voice names the characters it does not know. Leave them out.
+                odd = re.search(r'unsupported character\(s\): (\[.*\])', str(e))
+                if not odd:
+                    raise
+                return tts.synthesize(text=''.join(c for c in x if c not in ast.literal_eval(odd[1])), voice_style=style, lang='ar', total_steps=8, speed=1.0)[0]
+        return say
     from kokoro import KPipeline
     pipe = KPipeline(lang_code='a', repo_id='hexgrad/Kokoro-82M')
     return lambda x: np.concatenate([np.asarray(a) for _, _, a in pipe(x, voice='am_michael')])

@@ -47,7 +47,7 @@ jobs:
     timeout-minutes: 25
     strategy:
       fail-fast: false
-      matrix: { lang: [ar, en], part: [0, 1, 2, 3], test: ["${{ github.event_name == 'pull_request' }}"], exclude: [{ test: "true", part: 1 }, { test: "true", part: 2 }, { test: "true", part: 3 }] }
+      matrix: { lang: [ar, en], part: "${{ fromJSON(github.event_name == 'pull_request' && '[0]' || '[0,1,2,3]') }}" }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-python@v5
@@ -57,7 +57,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with: { name: todo }
       - run: pip install -q uv && if [ ${{ matrix.lang }} = ar ]; then uv pip install --system -q supertonic==1.3.1 num2words==0.5.14; else sudo apt-get install -y -q espeak-ng > /dev/null; uv pip install --system -q 'torch==2.8.*' --index-url https://download.pytorch.org/whl/cpu; uv pip install --system -q kokoro==0.9.4 soundfile pip; fi
-      - run: command -v ffmpeg > /dev/null || sudo apt-get install -y -q ffmpeg > /dev/null; python tools/voice.py ${{ matrix.lang }} ${{ matrix.part }} 4 ${{ matrix.test == 'true' && '3' || '13' }}
+      - run: command -v ffmpeg > /dev/null || sudo apt-get install -y -q ffmpeg > /dev/null; python tools/voice.py ${{ matrix.lang }} ${{ matrix.part }} 4 ${{ github.event_name == 'pull_request' && '2' || '13' }}
       - uses: actions/upload-artifact@v4
         with: { name: "new-${{ matrix.lang }}-${{ matrix.part }}", path: out }
   join:

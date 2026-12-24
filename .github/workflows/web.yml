@@ -1,0 +1,37 @@
+name: Refresh the web version
+on:
+  push: { branches: [main] }
+  pull_request:
+  schedule: [{ cron: "7,37 * * * *" }]
+  workflow_dispatch:
+permissions: { contents: read, pages: read }
+concurrency: { group: "web-${{ github.ref }}", cancel-in-progress: false }
+jobs:
+  make:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs: { live: "${{ steps.on.outputs.live }}" }
+    steps:
+      # The owner turns GitHub Pages on in the settings. Until then only pull requests build this, as a test.
+      - id: on
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          if url=$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq .html_url 2>/dev/null) && [ -n "$url" ]; then echo "live=${url%/}/" >> "$GITHUB_OUTPUT"; else echo "::notice::GitHub Pages is off."; fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.on.outputs.live || github.event_name == 'pull_request'
+      - run: node tools/build-web.mjs && du -sh dist dist/feeds
+        if: steps.on.outputs.live || github.event_name == 'pull_request'
+        env: { LIVE: "${{ steps.on.outputs.live }}" }
+      - uses: actions/upload-pages-artifact@v4
+        if: steps.on.outputs.live || github.event_name == 'pull_request'
+        with: { path: dist }
+  publish:
+    needs: make
+    if: needs.make.outputs.live && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions: { pages: write, id-token: write }
+    environment: { name: github-pages, url: "${{ steps.go.outputs.page_url }}" }
+    steps:
+      - id: go
+        uses: actions/deploy-pages@v4

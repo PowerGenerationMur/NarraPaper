@@ -25,6 +25,7 @@ step() {
   adb shell pidof app.narrapaper > /dev/null && return 1
   adb shell dumpsys activity exit-info app.narrapaper | grep -A1 'process=app.narrapaper ' | head -1 | grep -q 'DEPENDENCY DIED' || return 1
   echo "Play services restarted and closed the app. Opening it again."
+  adb shell dumpsys activity exit-info com.google.android.gms | grep -m3 -E 'reason=|description=' || true
   open_app; sleep 8; "$@"
 }
 open_app

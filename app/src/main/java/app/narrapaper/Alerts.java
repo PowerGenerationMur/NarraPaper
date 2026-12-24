@@ -62,7 +62,7 @@ public class Alerts extends JobService {
     static void show(Context c, String title, String text, String story, int id) {
         Intent open = new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).setAction("story" + id);
         if (story != null) open.putExtra("story", story);
-        Notification n = new Notification.Builder(c, CHANNEL).setSmallIcon(R.drawable.ic_note).setColor(0xff1d3fd1)
+        Notification n = new Notification.Builder(c, CHANNEL).setSmallIcon(R.drawable.ic_note).setColor(0xffc4170c)
             .setContentTitle(title).setContentText(text).setStyle(new Notification.BigTextStyle().bigText(text))
             .setCategory(Notification.CATEGORY_RECOMMENDATION).setAutoCancel(true)
             .setContentIntent(PendingIntent.getActivity(c, id, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE)).build();

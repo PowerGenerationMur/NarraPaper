@@ -7,7 +7,7 @@ const N = window.Native;
 /* ---------- voices ---------- */
 let list = [], current = null, serial = 0, said = false;
 const listeners = [];
-const readVoices = () => { list = JSON.parse(N.voices()).sort((a, b) => b.quality - a.quality).map(v => ({ name: label(v), voiceURI: v.name || 'lang-' + v.lang, raw: v.name, lang: v.lang, localService: v.local })) };
+const readVoices = () => { list = JSON.parse(N.voices()).sort((a, b) => b.quality - a.quality).map(v => ({ name: v.name || label(v), voiceURI: v.name || 'lang-' + v.lang, raw: v.name, lang: v.lang, localService: v.local })) };
 const seen = {};
 const label = v => { const base = new Intl.DisplayNames([v.lang.slice(0, 2)], { type: 'language' }).of(v.lang), k = v.lang + v.name; seen[k] ??= Object.keys(seen).filter(x => x.startsWith(v.lang)).length + 1; return `${base} ${seen[k]}`};
 class Utterance { constructor(text) { this.text = text; this.rate = 1; this.lang = 'en-US'; this.voice = null } }
@@ -18,12 +18,12 @@ const synth = {
   speak(u) { const id = 'u' + ++serial; current = { id, u }; N.speak(id, u.text, u.lang, u.voice?.raw || '', u.rate) }
 };
 window.NP_TTS = {
-  voices() { readVoices(); listeners.forEach(f => f()) },
+  voices() { readVoices(); console.log('NP_VOICES ' + list.map(v => v.raw || v.lang).join(' ')); listeners.forEach(f => f()) },
   on(id, type, at) {
     if (!current || current.id !== id) return;
-    const u = current.u;
+    const u = current.u; if (type === 'start') console.log(`NP_SPEAKS ${u.lang} with ${u.voice?.name || 'the default voice'}`);
     if (type === 'start') u.onstart?.({});
-    else if (type === 'word') { if (!said) { said = true; console.log('NP_WORD the phone reports each word as it speaks') } u.onboundary?.({ name: 'word', charIndex: at }) }
+    else if (type === 'word') { if (said !== u.lang) { said = u.lang; console.log('NP_WORD the phone reports each word in ' + u.lang) } u.onboundary?.({ name: 'word', charIndex: at }) }
     else { current = null; type === 'end' ? u.onend?.({}) : u.onerror?.({ error: type === 'stop' ? 'interrupted' : 'synthesis-failed' }) }
   }
 };
@@ -71,6 +71,9 @@ const edition = extra => ({ date: 'live', updated: new Date(box.at || Date.now()
 window.NP_LIVE = {
   got(id, ok, body) { const w = waiting[id]; delete waiting[id]; if (w) ok ? w[0](body) : w[1](Error(body)) },
   cached: () => edition({}),
+  /* A picture as data, so that the page may draw on it. */
+  image: url => new Promise((ok, no) => { const id = 'i' + ++n; waiting[id] = [ok, no]; N.image(id, url) }),
+  save: (jpeg, name) => new Promise((ok, no) => { const id = 's' + ++n; waiting[id] = [ok, no]; N.savePhoto(id, jpeg, name) }),
   stale: () => Date.now() - box.at > 30 * 60e3,
   async refresh(progress) {
     const feeds = await (await fetch('feeds.json')).json(), old = new Map(box.stories.map(s => [s.id, s])), titles = new Set(), fresh = [];

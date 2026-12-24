@@ -16,7 +16,7 @@ for (const lang of ['ar', 'en']) for (const region of ['iraq', 'world']) {
 }
 out.sort((a, b) => a.turn - b.turn);
 const want = [...new Map(out.map(x => [x.key, x])).values()];
-const have = existsSync('voice/index.json') ? JSON.parse(readFileSync('voice/index.json', 'utf8')) : {}, todo = want.filter(x => !have[x.key]);
+const have = existsSync('voice/index.json') ? JSON.parse(readFileSync('voice/index.json', 'utf8')) : {}, version = JSON.parse(readFileSync('tools/voice-version.json', 'utf8')), todo = want.filter(x => (have[x.key]?.v ?? 1) < version[x.lang] || !have[x.key]);
 writeFileSync('voice-todo.json', JSON.stringify(todo));
 if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `todo=${todo.length}\n`);
 console.log(`${todo.length} of ${want.length} still need a recording`);

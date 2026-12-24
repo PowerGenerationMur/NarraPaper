@@ -78,7 +78,7 @@ window.NP_LIVE = {
   page: get,
   /* The announcers' recordings: for each, the second at which every line starts. */
   voices: async () => { const r = await fetch(VOICES + 'index.json', { cache: 'no-cache' }); if (!r.ok) throw Error('HTTP ' + r.status); return r.json() },
-  clipUrl: key => VOICES + key + '.mp3',
+  clipUrl: (key, at) => VOICES + key + '.mp3?' + at,
   /* The name of a story's recording, from its exact words (tools/voice-list.mjs). */
   clip: (lang, lines) => { const s = lines.join('\n'); return lang + hash(s) + s.length.toString(36) },
   cached: () => edition({}),

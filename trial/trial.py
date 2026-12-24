@@ -36,8 +36,8 @@ def ed(a,b):
         for j,y in enumerate(b,1):p,d[j]=d[j],min(d[j]+1,d[j-1]+1,p+(x!=y))
     return d[-1]
 for r in R:
-    f=f"out/{r['lang']}-{r['name']}.wav";h=' '.join(s.text for s in m.transcribe(f,language=r['lang'],beam_size=3)[0]);a,b=norm(' '.join(T[r['lang']])),norm(h)
-    y,sr=librosa.load(f,sr=16000);f0=librosa.yin(y,fmin=60,fmax=350,sr=sr);e=librosa.feature.rms(y=y)[0];n=min(len(f0),len(e));f0=f0[:n][e[:n]>.3*e.max()]
+    f=f"out/{r['lang']}-{r['name']}.wav";y,sr=librosa.load(f,sr=16000);h=' '.join(s.text for s in m.transcribe(y,language=r['lang'],beam_size=3)[0]);a,b=norm(' '.join(T[r['lang']])),norm(h)
+    f0=librosa.yin(y,fmin=60,fmax=350,sr=sr);e=librosa.feature.rms(y=y)[0];n=min(len(f0),len(e));f0=f0[:n][e[:n]>.3*e.max()]
     r.update(wer=round(ed(a,b)/len(a),3),cer=round(ed(''.join(a),''.join(b))/len(''.join(a)),3),f0=round(float(np.median(f0))),spread=round(float(np.percentile(f0,80)-np.percentile(f0,20))),cps=round(sum(map(len,T[r['lang']]))/r['dur'],1),rtf=round(r['rtf'],2),dur=round(r['dur'],1))
     print('RESULT',json.dumps(r));print('HEARD',r['name'],h)
     subprocess.run(['ffmpeg','-loglevel','error','-y','-i',f,'-ac','1','-b:a','48k',f[:-3]+'mp3'],check=True)

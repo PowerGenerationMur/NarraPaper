@@ -87,10 +87,12 @@ adb shell input keyevent BACK; sleep 1; adb shell input keyevent HOME; sleep 2; 
 adb shell "am start -W -n app.narrapaper/.MainActivity --es story '$(adb logcat -d | grep -o 'NP_TOP .*' | tail -1 | sed 's/^NP_TOP //; s/", source.*//' | tr -d '\r')'"
 sleep 4; adb logcat -d | grep -q NP_OPENED || { echo "The alert did not open its story"; failed=1; }
 # A story that has a recording is read by the announcer.
+spoken() { adb logcat -d | grep -c 'with the announcer' || true; }
 announcer() {
   s=$(adb logcat -d | grep -o 'NP_RECORDED .*' | tail -1 | sed 's/^NP_RECORDED //; s/", source.*//' | tr -d '\r'); [ -n "$s" ] || { echo "::warning::No story here has a recording yet."; return 0; }
   adb shell input keyevent HOME; sleep 1; adb shell "am start -W -n app.narrapaper/.MainActivity --es story '$s'"; sleep 4
-  tap "Listen or pause" && sleep 8 && adb logcat -d | grep -q 'with the announcer'
+  # The story opens as text, over the radio.
+  was=$(spoken); tap "Reading options" && sleep 2 && tap "Read" && sleep 8 && [ "$(spoken)" -gt "$was" ]
 }
 step announcer || { echo "The announcer did not speak"; failed=1; }
 adb logcat -d > shots/log.txt

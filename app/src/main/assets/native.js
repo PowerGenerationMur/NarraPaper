@@ -35,6 +35,7 @@ readVoices();
 }
 
 /* ---------- live news ---------- */
+const VOICES = window.Native ? 'https://powergenerationmur.github.io/NarraPaper/voice/' : 'voice/';
 const KEEP_DAYS = 14, MAX = 2000, KEY = 'np-live';
 const { IRAQ, hash } = NPBreaking;
 const MIDEAST = /\bgaza|israel|palestin|west bank|lebanon|lebanese|beirut|hezbollah|syria|damascus|\biran|tehran|yemen|houthi|saudi|riyadh|qatar|kuwait|bahrain|emirates|\buae\b|\boman\b|\bjordan\b|egypt|cairo|hormuz|غزة|إسرائيل|اسرائيل|فلسطين|الضفة|لبنان|بيروت|حزب الله|سوريا|سورية|دمشق|إيران|ايران|طهران|اليمن|الحوثي|السعودية|(?<!\p{L})قطر(?!\p{L})|الكويت|البحرين|الإمارات|عمان|الأردن|(?<!\p{L})[بولف]?مصر(?!\p{L})|المصري|القاهرة|هرمز/iu;
@@ -75,6 +76,11 @@ const edition = extra => ({ date: 'live', updated: new Date(box.at || Date.now()
 window.NP_LIVE = {
   got(id, ok, body) { const w = waiting[id]; delete waiting[id]; if (w) ok ? w[0](body) : w[1](Error(body)) },
   page: get,
+  /* The announcers' recordings: for each, the second at which every line starts. */
+  voices: async () => { const r = await fetch(VOICES + 'index.json', { cache: 'no-cache' }); if (!r.ok) throw Error('HTTP ' + r.status); return r.json() },
+  clipUrl: key => VOICES + key + '.mp3',
+  /* The name of a story's recording, from its exact words (tools/voice-list.mjs). */
+  clip: (lang, lines) => { const s = lines.join('\n'); return lang + hash(s) + s.length.toString(36) },
   cached: () => edition({}),
   /* A picture as data, so that the page may draw on it. */
   image: url => new Promise((ok, no) => { const id = 'i' + ++n; waiting[id] = [ok, no]; N.image(id, url) }),

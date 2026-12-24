@@ -4,3 +4,9 @@ local.properties
 *.jks
 *.p12
 dist/
+voice/
+out/
+new/
+page/
+voice-todo.json
+node_modules/

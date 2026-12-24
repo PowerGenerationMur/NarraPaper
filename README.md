@@ -32,7 +32,7 @@ The iPhone app needs iOS 17 or later.
 - Fetches the news itself, straight from about 35 news feeds, when you open it and whenever you tap refresh.
 - One small button holds everything for reading aloud: play, pause, speed, text size and whether to ask first. Each word lights up as it is spoken.
 - Reads one story, the stories you choose, or all the news one by one, with the clearest male voice the phone has for Arabic and English.
-- Reads with one male voice in Arabic and one in English, using Google's voices on the phone.
+- One Arabic and one American announcer read the news, the same on Android and iPhone. Both voices are made by a computer: [Supertonic 3](https://huggingface.co/Supertone/supertonic-3) (OpenRAIL-M) and [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) (Apache 2.0). A story too new to have a recording, or a phone without a connection, uses the phone's own voice.
 - Groups the news by country and by issue, keeps reports of the same event side by side, and lists related news under each story.
 - The whole app is an old wooden radio. Upright it shows the photo above a glowing dial; on its side the photo makes room for a big speaker. The left knob is the volume (press it to start and pause), the right knob turns the news, and the needle moves to the topic of each story. Keys clack, and the dial scratches when the news turns.
 - A moving strip of prices on top: the dollar in dinars, gold, silver, oil and other currencies. Dollar and metal prices are read from Shafaq News's market reports, other currencies come from frankfurter.dev. A tap lists them all.
@@ -47,6 +47,6 @@ Edit [`feeds.json`](app/src/main/assets/feeds.json). Each line has a name, a lan
 
 ## How it is built
 
-`app/src/main/assets/index.html` is the whole interface, `native.js` fetches and reads the feeds, and `breaking.js` decides what is breaking news. `topics.js` sorts stories into countries and issues. `MainActivity.java` and `Alerts.java` lend the page the phone's voices, network and notifications on Android, and the Swift files in `ios` do the same on iPhone. The web version for iPhone is the same page with the files in `web`; `tools/build-web.mjs` puts fresh copies of the feeds beside it every half hour. GitHub Actions builds both apps, uses them on a virtual Android phone and a virtual iPhone, and then makes a release.
+`app/src/main/assets/index.html` is the whole interface, `native.js` fetches and reads the feeds, and `breaking.js` decides what is breaking news. `topics.js` sorts stories into countries and issues. `MainActivity.java` and `Alerts.java` lend the page the phone's voices, network and notifications on Android, and the Swift files in `ios` do the same on iPhone. The web version for iPhone is the same page with the files in `web`; `tools/build-web.mjs` puts fresh copies of the feeds beside it every half hour, and `tools/voice.py` records the announcers there. GitHub Actions builds both apps, uses them on a virtual Android phone and a virtual iPhone, and then makes a release.
 
 Releases are signed with the key in the `SIGNING_KEY` repository secret (a PKCS12 file in base64). Keep that key: Android only updates an app signed with the same one.

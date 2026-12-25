@@ -59,12 +59,12 @@ public class Alerts extends JobService {
 
     static boolean allowed(Context c) { return c.getSystemService(NotificationManager.class).areNotificationsEnabled(); }
 
-    static void show(Context c, String title, String text, String story, int id) {
+    static void show(Context c, String title, String text, String story, int id, long time) {
         Intent open = new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).setAction("story" + id);
         if (story != null) open.putExtra("story", story);
         Notification n = new Notification.Builder(c, CHANNEL).setSmallIcon(R.drawable.ic_note).setColor(0xffc4170c)
             .setContentTitle(title).setContentText(text).setStyle(new Notification.BigTextStyle().bigText(text))
-            .setCategory(Notification.CATEGORY_RECOMMENDATION).setAutoCancel(true)
+            .setCategory(Notification.CATEGORY_RECOMMENDATION).setWhen(time).setShowWhen(true).setAutoCancel(true)
             .setContentIntent(PendingIntent.getActivity(c, id, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE)).build();
         c.getSystemService(NotificationManager.class).notify(id, n);
     }
@@ -168,7 +168,7 @@ public class Alerts extends JobService {
             keep.put(new JSONObject().put("h", a.getString("h")).put("at", System.currentTimeMillis()));
             p.edit().putString("told", keep.toString()).apply();
             JSONArray o = a.getJSONArray("outlets");
-            show(this, (lang.equals("ar") ? "عاجل · " : "Breaking · ") + a.getString("source") + (o.length() > 1 ? " +" + (o.length() - 1) : ""), a.getString("h"), a.put("lang", lang).toString(), a.getString("id").hashCode());
+            show(this, (lang.equals("ar") ? "عاجل · " : "Breaking · ") + a.getString("source") + (o.length() > 1 ? " +" + (o.length() - 1) : ""), a.getString("h"), a.put("lang", lang).toString(), a.getString("id").hashCode(), a.optLong("time", System.currentTimeMillis()));
         } catch (JSONException | RuntimeException e) {
             Log.w(TAG, "NP_CHECK failed: " + e);
         }

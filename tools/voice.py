@@ -88,17 +88,19 @@ def arabic():
             time.sleep(15)
     if 'avx512_bf16' not in open('/proc/cpuinfo').read():  # Older machines only imitate the short numbers, very slowly.
         model.pick_runtime_dtype = lambda *a: 'float32'
+    print(re.search('model name.*', open('/proc/cpuinfo').read())[0], torch.get_num_threads(), flush=True)
     vox = VoxCPM.from_pretrained('openbmb/VoxCPM2', load_denoiser=False, optimize=False, device='cpu')
     def one(x):
-        letters, best = len(re.sub(f'[{MARKS}]', '', x)), None
-        for seed in (1, 2, 3):
+        letters, best, began = len(re.sub(f'[{MARKS}]', '', x)), None, time.time()
+        for seed in (1, 2):
             torch.manual_seed(seed)
             a = tidy(vox.generate(text=x, reference_wav_path=os.path.join(HERE, 'announcer.wav')))
             pace = letters / (len(a) / RATE)
             # A pace no announcer has means that words were lost or repeated. Try again, and keep the most likely one.
             if best is None or abs(np.log(pace / 12)) < abs(np.log(best[0] / 12)):
                 best = pace, a
-            if letters < 20 or 8 < pace < 18:
+            print(f'{letters} letters, {pace:.0f} a second, ready after {(time.time() - began) / len(a) * RATE:.0f} times its length', flush=True)
+            if letters < 20 or 7 < pace < 19:
                 break
         return best[1]
     def say(line):

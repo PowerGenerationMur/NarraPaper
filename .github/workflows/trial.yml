@@ -1,0 +1,21 @@
+name: Voice trial
+on: { push: { branches: [claude/voice-steady] } }
+permissions: { contents: read }
+jobs:
+  net:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps: [{ uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 }, { run: node trial/net.mjs }]
+  one:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    strategy: { fail-fast: false, matrix: { way: [old, marks, plain, lead] } }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: actions/cache/restore@v4
+        if: matrix.way == 'old'
+        with: { path: voice, key: "voice-none", restore-keys: "voice-" }
+      - run: pip install -q uv && uv pip install --system -q 'torch==2.8.*' 'torchaudio==2.8.*' --index-url https://download.pytorch.org/whl/cpu && uv pip install --system -q voxcpm==2.0.3 'torchcodec==0.7.*' 'transformers<5' catt-tashkeel==1.0.2 num2words==0.5.14 imageio-ffmpeg==0.6.0 faster-whisper soundfile librosa webrtcvad-wheels 'setuptools<80' && uv pip install --system -q --no-deps resemblyzer==0.1.4 && sudo ln -sf "$(python3 -c 'import imageio_ffmpeg as f; print(f.get_ffmpeg_exe())')" /usr/local/bin/ffmpeg
+      - run: python trial/one.py ${{ matrix.way }}

@@ -2,14 +2,10 @@ name: Voice trial
 on: { push: { branches: [claude/voice-steady] } }
 permissions: { contents: read }
 jobs:
-  net:
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps: [{ uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 }, { run: node trial/net.mjs }]
   one:
     runs-on: ubuntu-latest
     timeout-minutes: 50
-    strategy: { fail-fast: false, matrix: { way: [old, marks, plain, lead] } }
+    strategy: { fail-fast: false, matrix: { way: [marks, plain, lead] } }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-python@v5

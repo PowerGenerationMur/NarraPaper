@@ -339,7 +339,7 @@ $('page').addEventListener('scroll',()=>$('reader').classList.toggle('scr',$('pa
 /* The phone calls this when a call comes in, other sound starts, or the app leaves the screen. */
 window.NP_PAUSE=()=>{if(reading()){hush();set('pause')}};
 function jump(s,w){if(s>=lines.length)return turn(1).then(m=>{if(m==='play')play()});const p=mode==='play';hush();lit(Math.max(0,s),w);if(p)play();else set('pause')}
-function swap(){L=L==='ar'?'en':'ar';mem.set('lang',L);if(LIVE?.canAlert&&mem.get('alerts','off')!=='off')LIVE.alerts(mem.get('alerts'),L);picks.clear();shown=30;draw();dead.clear()}
+function swap(){L=L==='ar'?'en':'ar';mem.set('lang',L);if(LIVE?.canAlert&&mem.get('alerts','off')!=='off'){const m=mem.get('alerts');window.Native?Native.alerts?.('',m,L):LIVE.alerts(m,L)}picks.clear();shown=30;draw();dead.clear()}
 
 /* ---------- prices ---------- */
 let money=jget('prices',{});const fell=x=>x.move?`<small class="${x.move>0?'up1':'dn1'}">${x.move>0?'▲':'▼'} ${x.by}</small>`:'';

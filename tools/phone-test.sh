@@ -79,13 +79,15 @@ side() {
   [ "$(adb logcat -d | grep -c 'NP_SPEAKS' || true)" -ge "$was" ] || return 1
   adb shell settings put system user_rotation 0; sleep 3
 }
-adb shell input keyevent BACK; sleep 1; adb shell input keyevent BACK; sleep 1; open_app; sleep 3; tap "English" || true; sleep 2
+adb shell input keyevent BACK; sleep 1; adb shell input keyevent BACK; sleep 1; open_app; sleep 6
+# The page may have started anew, and a tap that comes too early is lost: tap until the other language is offered.
+for _ in 1 2 3; do tap "English" || break; sleep 2; tap "Reading options" && { sleep 1; adb shell input keyevent BACK; break; }; done; sleep 2
 step side "Listen or pause" || failed=1; adb shell settings put system user_rotation 0; sleep 2
 adb logcat -d | grep 'NP_' | tail -3 | cut -c1-200
 # A tap on an alert brings its story to the app.
 adb shell input keyevent BACK; sleep 1; adb shell input keyevent HOME; sleep 2; adb shell input keyevent HOME; sleep 4; snap 9-home; adb shell input swipe 540 1700 540 500 200; sleep 3; snap 9-icons; adb shell input keyevent HOME; sleep 1
 adb shell "am start -W -n app.narrapaper/.MainActivity --es story '$(adb logcat -d | grep -o 'NP_TOP .*' | tail -1 | sed 's/^NP_TOP //; s/", source.*//' | tr -d '\r')'"
-sleep 4; adb logcat -d | grep -q NP_OPENED || { echo "The alert did not open its story"; failed=1; }
+for _ in $(seq 10); do sleep 2; adb logcat -d | grep -q NP_OPENED && break; done; adb logcat -d | grep -q NP_OPENED || { echo "The alert did not open its story"; failed=1; }
 # A story that has a recording is read by the announcer.
 spoken() { adb logcat -d | grep -c 'with the announcer' || true; }
 announcer() {

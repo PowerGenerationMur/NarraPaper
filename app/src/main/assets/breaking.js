@@ -54,7 +54,7 @@ var NPBreaking = (() => {
     const sent = told.filter(x => now - x.at < 36 * HOUR);
     if (mode === 'off' || sent.filter(x => now - x.at < 24 * HOUR).length >= 8) return { alert: null, read: items.length };
     const x = find(items.filter(s => s.lang === lang), now).find(s => (mode !== 'iraq' || s.iraq) && !sent.some(y => y.h === s.h || alike(words(s.h), words(y.h), .4)));
-    return { read: items.length, alert: x ? { id: x.id, h: x.h.replace(SAYS, ''), url: x.url, source: x.name, outlets: x.outlets } : null };
+    return { read: items.length, alert: x ? { id: x.id, h: x.h.replace(SAYS, ''), url: x.url, source: x.name, outlets: x.outlets, time: x.time } : null };
   }
   return { find, parse, check, hash, IRAQ, words, alike };
 })();

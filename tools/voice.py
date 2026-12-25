@@ -1,7 +1,8 @@
 """Reads stories aloud. English: out/<key>.mp3, and out/en-<part>.json with the second at which every line starts.
 Arabic is slow to make, so its parts share out the lines, not the stories: out/<name>.flac. "join" then puts every story together whose lines are all there,
 and leaves the lines of the others in lines/ for the next run.
-Arabic: VoxCPM2 (Apache 2.0) in the voice of announcer.wav, which the same model made from a description (nobody's real voice), after CATT (Apache 2.0) has added the vowel marks.
+Arabic: VoxCPM2 (Apache 2.0) in the voice of announcer.wav, which the same model made from a description (nobody's real voice).
+He gets the text as it is written, without added vowel marks: with them he sounded stiff.
 American English: Kokoro, am_michael (Apache 2.0).
 Usage: voice.py LANG PART PARTS MINUTES, or voice.py join"""
 import glob, hashlib, json, os, re, shutil, subprocess, sys, time
@@ -26,6 +27,8 @@ def words(text):
         text = text.replace(a, b)
     text = text.translate(str.maketrans('٠١٢٣٤٥٦٧٨٩٫٬٪', '0123456789.,%'))
     text = re.sub(r'(?<=\d),(?=\d{3})', '', text)
+    # News that opens with this word reports a death: "was killed", not "killed".
+    text = re.sub(r'^قتل(ت?)(?= )', r'قُتل\1', text)
     text = re.sub(r'\d{1,3}(?:\.\d{3}){2,}', lambda m: m[0].replace('.', ''), text)
     text = re.sub(r'(\d+(?:\.\d+)?)\s*%', r'\1 بالمئة', text)
     text = re.sub(r'\$\s*(\d+(?:\.\d+)?)|(\d+(?:\.\d+)?)\s*\$', lambda m: (m[1] or m[2]) + ' دولار', text)
@@ -43,32 +46,11 @@ def words(text):
         return ('' if re.search(r'[وبلكـ]$', text[:m.start()]) else ' ') + said + ' '
     return re.sub(r' {2,}', ' ', re.sub(r'\d+(?:\.\d+)?', figure, text)).strip()
 
-MARKS = '\u064b-\u0652\u0670'
-WORD = f'[\u0621-\u063a\u0641-\u064a][\u0621-\u063a\u0641-\u064a{MARKS}]*'
-
-def vowels(text, mark):
-    """Writes the vowel marks: without them the voice guesses, and says qatl for qutila. mark gives them for bare words between spaces."""
-    text = re.sub(f'[{MARKS}\u0640]', '', text)
-    bare = re.findall(WORD, text)
-    if not bare:
-        return text
-    full = mark(' '.join(bare)).split()
-    if [re.sub(f'[{MARKS}]', '', x) for x in full] != bare:
-        print('NO MARKS', text[:60])
-        return text
-    # News that opens with this word reports a death. The marks for "the killing of" are rarely meant there.
-    if bare[0] in ('قتل', 'قتلت'):
-        full[0] = {'قتل': 'قُتِلَ', 'قتلت': 'قُتِلَتْ'}[bare[0]]
-    words = iter(full)
-    text = re.sub(WORD, lambda m: next(words), text)
-    # An announcer drops the last short vowel before a pause.
-    return re.sub(r'[\u064c-\u0650\u0652]+(?=\s*(?:[.،!؟:]|$))', '', text)
-
 def pieces(text):
     """Long lines in parts of a few sentences or clauses: the voice may lose its way in a very long one."""
     out = ['']
     for x in re.split(r'(?<=[.!؟،:])\s+', text):
-        if out[-1] and len(re.sub(f'[{MARKS}]', '', out[-1] + x)) > 200:
+        if out[-1] and len(out[-1] + x) > 200:
             out.append('')
         out[-1] = (out[-1] + ' ' + x).strip()
     return [x if x[-1] in '.!؟' else x.rstrip('،:') + '.' for x in out if re.search(r'\w', x)]
@@ -77,21 +59,12 @@ def arabic():
     import torch
     import voxcpm.model.voxcpm2 as model
     from voxcpm import VoxCPM
-    from catt_tashkeel import CATTEncoderOnly
-    for again in (2, 1, 0):  # Its model comes from GitHub, which is slow at times.
-        try:
-            catt = CATTEncoderOnly()
-            break
-        except Exception:
-            if not again:
-                raise
-            time.sleep(15)
     if 'avx512_bf16' not in open('/proc/cpuinfo').read():  # Older machines only imitate the short numbers, very slowly.
         model.pick_runtime_dtype = lambda *a: 'float32'
     print(re.search('model name.*', open('/proc/cpuinfo').read())[0], torch.get_num_threads(), flush=True)
     vox = VoxCPM.from_pretrained('openbmb/VoxCPM2', load_denoiser=False, optimize=False, device='cpu')
     def one(x):
-        letters, best, began = len(re.sub(f'[{MARKS}]', '', x)), None, time.time()
+        letters, best, began = len(x), None, time.time()
         for seed in (1, 2):
             torch.manual_seed(seed)
             a = tidy(vox.generate(text=x, reference_wav_path=os.path.join(HERE, 'announcer.wav')))
@@ -105,7 +78,7 @@ def arabic():
         return best[1]
     def say(line):
         out = []
-        for x in pieces(vowels(words(line), lambda w: catt.do_tashkeel(w, verbose=False))):
+        for x in pieces(words(line)):
             out += [one(x), np.zeros(int(RATE * .15), dtype=np.float32)]
         return np.concatenate(out[:-1]) if out else np.zeros(RATE // 5, dtype=np.float32)
     return say
@@ -159,7 +132,7 @@ def read_lines(part, parts, minutes):
         try:
             a = say(x)
             ffmpeg(a, f'out/{name(x)}.flac')
-        except Exception as e:  # One bad line must not stop the rest: the phone's own voice reads its story.
+        except Exception as e:  # One bad line must not stop the rest: its story waits for the next run.
             print('SKIP', x[:60], repr(e)[:200])
             continue
         done += 1

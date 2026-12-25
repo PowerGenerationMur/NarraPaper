@@ -127,7 +127,7 @@ public class MainActivity extends Activity {
         wanted = null;
         boolean ok = Alerts.allowed(this);
         Alerts.set(this, ok ? w[1] : "off", w[2]);
-        if (ok) Alerts.show(this, "NarraPaper", w[2].equals("ar") ? "تنبيهات الأخبار العاجلة مفعّلة، وستظهر هنا." : "Breaking news alerts are on. They will appear here.", null, 1);
+        if (ok) Alerts.show(this, "NarraPaper", w[2].equals("ar") ? "تنبيهات الأخبار العاجلة مفعّلة، وستظهر هنا." : "Breaking news alerts are on. They will appear here.", null, 1, System.currentTimeMillis());
         js("NP_LIVE.got(" + JSONObject.quote(w[0]) + ",true,'" + (ok ? "on" : "denied") + "')");
     }
 

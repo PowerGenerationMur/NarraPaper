@@ -22,7 +22,9 @@ jobs:
       - uses: actions/cache/restore@v4
         with: { path: voice, key: "voice-none", restore-keys: "voice-" }
       - run: node tools/voice-merge.mjs && node tools/build-web.mjs && mv voice dist/voice && du -sh dist dist/feeds
-        env: { LIVE: "${{ steps.on.outputs.live }}" }
+        env: { LIVE: "${{ steps.on.outputs.live }}", SIGNING_KEY: "${{ secrets.SIGNING_KEY }}" }
+      - if: github.event_name == 'pull_request'
+        run: DRY=1 node tools/watch.mjs 1
       - uses: actions/upload-pages-artifact@v4
         with: { path: dist }
       - id: list
@@ -60,7 +62,7 @@ jobs:
       - if: matrix.lang == 'ar'
         uses: actions/cache/restore@v4
         with: { path: lines, key: "lines-none", restore-keys: "lines-" }
-      - run: pip install -q uv && if [ ${{ matrix.lang }} = ar ]; then uv pip install --system -q 'torch==2.8.*' 'torchaudio==2.8.*' --index-url https://download.pytorch.org/whl/cpu && uv pip install --system -q voxcpm==2.0.3 'torchcodec==0.7.*' 'transformers<5' catt-tashkeel==1.0.2 num2words==0.5.14; else sudo apt-get install -y -q espeak-ng > /dev/null; uv pip install --system -q 'torch==2.8.*' --index-url https://download.pytorch.org/whl/cpu; for n in 1 2 3; do uv pip install --system -q kokoro==0.9.4 soundfile pip https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl && break; sleep 15; done; fi
+      - run: pip install -q uv && if [ ${{ matrix.lang }} = ar ]; then uv pip install --system -q 'torch==2.8.*' 'torchaudio==2.8.*' --index-url https://download.pytorch.org/whl/cpu && uv pip install --system -q voxcpm==2.0.3 'torchcodec==0.7.*' 'transformers<5' num2words==0.5.14; else sudo apt-get install -y -q espeak-ng > /dev/null; uv pip install --system -q 'torch==2.8.*' --index-url https://download.pytorch.org/whl/cpu; for n in 1 2 3; do uv pip install --system -q kokoro==0.9.4 soundfile pip https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl && break; sleep 15; done; fi
       - run: pip install -q --break-system-packages imageio-ffmpeg==0.6.0 && sudo ln -sf "$(python3 -c 'import imageio_ffmpeg as f; print(f.get_ffmpeg_exe())')" /usr/local/bin/ffmpeg; python tools/voice.py ${{ matrix.lang }} ${{ matrix.part }} ${{ matrix.parts }} ${{ matrix.lang == 'ar' && '14' || github.event_name == 'pull_request' && '2' || '13' }}
         env: { SHORTEST: "${{ github.event_name == 'pull_request' && '1' || '' }}" }
       - uses: actions/upload-artifact@v4
@@ -101,7 +103,7 @@ jobs:
       - id: go
         uses: actions/deploy-pages@v4
         with: { artifact_name: github-pages-voices }
-  # GitHub has not once started the schedule above for this repository, so each run asks for the next one.
+  # The watch on the news (alerts.yml) starts this workflow. If it has stopped, this starts it again: each keeps the other alive.
   next:
     needs: [make, publish-voices]
     if: "always() && needs.make.outputs.live && github.ref == 'refs/heads/main'"
@@ -109,5 +111,5 @@ jobs:
     timeout-minutes: 5
     permissions: { actions: write }
     steps:
-      - run: gh workflow run again.yml -R "$GITHUB_REPOSITORY"
+      - run: if [ "$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/alerts.yml/runs?per_page=10" --jq '[.workflow_runs[] | select(.status != "completed")] | length')" = 0 ]; then gh workflow run alerts.yml -R "$GITHUB_REPOSITORY"; fi
         env: { GH_TOKEN: "${{ github.token }}" }

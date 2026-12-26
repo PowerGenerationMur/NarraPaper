@@ -1,6 +1,6 @@
 /* Loaded in the Android and iPhone apps, and in the web version for iPhone (web/web.js). Gives the page two things:
    1. in the apps, speechSynthesis backed by the phone's own voices, with the position of every word;
-   2. NP_LIVE: news straight from the outlets' feeds, kept on the phone for 14 days. */
+   2. NP_LIVE: news straight from the outlets' feeds, kept on the phone for a month (two months for Iraq). */
 {
 const N = window.Native || window.NP_WEB;
 
@@ -36,7 +36,7 @@ readVoices();
 
 /* ---------- live news ---------- */
 const SITE = window.Native ? 'https://powergenerationmur.github.io/NarraPaper/' : '', VOICES = SITE + 'voice/';
-const KEEP_DAYS = 14, MAX = 2000, KEY = 'np-live';
+const KEEP_DAYS = 30, KEEP_IRAQ = 60, MAX = 2000, KEY = 'np-live';
 const { IRAQ, hash } = NPBreaking;
 const MIDEAST = /\bgaza|israel|palestin|west bank|lebanon|lebanese|beirut|hezbollah|syria|damascus|\biran|tehran|yemen|houthi|saudi|riyadh|qatar|kuwait|bahrain|emirates|\buae\b|\boman\b|\bjordan\b|egypt|cairo|hormuz|غزة|إسرائيل|اسرائيل|فلسطين|الضفة|لبنان|بيروت|حزب الله|سوريا|سورية|دمشق|إيران|ايران|طهران|اليمن|الحوثي|السعودية|(?<!\p{L})قطر(?!\p{L})|الكويت|البحرين|الإمارات|عمان|الأردن|(?<!\p{L})[بولف]?مصر(?!\p{L})|المصري|القاهرة|هرمز/iu;
 const waiting = {};
@@ -71,11 +71,11 @@ function parse(xml, f) {
     const img = https(media || (raw + full).match(/<img[^>]+src=["']([^"']+)/i)?.[1] || '').replace(/&amp;/g, '&').replace(/(ichef\.bbci\.co\.uk\/ace\/(?:standard|ws))\/\d+\//, '$1/800/');
     const known = plain(h), lead = story(raw), all0 = sentences((lead.startsWith(h) && !/^[,،]/.test(lead.slice(h.length)) ? lead.slice(h.length).replace(/^[\s.:|–-]+/, '') : lead).replace(/\s*(Read more:|The post |Continue reading|اقرأ أيضا).*$/s, '')).filter(x => !known.includes(plain(x))), body = f.open ? all0 : brief(all0);
     const all = h + ' ' + (body[0] || ''), region = IRAQ.test(h) || (f.region !== 'small' && IRAQ.test(all)) ? 'iraq' : f.region === 'iraq' || f.region === 'world' ? (MIDEAST.test(all) ? 'mideast' : 'world') : f.region;
-    return { id: hash(link.split('?')[0]), region, breaking: false, time: new Date(Math.min(time, Date.now())).toISOString(), photo: img && !f.nophoto ? { url: img, credit: f.name } : null, sources: [{ name: f.name, url: link, ...(f.open && { open: f.open, ...(by && !/@/.test(by) && { by }) }) }], lines: body.map(() => [0]), [f.lang]: { h, body } };
+    return { id: hash(link.split('?')[0]), region, breaking: false, time: new Date(Math.min(time, Date.now())).toISOString(), photo: img && !f.nophoto ? { url: img, credit: f.name } : null, sources: [{ name: f.name, url: link, ...(f.nophoto && { bare: true }), ...(f.open && { open: f.open, ...(by && !/@/.test(by) && { by }) }) }], lines: body.map(() => [0]), [f.lang]: { h, body } };
   }).filter(Boolean);
 }
 const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || { at: 0, stories: [] } } catch { return { at: 0, stories: [] } } };
-const store = x => { for (let k = x.stories.length; k > 0; k = k / 2 | 0) { try { localStorage.setItem(KEY, JSON.stringify({ at: x.at, stories: x.stories.slice(0, k) })); return } catch { } } };
+const store = x => { for (let k = x.stories.length; k > 0; k = k / 2 | 0) { try { localStorage.setItem(KEY, JSON.stringify({ at: x.at, watch: x.watch, stories: x.stories.slice(0, k) })); return } catch { } } };
 let box = load();
 const edition = extra => ({ date: 'live', updated: new Date(box.at || Date.now()).toISOString(), stories: box.stories, ...extra });
 window.NP_LIVE = {
@@ -93,7 +93,8 @@ window.NP_LIVE = {
   /* A picture as data, so that the page may draw on it. */
   image: url => new Promise((ok, no) => { const id = 'i' + ++n; waiting[id] = [ok, no]; N.image(id, url) }),
   save: (jpeg, name) => new Promise((ok, no) => { const id = 's' + ++n; waiting[id] = [ok, no]; N.savePhoto(id, jpeg, name) }),
-  canAlert: !!N.alerts,
+  /* Without an outlet to watch (alert in feeds.json) the app offers no alerts, rather than promise some that never come. */
+  get canAlert() { return !!N.alerts && !!box.watch },
   alerts: (mode, lang) => new Promise(ok => { const id = 'b' + ++n; waiting[id] = [ok, () => ok('denied')]; N.alerts(id, mode, lang) }),
   stale: () => Date.now() - box.at > 30 * 60e3,
   async refresh(progress) {
@@ -105,17 +106,17 @@ window.NP_LIVE = {
     if (failed === feeds.length) return edition({ ok: false });
     const before = new Set(old.keys());
     for (const s of fresh) { const o = old.get(s.id); if (o && !s.photo && o.photo) s.photo = o.photo; if (!o || o.region !== 'iraq') old.set(s.id, s); else old.set(s.id, { ...s, region: o.region }) }
-    const cut = Date.now() - KEEP_DAYS * 864e5, names = new Set(feeds.map(f => f.name));
-    const all = [...old.values()].filter(s => Date.parse(s.time) > cut && names.has(s.sources[0].name)).sort((a, b) => b.time.localeCompare(a.time)).filter(s => { const k = (s.en ? 'e' : 'a') + (s.en || s.ar).h.toLowerCase().replace(/[^\p{L}\p{N}]/gu, ''); return !titles.has(k) && titles.add(k) }).slice(0, MAX);
+    const cut = s => Date.now() - (s.region === 'iraq' ? KEEP_IRAQ : KEEP_DAYS) * 864e5, names = new Set(feeds.map(f => f.name));
+    const all = [...old.values()].filter(s => Date.parse(s.time) > cut(s) && names.has(s.sources[0].name)).sort((a, b) => b.time.localeCompare(a.time)).filter(s => { const k = (s.en ? 'e' : 'a') + (s.en || s.ar).h.toLowerCase().replace(/[^\p{L}\p{N}]/gu, ''); return !titles.has(k) && titles.add(k) }).slice(0, MAX);
     /* The same rule that sends the alerts decides what the page marks as breaking. */
     for (const lang of ['en', 'ar']) { const now = Date.now(), m = new Map(NPBreaking.find(all.filter(s => s[lang]).map(s => ({ id: s.id, h: s[lang].h, lang, name: s.sources[0].name, url: s.sources[0].url, time: Date.parse(s.time) })), now, true).map(x => [x.id, x])); for (const s of all) if (s[lang]) s.breaking = m.has(s.id) || (s.breaking && now - Date.parse(s.time) < 6 * 36e5) }
     const added = all.filter(s => !before.has(s.id)).length;
-    box = { at: Date.now(), stories: all }; store(box);
+    box = { at: Date.now(), stories: all, watch: feeds.some(f => f.alert) }; store(box);
     console.log(`NP_READY ${all.length} stories, ${added} new, ${all.filter(s => s.breaking).length} breaking, ${failed} of ${feeds.length} feeds failed, ${list.length} voices`); failures.forEach(x => console.log('NP_FAILED ' + x));
     { const b = all.find(s => s.en); if (b) console.log('NP_TOP ' + JSON.stringify({ id: b.id, lang: 'en' })) }
     return edition({ ok: true, added, failed });
   },
   /* Feeds without pictures: look the picture up on the story's own page when its card comes near. */
-  photos(stories, show) { for (const s of stories) { if (looked.has(s.id) || s.sources[0].open) continue; looked.add(s.id); head(s.sources[0].url).then(h => { const m = h.match(/<meta[^>]+property=["']og:image["'][^>]*content=["']([^"']+)/i) || h.match(/<meta[^>]+content=["']([^"']+)["'][^>]*property=["']og:image["']/i), u = m && https(m[1].replace(/&amp;/g, '&')); if (u) { s.photo = { url: u, credit: s.sources[0].name }; store(box); show(s) } }).catch(() => { }) } }
+  photos(stories, show) { for (const s of stories) { if (looked.has(s.id) || s.sources[0].bare || s.sources[0].open) continue; looked.add(s.id); head(s.sources[0].url).then(h => { const m = h.match(/<meta[^>]+property=["']og:image["'][^>]*content=["']([^"']+)/i) || h.match(/<meta[^>]+content=["']([^"']+)["'][^>]*property=["']og:image["']/i), u = m && https(m[1].replace(/&amp;/g, '&')); if (u) { s.photo = { url: u, credit: s.sources[0].name }; store(box); show(s) } }).catch(() => { }) } }
 };
 }

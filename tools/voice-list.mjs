@@ -9,15 +9,15 @@ w.console.log = () => { };
 w.fetch = async f => ({ json: async () => JSON.parse(read(f)) });
 w.NP_WEB = { get: (id, url) => queueMicrotask(() => map[url] ? w.NP_LIVE.got(id, true, read(map[url])) : w.NP_LIVE.got(id, false, 'missing')), head() { } };
 w.eval(read('breaking.js') + ';window.NPBreaking=NPBreaking'); w.eval(read('native.js'));
-const { stories } = await w.NP_LIVE.refresh(() => { }), now = Date.now(), DAY = 864e5, out = [];
+const { stories } = await w.NP_LIVE.refresh(() => { }), now = Date.now(), out = [];
 for (const lang of ['ar', 'en']) for (const region of ['iraq', 'world']) {
-  stories.filter(s => s[lang] && (region === 'iraq') === (s.region === 'iraq') && now - Date.parse(s.time) < 3 * DAY)
+  stories.filter(s => s[lang] && (region === 'iraq') === (s.region === 'iraq'))
     .forEach((s, i) => { const lines = [s[lang].h, ...s[lang].body]; out.push({ key: w.NP_LIVE.clip(lang, lines), lang, lines, turn: s.breaking ? i - 1000 : i }) });
 }
 out.sort((a, b) => a.turn - b.turn);
 const want = [...new Map(out.map(x => [x.key, x])).values()];
 const have = existsSync('voice/index.json') ? JSON.parse(readFileSync('voice/index.json', 'utf8')) : {}, version = JSON.parse(readFileSync('tools/voice-version.json', 'utf8')), todo = want.filter(x => (have[x.key]?.v ?? 1) < version[x.lang] || !have[x.key]);
-writeFileSync('voice-todo.json', JSON.stringify(todo));
+writeFileSync('voice-todo.json', JSON.stringify(todo)); writeFileSync('voice-want.json', JSON.stringify(want.map(x => x.key)));
 // As many machines as there is work for: Arabic is shared out by the line, English by the story. A pull request only tries one of each.
 const test = process.env.GITHUB_EVENT_NAME === 'pull_request', of = l => todo.filter(x => x.lang === l), jobs = [];
 for (const [lang, work, each, most] of [['ar', of('ar').reduce((n, x) => n + x.lines.length, 0), 3, 12], ['en', of('en').length, 4, 4]]) {

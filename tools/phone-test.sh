@@ -46,7 +46,7 @@ alerts() {
   adb shell cmd jobscheduler run -f app.narrapaper 1; for _ in $(seq 20); do adb logcat -d | grep -q 'NP_CHECK' && break; sleep 2; done
   adb logcat -d | grep NP_CHECK; adb logcat -d | grep -q 'NP_CHECK read [1-9]' || { echo "The background check read nothing"; return 1; }
 }
-step alerts || failed=1
+if grep -q '"alert":true' app/src/main/assets/feeds.json; then step alerts || failed=1; else echo "No outlet to watch for breaking news, so no alerts are offered."; fi
 # Pulling the left knob down makes the phone quieter.
 quieter() {
   adb shell cmd media_session volume --stream 3 --set 12 > /dev/null; adb shell input keyevent KEYCODE_VOLUME_UP; sleep 3; a=$(loudness)

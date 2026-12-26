@@ -8,3 +8,4 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: npm i --silent --no-save playwright-core && WAIT=13 xvfb-run -a node look.mjs
+      - run: git clone -q --depth 1 https://github.com/PowerGenerationMur/NarraPaper /tmp/m && cd /tmp/m && DRY=1 node tools/watch.mjs 1 | sed 's/^/LINK watch /'

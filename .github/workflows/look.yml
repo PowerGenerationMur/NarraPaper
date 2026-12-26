@@ -1,0 +1,10 @@
+name: Try the live site
+on: { push: { branches: [claude/look-live] } }
+permissions: { contents: read }
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: npm i --silent --no-save playwright-core && xvfb-run -a node look.mjs

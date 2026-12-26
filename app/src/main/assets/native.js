@@ -48,7 +48,7 @@ const text = html => { const d = new DOMParser().parseFromString(String(html || 
 const flat = s => s.replace(/\s+/g, ' ');
 const plain = s => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
 /* Agency datelines ("Shafaq News- Baghdad") are often a paragraph of their own. */
-const story = raw => { const ps = text(raw).split('\n'); if (/^(Shafaq News|شفق نيوز)/.test(ps[0])) { if (ps[0].length < 60 && ps.length > 1) ps.shift(); else ps[0] = ps[0].replace(/^(Shafaq News|شفق نيوز)[\s\-–ـ/]*/, '') } return ps.join(' ') };
+const story = raw => { const ps = text(raw).split('\n'); if (/^(Shafaq News|شفق نيوز)/.test(ps[0])) { if (ps[0].length < 60 && ps.length > 1) ps.shift(); else ps[0] = ps[0].replace(/^(Shafaq News|شفق نيوز)[\s\-–ـ/]*/, '') } return ps.join(' ').replace(/^European Commission .{0,40}?[A-Z][\w-]+, \d{1,2} \w+ \d{4}\s+(?=\S)/, '') };
 const sentences = s => { const out = []; let size = 0; for (const x of s.match(/[^.!?؟]+(?:[.!?؟]+(?=\s|$)["”»’)]*|$)|[^\s]+/g) || []) { const y = x.trim(); if (!y) continue; const last = out.length - 1; if (last >= 0 && (y.length < 25 || out[last].length < 25)) out[last] += ' ' + y; else out.push(y); size += y.length; if (size > 2600) break } return out.slice(0, 24).map(x => x.length > 900 ? x.slice(0, 900).replace(/\s+\S*$/, '') + '…' : x) };
 /* Only outlets that openly license their text (open in feeds.json) are shown at length. Of the others: the headline, a short quotation with the outlet's name, and the way to the full report. */
 const SHORT = 280, brief = a => { const out = []; let n = 0; for (const x of a) { if (n && n + x.length > SHORT) break; out.push(x.length > SHORT ? x.slice(0, SHORT).replace(/\s+\S*$/, '') + '…' : x); n += x.length } return out };
@@ -60,7 +60,7 @@ function parse(xml, f) {
   const items = [...d.getElementsByTagName('*')].filter(e => e.localName === 'item' || e.localName === 'entry');
   if (!items.length) throw Error('empty feed');
   return items.slice(0, 40).map(e => {
-    const link = https(one(e, 'link') || kids(e, 'link').map(x => x.getAttribute('href')).find(Boolean) || one(e, 'guid')), h = flat(text(one(e, 'title')));
+    const link = https(one(e, 'link') || kids(e, 'link').map(x => x.getAttribute('href')).find(Boolean) || one(e, 'guid')), h = flat(text(one(e, 'title'))).replace(/\s*\*+$/, '');
     const full = one(e, 'encoded'), raw = [one(e, 'description'), one(e, 'summary'), full, one(e, 'content')].reduce((a, b) => b.length > a.length && text(b).length > text(a).length ? b : a, '');
     const time = Date.parse(one(e, 'pubDate') || one(e, 'date') || one(e, 'published') || one(e, 'updated'));
     if (!link || !h || isNaN(time)) return null;

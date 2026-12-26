@@ -1,16 +1,15 @@
 name: Break announcements
 on: { push: { branches: [claude/break-voice] } }
-permissions: { contents: read }
+permissions: { contents: read, actions: read }
 jobs:
-  say:
+  pick:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
-    strategy: { fail-fast: false, matrix: { k: ["ar 1", "ar 2", "ar 3", "en 0"] } }
+    timeout-minutes: 20
+    env: { GH_TOKEN: "${{ github.token }}" }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
-      - run: sudo apt-get install -y -q ffmpeg libsndfile1 espeak-ng > /dev/null; pip install -q uv; if [ "${{ matrix.k }}" = "en 0" ]; then uv pip install --system -q 'torch==2.8.*' --index-url https://download.pytorch.org/whl/cpu; uv pip install --system -q kokoro==0.9.4 soundfile pip https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl; else uv pip install --system -q 'torch==2.8.*' 'torchaudio==2.8.*' --index-url https://download.pytorch.org/whl/cpu && uv pip install --system -q voxcpm==2.0.3 'torchcodec==0.7.*' 'transformers<5' soundfile; fi; python trial/say.py ${{ matrix.k }}
-      - run: echo "n=$(echo '${{ matrix.k }}' | tr ' ' -)" >> $GITHUB_ENV
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        with: { name: "say-${{ env.n }}", path: out }
+      - run: |
+          gh run download 51943004547 -D new && mkdir all && find new -name '*.wav' -exec mv {} all/ \;
+          sudo apt-get install -y -q ffmpeg libsndfile1 espeak-ng > /dev/null; pip install -q uv; uv pip install --system -q 'torch==2.8.*' --index-url https://download.pytorch.org/whl/cpu; uv pip install --system -q 'transformers<5' soundfile librosa; python trial/pick.py

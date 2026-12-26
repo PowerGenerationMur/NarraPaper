@@ -113,6 +113,6 @@ window.NP_LIVE = {
     return edition({ ok: true, added, failed });
   },
   /* Feeds without pictures: look the picture up on the story's own page when its card comes near. */
-  photos(stories, show) { for (const s of stories) { if (looked.has(s.id) || s.sources[0].open === 'MBN') continue; looked.add(s.id); head(s.sources[0].url).then(h => { const m = h.match(/<meta[^>]+property=["']og:image["'][^>]*content=["']([^"']+)/i) || h.match(/<meta[^>]+content=["']([^"']+)["'][^>]*property=["']og:image["']/i), u = m && https(m[1].replace(/&amp;/g, '&')); if (u) { s.photo = { url: u, credit: s.sources[0].name }; store(box); show(s) } }).catch(() => { }) } }
+  photos(stories, show) { for (const s of stories) { if (looked.has(s.id) || s.sources[0].open) continue; looked.add(s.id); head(s.sources[0].url).then(h => { const m = h.match(/<meta[^>]+property=["']og:image["'][^>]*content=["']([^"']+)/i) || h.match(/<meta[^>]+content=["']([^"']+)["'][^>]*property=["']og:image["']/i), u = m && https(m[1].replace(/&amp;/g, '&')); if (u) { s.photo = { url: u, credit: s.sources[0].name }; store(box); show(s) } }).catch(() => { }) } }
 };
 }

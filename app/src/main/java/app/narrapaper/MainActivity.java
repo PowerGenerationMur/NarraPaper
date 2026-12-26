@@ -398,10 +398,20 @@ public class MainActivity extends Activity {
         public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
             Uri u = r.getUrl();
             if (HOST.equals(u.getHost())) return false;
-            if ("https".equals(u.getScheme())) open(new Intent(Intent.ACTION_VIEW, u));
+            if ("https".equals(u.getScheme())) read(u);
             else if ("mailto".equals(u.getScheme())) open(new Intent(Intent.ACTION_SENDTO, u));
             return true;
         }
+    }
+
+    /** The outlet's own page, in the phone's browser but inside this app (a "custom tab"): one tap on the cross comes back to the story. */
+    private void read(Uri u) {
+        Bundle none = new Bundle();
+        none.putBinder("android.support.customtabs.extra.SESSION", null);
+        open(new Intent(Intent.ACTION_VIEW, u).putExtras(none)
+            .putExtra("android.support.customtabs.extra.TOOLBAR_COLOR", 0xFF3A2114)
+            .putExtra("android.support.customtabs.extra.TITLE_VISIBILITY", 1));
+        Log.i("NarraPaper", "NP_READER");
     }
 
     private void open(Intent i) {

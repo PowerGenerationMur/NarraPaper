@@ -11,8 +11,9 @@ adb shell settings put secure immersive_mode_confirmations confirmed
 snap() { adb exec-out screencap -p > "shots/$1.png"; }
 # tap LABEL: finds a button that is on the screen by its name. The page describes itself to Android only after a first request, so ask until it does.
 tap() {
-  for _ in 1 2 3 4 5; do
-    adb shell uiautomator dump /sdcard/ui.xml > /dev/null && adb pull /sdcard/ui.xml shots/ui.xml > /dev/null
+  for _ in 1 2 3 4 5 6; do
+    # A look that fails must not leave the last one behind: it would send the tap to where a button used to be.
+    adb shell 'rm -f /sdcard/ui.xml; uiautomator dump /sdcard/ui.xml' > /dev/null; adb pull /sdcard/ui.xml shots/ui.xml > /dev/null 2>&1 || { sleep 1; continue; }
     at=$(python3 tools/find-button.py "$1")
     if [ -n "$at" ]; then adb shell input tap $at; return 0; fi
     sleep 1
@@ -88,13 +89,23 @@ adb logcat -d | grep 'NP_' | tail -3 | cut -c1-200
 adb shell input keyevent BACK; sleep 1; adb shell input keyevent HOME; sleep 2; adb shell input keyevent HOME; sleep 4; snap 9-home; adb shell input swipe 540 1700 540 500 200; sleep 3; snap 9-icons; adb shell input keyevent HOME; sleep 1
 adb shell "am start -W -n app.narrapaper/.MainActivity --es story '$(adb logcat -d | grep -o 'NP_TOP .*' | tail -1 | sed 's/^NP_TOP //; s/", source.*//' | tr -d '\r')'"
 for _ in $(seq 10); do sleep 2; adb logcat -d | grep -q NP_OPENED && break; done; adb logcat -d | grep -q NP_OPENED || { echo "The alert did not open its story"; failed=1; }
+# The full report opens at the outlet's own site, over the story and inside the app; back returns to the story.
+reader() {
+  for _ in $(seq 14); do adb shell input swipe 540 1700 540 400 120; done; sleep 2  # to the very end, or the row of buttons covers the link
+  tap "Read the full report at*" || return 1; sleep 10; snap c-reader
+  adb logcat -d | grep -q NP_READER || return 1
+  adb shell dumpsys activity activities | grep -m1 -A25 'app.narrapaper' | grep -E 'Task\{|Hist|topResumed' | head -8
+  adb shell dumpsys activity activities | grep -m1 -E 'topResumedActivity|mResumedActivity' | tee shots/top.txt; ! grep -q 'app.narrapaper/' shots/top.txt || return 1
+  adb shell input keyevent BACK; sleep 3; adb shell dumpsys activity activities | grep -m1 -E 'topResumedActivity|mResumedActivity' | grep -q 'app.narrapaper/'
+}
+step reader || { echo "The full report did not open inside the app"; failed=1; }
 # A story that has a recording is read by the announcer.
 spoken() { adb logcat -d | grep -c 'with the announcer' || true; }
 announcer() {
   s=$(adb logcat -d | grep -o 'NP_RECORDED .*' | tail -1 | sed 's/^NP_RECORDED //; s/", source.*//' | tr -d '\r'); [ -n "$s" ] || { echo "::warning::No story here has a recording yet."; return 0; }
   adb shell input keyevent HOME; sleep 1; adb shell "am start -W -n app.narrapaper/.MainActivity --es story '$s'"; sleep 4
   # The story opens as text, over the radio.
-  was=$(spoken); tap "Reading options" && sleep 2 && tap "Read" && sleep 8 && [ "$(spoken)" -gt "$was" ]
+  was=$(spoken); tap "Reading options" && sleep 2 && { tap "Read" || tap "Continue" || { snap d-announcer; false; }; } && sleep 8 && [ "$(spoken)" -gt "$was" ]
 }
 step announcer || { echo "The announcer did not speak"; failed=1; }
 adb logcat -d > shots/log.txt
@@ -103,9 +114,9 @@ grep -E 'NP_RECORDINGS|NP_LOST|NP_SPEAKS|NP_WORD|NP_PHOTO|NP_VOICES|NP_AT|chromi
 pip install -q pillow && python3 - <<'P'
 import base64, glob, io
 from PIL import Image
-sheet = Image.new('RGB', (2170, 1340), 'grey')
-for i, f in enumerate(sorted(glob.glob('shots/*.png'))[:14]):
-    im = Image.open(f).convert('RGB'); im.thumbnail((300, 665)); sheet.paste(im, (i % 7 * 310, i // 7 * 670))
+sheet = Image.new('RGB', (2480, 1340), 'grey')
+for i, f in enumerate(sorted(glob.glob('shots/*.png'))[:16]):
+    im = Image.open(f).convert('RGB'); im.thumbnail((300, 665)); sheet.paste(im, (i % 8 * 310, i // 8 * 670))
 b = io.BytesIO(); sheet.save(b, 'JPEG', quality=62)
 print('SHEET ' + base64.b64encode(b.getvalue()).decode())
 P

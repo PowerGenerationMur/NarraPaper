@@ -1,14 +1,10 @@
-name: Break announcements
+name: Trial
 on: { push: { branches: [claude/break-voice] } }
-permissions: { contents: read, actions: read }
+permissions: { contents: read }
 jobs:
-  sample:
+  feeds:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
-    env: { GH_TOKEN: "${{ github.token }}" }
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-python@v5
-        with: { python-version: "3.12" }
-      - run: |
-          sudo apt-get install -y -q ffmpeg libsndfile1 espeak-ng > /dev/null; pip install -q uv; uv pip install --system -q 'torch==2.8.*' 'torchaudio==2.8.*' --index-url https://download.pytorch.org/whl/cpu && uv pip install --system -q voxcpm==2.0.3 'torchcodec==0.7.*' 'transformers<5' catt-tashkeel==1.0.2; python trial/sample.py
+      - run: node trial/feeds.mjs

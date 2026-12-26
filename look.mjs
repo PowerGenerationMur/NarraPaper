@@ -1,7 +1,14 @@
-import { createRequire } from 'node:module';
-const { chromium } = createRequire(import.meta.url)('playwright-core'), A = 'https://narrapaper.pages.dev';
-console.log('LINK phones kept now', await fetch(A + '/phones').then(r => r.json()).then(x => x.length));
-const b = await chromium.launch({ channel: 'chrome', args: ['--autoplay-policy=no-user-gesture-required'] }), p = await b.newPage({ locale: 'ar-IQ', viewport: { width: 390, height: 844 } });
-await p.goto(A + '/'); await p.waitForTimeout(9000); await p.evaluate(() => { document.getElementById('want').hidden = true });
-for (let i = 0; i < 4; i++) { await p.click('#kp'); const t = Date.now(); let s; do { await p.waitForTimeout(400); s = await p.evaluate(() => [document.getElementById('radio').classList.contains('live'), !!document.querySelector('#rl .now'), document.getElementById('rq').textContent, document.getElementById('toast').textContent]) } while (!(s[0] && s[1]) && Date.now() - t < 9000); console.log('LINK play', Date.now() - t, 'ms', JSON.stringify(s)); await p.click('#kp'); await p.waitForTimeout(500); await p.click('#kt'); await p.waitForTimeout(1500) }
+// Looks at the address clients get, as a phone would.
+import { chromium, devices } from 'playwright-core';
+const U='https://narrapaper.pages.dev/', say=(...a)=>console.log('LINK',...a), j=async p=>{try{const r=await fetch(U+p,{cache:'no-store'});return [r.status,await r.text()]}catch(e){return [0,e.message]}};
+for(const p of['version.json','build.json','breaks/breaks.json','voice/index.json']){const [s,t]=await j(p);say(p,s,t.length,t.slice(0,220).replace(/\s+/g,' '))}
+{const r=await fetch(U+'NarraPaper.apk',{method:'HEAD',redirect:'follow'});say('apk',r.status,r.url.slice(0,80),r.headers.get('content-length'),r.headers.get('content-type'))}
+const b=await chromium.launch({channel:'chrome'});
+for(const [n,d,l] of[['iphone',devices['iPhone 13'],'ar-IQ'],['android',devices['Pixel 7'],'ar-IQ']]){
+ const c=await b.newContext({...d,defaultBrowserType:undefined,locale:l,timezoneId:'Asia/Baghdad'}),p=await c.newPage();p.on('pageerror',e=>say(n,'rror',e.message));
+ await p.goto(U+'get');await p.waitForTimeout(1500);say(n,'get',(await p.innerText('body')).replace(/\s+/g,' ').slice(0,500));say(n,'hrefs',await p.$$eval('a',a=>a.map(x=>x.href).join(' ')),'github shown:',/github/i.test(await p.innerText('body')));
+ await p.goto(U);await p.waitForFunction(()=>/\/\s*\d+|\d+\s*\//.test(document.body.innerText),null,{timeout:60000}).catch(()=>say(n,'no stories'));await p.waitForTimeout(4000);
+ say(n,'app',(await p.innerText('body')).replace(/\s+/g,' ').slice(0,500));
+ say(n,'outlets',await p.evaluate(()=>{const x=window.NP_LIVE?.cached?.()?.stories||[],o={};x.forEach(s=>{const k=(s.ar?'ar ':'en ')+(s.region==='iraq'?'iraq ':'world ')+s.sources[0].name;o[k]=(o[k]||0)+1});return JSON.stringify(o)}))
+}
 await b.close();

@@ -91,8 +91,8 @@ adb shell "am start -W -n app.narrapaper/.MainActivity --es story '$(adb logcat 
 for _ in $(seq 10); do sleep 2; adb logcat -d | grep -q NP_OPENED && break; done; adb logcat -d | grep -q NP_OPENED || { echo "The alert did not open its story"; failed=1; }
 # The full report opens at the outlet's own site, over the story and inside the app; back returns to the story.
 reader() {
-  for _ in $(seq 14); do adb shell input swipe 540 1700 540 400 120; done; sleep 2  # to the very end, or the row of buttons covers the link
-  tap "Read the full report at*" || return 1; sleep 10; snap c-reader
+  # An openly licensed story has the link under its first line too; the others only at the very end, below the row of buttons.
+  tap "Read the full report at*" || { for _ in $(seq 25); do adb shell input swipe 540 1700 540 400 120; done; sleep 2; tap "Read the full report at*"; } || return 1; sleep 10; snap c-reader
   adb logcat -d | grep -q NP_READER || return 1
   adb shell dumpsys activity activities | grep -m1 -A25 'app.narrapaper' | grep -E 'Task\{|Hist|topResumed' | head -8
   adb shell dumpsys activity activities | grep -m1 -E 'topResumedActivity|mResumedActivity' | tee shots/top.txt; ! grep -q 'app.narrapaper/' shots/top.txt || return 1

@@ -9,7 +9,7 @@ adb shell settings put global hide_error_dialogs 1
 snap() { adb exec-out screencap -p > "shots-update/$1.png"; }
 version() { adb shell dumpsys package app.narrapaper | grep -o 'versionCode=[0-9]*' | head -1 | cut -d= -f2; }
 tap() {
-  for _ in $(seq 8); do
+  for _ in $(seq 14); do
     adb shell uiautomator dump /sdcard/ui.xml > /dev/null && adb pull /sdcard/ui.xml shots-update/ui.xml > /dev/null && cp shots-update/ui.xml shots/ui.xml
     at=$(python3 tools/find-button.py "$1"); if [ -n "$at" ]; then adb shell input tap $at; return 0; fi; sleep 1
   done; echo "Could not find: $1"; return 1

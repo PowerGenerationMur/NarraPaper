@@ -122,13 +122,22 @@ public class MainActivity extends Activity {
         now = this;
         if (update != null) { if (failed != null) updateFailed(); else if (!installing) demand(); return; }
         if (later || System.currentTimeMillis() - asked < 600_000) return;
+        look(6);
+    }
+
+    /** Asks for the newest version. The connection may still be waking up when the app opens, so a check that fails is made again. */
+    private void look(int tries) {
         asked = System.currentTimeMillis();
         pool.execute(() -> {
             try {
                 int n = Update.newest(this);
                 Log.i("NarraPaper", "NP_UPDATE newest " + n + ", this " + Update.mine(this));
                 if (n > Update.mine(this)) runOnUiThread(() -> { newest = n; if (now == this) demand(); else asked = 0; });
-            } catch (Exception e) { asked = 0; Log.i("NarraPaper", "NP_UPDATE " + e.getMessage()); }
+            } catch (Exception e) {
+                asked = 0;
+                Log.i("NarraPaper", "NP_UPDATE " + e.getMessage());
+                if (tries > 1) runOnUiThread(() -> root.postDelayed(() -> { if (now == this && update == null && asked == 0) look(tries - 1); }, 5000));
+            }
         });
     }
 
@@ -390,6 +399,7 @@ public class MainActivity extends Activity {
             Uri u = r.getUrl();
             if (HOST.equals(u.getHost())) return false;
             if ("https".equals(u.getScheme())) open(new Intent(Intent.ACTION_VIEW, u));
+            else if ("mailto".equals(u.getScheme())) open(new Intent(Intent.ACTION_SENDTO, u));
             return true;
         }
     }

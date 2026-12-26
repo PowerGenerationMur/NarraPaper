@@ -21,7 +21,7 @@ def words(text):
     text = re.sub(r'https?://\S+', '', text)
     if LANG == 'en':
         return text
-    from num2words import num2words
+    from arabic import figures
     text = re.sub('[\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]', '', text)
     for a, b in {'؛': '،', 'ژ': 'ج', 'گ': 'ك', 'ک': 'ك', 'چ': 'تش', 'پ': 'ب', 'ڤ': 'ف', 'ی': 'ي', 'ھ': 'ه', 'ە': 'ه', 'ێ': 'ي', 'ۆ': 'و', 'ڕ': 'ر', 'ڵ': 'ل'}.items():
         text = text.replace(a, b)
@@ -31,20 +31,13 @@ def words(text):
     text = re.sub(r'^قتل(ت?)(?= )', r'قُتل\1', text)
     text = re.sub(r'\d{1,3}(?:\.\d{3}){2,}', lambda m: m[0].replace('.', ''), text)
     text = re.sub(r'(\d+(?:\.\d+)?)\s*%', r'\1 بالمئة', text)
-    text = re.sub(r'\$\s*(\d+(?:\.\d+)?)|(\d+(?:\.\d+)?)\s*\$', lambda m: (m[1] or m[2]) + ' دولار', text)
+    text = re.sub(r'\$\s*(\d+(?:\.\d+)?)((?:\s+(?:ألف|آلاف|مليون|ملايين|مليار|مليارات|تريليون))?)|(\d+(?:\.\d+)?)((?:\s+(?:ألف|آلاف|مليون|ملايين|مليار|مليارات|تريليون))?)\s*\$', lambda m: (m[1] or m[3]) + (m[2] or m[4] or '') + ' دولار', text)
     text = re.sub(r'(?<=\d)\s*[-–]\s*(?=\d)', ' إلى ', text)
     text = re.sub(r'(?<!\d)(\d{1,2}):(\d{2})(?!\d)', lambda m: m[1] + (' و' + m[2] if int(m[2]) else ''), text)
     text = re.sub(r'(?<=[^\W\d])-(?=\d)', ' ', text).replace('بـ', 'ب')
-    def figure(m):
-        whole, _, part = m[0].partition('.')
-        if len(whole) > 12:
-            return ' '.join(whole)
-        said = num2words(int(whole), lang='ar')
-        if part:
-            said += ' فاصلة ' + ' '.join(['صفر'] * (len(part) - len(part.lstrip('0'))) + ([num2words(int(part), lang='ar')] if int(part) else []))
-        said = re.sub(r'\bألفا$', 'ألفان', re.sub(r'\bو ', 'و', said))
-        return ('' if re.search(r'[وبلكـ]$', text[:m.start()]) else ' ') + said + ' '
-    return re.sub(r' {2,}', ' ', re.sub(r'\d+(?:\.\d+)?', figure, text)).strip()
+    text = re.sub(r'\s*\([^()\u0621-\u064a]*[A-Za-z][^()\u0621-\u064a]*\)', '', text)  # A foreign name after its Arabic spelling is said once.
+    text = re.sub(r'(ين|عشر) (دولار|دينار)(?=[\s،.؛]|$)', r'\1 \2اً', figures(text))
+    return re.sub(r' {2,}', ' ', text).strip()
 
 def pieces(text):
     """Long lines in parts of a few sentences or clauses: the voice may lose its way in a very long one."""

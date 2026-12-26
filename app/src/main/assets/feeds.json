@@ -1,9 +1,6 @@
 [
-{"name":"Shafaq News","lang":"en","region":"iraq","url":"https://shafaq.com/rss/en","alert":true},
-{"name":"Shafaq News","lang":"ar","region":"iraq","url":"https://shafaq.com/rss/ar","alert":true},
-{"name":"Al Mada","lang":"ar","region":"iraq","url":"https://almadapaper.net/feed/","alert":true},
-{"name":"Baghdad Today","lang":"ar","region":"iraq","url":"https://baghdadtoday.news/rss","alert":true},
 {"name":"Global Voices","lang":"en","region":"small","url":"https://globalvoices.org/feed/","open":"CC BY 3.0","nophoto":true},
+{"name":"Global Voices","lang":"en","region":"iraq","url":"https://globalvoices.org/-/world/middle-east-north-africa/iraq/feed/","open":"CC BY 3.0","nophoto":true},
 {"name":"Global Voices","lang":"ar","region":"small","url":"https://ar.globalvoices.org/feed/","open":"CC BY 3.0","nophoto":true},
 {"name":"SciDev.Net","lang":"ar","region":"small","url":"https://www.scidev.net/mena/mena_rss.xml","open":"CC BY 3.0","nophoto":true},
 {"name":"SciDev.Net","lang":"en","region":"small","url":"https://www.scidev.net/global/global_rss.xml","open":"CC BY 2.0","nophoto":true},

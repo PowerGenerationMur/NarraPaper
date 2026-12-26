@@ -11,14 +11,14 @@ adb shell settings put secure immersive_mode_confirmations confirmed
 snap() { adb exec-out screencap -p > "shots/$1.png"; }
 # tap LABEL: finds a button that is on the screen by its name. The page describes itself to Android only after a first request, so ask until it does.
 tap() {
-  for _ in 1 2 3 4 5 6; do
+  for _ in $(seq 10); do
     # A look that fails must not leave the last one behind: it would send the tap to where a button used to be.
-    adb shell 'rm -f /sdcard/ui.xml; uiautomator dump /sdcard/ui.xml' > /dev/null; adb pull /sdcard/ui.xml shots/ui.xml > /dev/null 2>&1 || { sleep 1; continue; }
+    said=$(adb shell 'rm -f /sdcard/ui.xml; uiautomator dump /sdcard/ui.xml' 2>&1); adb pull /sdcard/ui.xml shots/ui.xml > /dev/null 2>&1 || { sleep 1; continue; }
     at=$(python3 tools/find-button.py "$1")
     if [ -n "$at" ]; then adb shell input tap $at; return 0; fi
     sleep 1
   done
-  echo "Could not find the button: $1"; return 1
+  echo "Could not find the button: $1. The last look said: $said. On the screen: $(grep -o 'content-desc="[^"]\+"\|text="[^"]\+"' shots/ui.xml 2>/dev/null | head -40 | tr '\n' ' ' | cut -c1-900)"; return 1
 }
 open_app() { adb shell am start -W -n app.narrapaper/.MainActivity; }
 # The emulator's Google Play services restart once while they update themselves, and Android then closes every app that uses their fonts.
@@ -46,11 +46,11 @@ alerts() {
   adb shell cmd jobscheduler run -f app.narrapaper 1; for _ in $(seq 20); do adb logcat -d | grep -q 'NP_CHECK' && break; sleep 2; done
   adb logcat -d | grep NP_CHECK; adb logcat -d | grep -q 'NP_CHECK read [1-9]' || { echo "The background check read nothing"; return 1; }
 }
-step alerts || failed=1
+if grep -q '"alert":true' app/src/main/assets/feeds.json; then step alerts || failed=1; else echo "No outlet to watch for breaking news, so no alerts are offered."; fi
 # Pulling the left knob down makes the phone quieter.
 quieter() {
   adb shell cmd media_session volume --stream 3 --set 12 > /dev/null; adb shell input keyevent KEYCODE_VOLUME_UP; sleep 3; a=$(loudness)
-  adb shell uiautomator dump /sdcard/ui.xml > /dev/null && adb pull /sdcard/ui.xml shots/ui.xml > /dev/null; set -- $(python3 tools/find-button.py "$1"); [ $# = 2 ] || return 1
+  name=$1; set --; for _ in $(seq 6); do adb shell uiautomator dump /sdcard/ui.xml > /dev/null && adb pull /sdcard/ui.xml shots/ui.xml > /dev/null; set -- $(python3 tools/find-button.py "$name"); [ $# = 2 ] && break; sleep 1; done; [ $# = 2 ] || return 1
   adb shell input swipe $1 $(($2 - 60)) $1 $(($2 + 70)) 500; sleep 2; b=$(loudness); echo "The volume knob moved the phone from $a to $b"; [ "$b" -lt "$a" ]
 }
 loudness() { adb shell cmd media_session volume --stream 3 --get | grep -o 'volume is [0-9]*' | grep -o '[0-9]*'; }
@@ -82,7 +82,7 @@ side() {
 }
 adb shell input keyevent BACK; sleep 1; adb shell input keyevent BACK; sleep 1; open_app; sleep 6
 # The page may have started anew, and a tap that comes too early is lost: tap until the other language is offered.
-for _ in 1 2 3; do tap "English" || break; sleep 2; tap "Reading options" && { sleep 1; adb shell input keyevent BACK; break; }; done; sleep 2
+for _ in 1 2 3; do tap "English" || true; sleep 2; tap "Reading options" && { sleep 1; adb shell input keyevent BACK; break; }; done; sleep 2
 step side "Listen or pause" || failed=1; adb shell settings put system user_rotation 0; sleep 2
 adb logcat -d | grep 'NP_' | tail -3 | cut -c1-200
 # A tap on an alert brings its story to the app.
@@ -91,8 +91,8 @@ adb shell "am start -W -n app.narrapaper/.MainActivity --es story '$(adb logcat 
 for _ in $(seq 10); do sleep 2; adb logcat -d | grep -q NP_OPENED && break; done; adb logcat -d | grep -q NP_OPENED || { echo "The alert did not open its story"; failed=1; }
 # The full report opens at the outlet's own site, over the story and inside the app; back returns to the story.
 reader() {
-  for _ in $(seq 14); do adb shell input swipe 540 1700 540 400 120; done; sleep 2  # to the very end, or the row of buttons covers the link
-  tap "Read the full report at*" || return 1; sleep 10; snap c-reader
+  # An openly licensed story has the link under its first line too; the others only at the very end, below the row of buttons.
+  tap "Read the full report at*" || { for _ in $(seq 25); do adb shell input swipe 540 1700 540 400 120; done; sleep 2; tap "Read the full report at*"; } || return 1; sleep 10; snap c-reader
   adb logcat -d | grep -q NP_READER || return 1
   adb shell dumpsys activity activities | grep -m1 -A25 'app.narrapaper' | grep -E 'Task\{|Hist|topResumed' | head -8
   adb shell dumpsys activity activities | grep -m1 -E 'topResumedActivity|mResumedActivity' | tee shots/top.txt; ! grep -q 'app.narrapaper/' shots/top.txt || return 1

@@ -98,17 +98,19 @@ public class Alerts extends JobService {
         String lang = p.getString("lang", "en");
         JSONArray feeds = new JSONArray(asset("feeds.json")), pages = new JSONArray();
         ExecutorService pool = Executors.newFixedThreadPool(4);
+        int asked = 0;
         try {
             List<Future<JSONObject>> all = new ArrayList<>();
             for (int i = 0; i < feeds.length(); i++) {
                 JSONObject f = feeds.getJSONObject(i);
                 if (f.optBoolean("alert") && lang.equals(f.getString("lang"))) all.add(pool.submit(() -> new JSONObject().put("feed", f).put("text", fetch(f.getString("url")))));
             }
+            asked = all.size();
             for (Future<JSONObject> x : all) try { pages.put(x.get()); } catch (java.util.concurrent.ExecutionException e) { Log.i(TAG, "NP_CHECK missed a feed: " + e.getCause()); }
         } finally {
             pool.shutdownNow();
         }
-        if (pages.length() == 0) throw new IOException("no outlet answered");
+        if (pages.length() == 0 && asked > 0) throw new IOException("no outlet answered");
         return asset("breaking.js") + "\nJSON.stringify(NPBreaking.check(" + pages + "," + JSONObject.quote(p.getString("mode", "off")) + "," + JSONObject.quote(lang) + "," + p.getString("told", "[]") + "," + System.currentTimeMillis() + "))";
     }
 

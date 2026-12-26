@@ -31,7 +31,7 @@ jobs:
       - id: list
         run: ln -s dist/voice voice && npm install --no-save --silent jsdom@26 && node tools/voice-list.mjs
       - uses: actions/upload-artifact@v4
-        with: { name: todo, path: voice-todo.json }
+        with: { name: todo, path: "voice-*.json" }
   publish:
     needs: make
     if: needs.make.outputs.live && github.ref == 'refs/heads/main' && (needs.make.outputs.todo == '0' || needs.make.outputs.todo > 60 || github.event_name == 'push')

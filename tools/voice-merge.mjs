@@ -1,4 +1,4 @@
-// Puts the recordings together in voice/: the ones kept from before, and the new ones in new/. Drops what is older than three days or beyond the size limit.
+// Puts the recordings together in voice/: the ones kept from before, and the new ones in new/. Drops what the news has not needed for three days (voice-want.json, from voice-list.mjs), and what is beyond the size limit.
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 const DAYS = 3, MOST = 500e6, json = f => existsSync(f) ? JSON.parse(readFileSync(f, 'utf8')) : {};
 mkdirSync('voice', { recursive: true });
@@ -8,9 +8,10 @@ for (const d of existsSync('new') ? readdirSync('new') : []) for (const f of rea
 }
 // Recordings by an earlier announcer go, so that a language never has two voices.
 const since = json('tools/voice-version.json').sameAnnouncerSince; for (const k in all) if ((all[k].v ?? 1) < since[k.slice(0, 2)]) delete all[k];
+const wanted = json('voice-want.json'); if (Array.isArray(wanted)) for (const k of wanted) if (all[k]) all[k].seen = Math.round(Date.now() / 1000);
 let size = 0; const kept = {};
-for (const [k, v] of Object.entries(all).sort((a, b) => b[1].at - a[1].at)) {
-  const f = `voice/${k}.mp3`; if (!existsSync(f) || Date.now() / 1000 - v.at > DAYS * 86400) continue;
+for (const [k, v] of Object.entries(all).sort((a, b) => (b[1].seen ?? b[1].at) - (a[1].seen ?? a[1].at))) {
+  const f = `voice/${k}.mp3`; if (!existsSync(f) || Date.now() / 1000 - (v.seen ?? v.at) > DAYS * 86400) continue;
   size += statSync(f).size; if (size > MOST) break; kept[k] = v;
 }
 for (const f of readdirSync('voice')) if (f.endsWith('.mp3') && !kept[f.slice(0, -4)]) rmSync('voice/' + f);

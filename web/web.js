@@ -7,7 +7,8 @@
   const answer = (id, p) => p.then(x => NP_LIVE.got(id, true, x), e => NP_LIVE.got(id, false, e.message));
   const iphone = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   window.NP_WEB = {
-    get: (id, url) => answer(id, index().then(m => { if (!m[url]) throw Error('this feed did not answer'); return file(m[url], 'text') })),
+    /* Prices come straight from their sources, which allow it. */
+    get: (id, url) => answer(id, /^https:\/\/(api\.gold-api\.com|raw\.githubusercontent\.com|cdn\.jsdelivr\.net)\//.test(url) ? fetch(url).then(r => { if (!r.ok) throw Error('HTTP ' + r.status); return r.text() }) : index().then(m => { if (!m[url]) throw Error('this feed did not answer'); return file(m[url], 'text') })),
     head: (id, url) => answer(id, (pics ??= file('feeds/pictures.json', 'json')).then(m => { if (!m[url]) throw Error('no picture'); return `<meta property="og:image" content="${m[url].replace(/&/g, '&amp;').replace(/"/g, '&quot;')}">` })),
     /* True in an iPhone's browser, false once the page is opened from the Home Screen. */
     browser: () => iphone && !navigator.standalone && !matchMedia('(display-mode: standalone)').matches

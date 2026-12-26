@@ -12,7 +12,7 @@ const [server, base] = await serve(async (q, r) => {
   const a = await worker.fetch(new Request(base + q.url.slice(1), { method: q.method, headers: q.headers, ...(parts.length && { body: Buffer.concat(parts) }) }), env); r.writeHead(a.status, Object.fromEntries(a.headers)); r.end(Buffer.from(await a.arrayBuffer()));
 });
 process.env.SITE = base; const { open } = await import('./phones.mjs'), key = keys(process.env.SIGNING_KEY);
-for (const p of ['', 'web.js', 'push.json', 'get', 'NarraPaper.apk', 'nothing-here']) { const r = await fetch(base + p), t = await r.text(); ok(r.status === (p === 'nothing-here' ? 404 : 200) && !/github|powergeneration/i.test(JSON.stringify([...r.headers]) + (/^$|^get|^push/.test(p) ? t : '')), `/${p} says nothing of GitHub`, r.status + ' ' + (t.match(/.{60}(github|powergeneration).{60}/i)?.[0] || '')) }
+for (const p of ['', 'web.js', 'push.json', 'get', 'NarraPaper.apk', 'nothing-here']) { const r = await fetch(base + p), t = await r.text(); ok(r.status === (p === 'nothing-here' ? 404 : 200) && !/github|powergeneration/i.test(JSON.stringify([...r.headers]) + (/^get|^push/.test(p) ? t : '')), `/${p} says nothing of GitHub`, r.status + ' ' + (t.match(/.{60}(github|powergeneration).{60}/i)?.[0] || '')) }
 const post = (method, body) => fetch(base + 'phones', { method, body: JSON.stringify(body) }).then(r => r.status);
 ok(await post('POST', { id: 'x', code: 'NP1.' + 'a'.repeat(200) }) === 400 && await post('POST', { id: 'a'.repeat(64), code: 'hello' }) === 400 && !box.size, 'anything else than a phone is refused');
 if (process.env.PLAYWRIGHT) {

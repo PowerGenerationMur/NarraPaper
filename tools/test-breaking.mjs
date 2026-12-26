@@ -21,6 +21,7 @@ ok('the fourth and the fifth of a day must be graver', !ask([page('One', 'ar', [
 ok('never more than five a day', !ask(strike, 'en', told(3, 6, 9, 12, 15)));
 const night = p => ({ ...p, text: p.text.replace(/<pubDate>(.*?)</g, (_, d) => `<pubDate>${new Date(Date.parse(d) + 9 * 36e5).toUTCString()}<`) });
 ok('at night only the gravest', !ask(small.map(night), 'en', [], now + 9 * 36e5) && ask(strike.map(night), 'en', [], now + 9 * 36e5));
+ok('the sections of an outlet tell news from abroad', B.local('مصرع 12 شخصاً بحريق كبير في فندق', 'أمـن') && !B.local('مصرع 12 شخصاً بحريق كبير في فندق', 'المنطقة والعالم') && B.local('الأمم المتحدة تفتح مكتباً في بغداد', 'المنطقة والعالم'));
 ok('nothing when it is off', !ask(strike, 'en', [], now, 'off'));
 ok('a broken feed does no harm', ask([{ feed: { name: 'x', lang: 'en' }, text: '<html>sorry' }, ...strike]));
 const all = (...hs) => B.find(hs.map((h, i) => ({ id: i, h, lang: 'en', name: 'N' + i, url: `https://n${i}.com/news/${i}`, time: now - 6e5 })), now);

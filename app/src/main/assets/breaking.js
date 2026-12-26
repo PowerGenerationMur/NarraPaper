@@ -11,7 +11,9 @@ var NPBreaking = (() => {
   /* How much a headline from Iraq weighs. Alerts are for the few events of a day that everybody there would want to know at once,
      so an event gains points for its kind, its victims, its place and each outlet that carries it, and loses them for talk about an event.
      The Arabic is written the way fold() leaves it. */
-  const ELSE = /لبنان|بيروت|ايران|طهران|هرمز|سوريا|سوري|دمشق|حلب|درعا|الحسكه|كوباني|اليمن|تعز|حوثي|اسرائيل|غزه|حماس|تركيا|انقره|السعودي|الرياض|الكويت|الامارات|قطر|عمان|الاردن|مصر|روسي|كييف|موسكو|اوكراني|اميرك|امريك|واشنطن|ترامب|ترمب|كوبا|البرازيل|الكونغو|اليابان|الصين|الهند|اوروب|فرنسا|بريطاني|افغان|باكستان|السودان|ليبيا|\b(?:leban|beirut|iran|tehran|irgc|hormuz|syria|damasc|aleppo|hasakah|kobani|azaz|yemen|houthi|taiz|israel|gaza|hamas|turk|saudi|jubail|kuwait|emirat|uae|qatar|oman|jordan|egypt|russia|ukrain|kyiv|moscow|us\b|american|washington|trump|cuba|brazil|congo|japan|china|india|europe|france|afghan|pakistan|sudan|libya)/i;
+  const ELSE = /(?:^|[^\u0621-\u064a])(?:[وفبلك]|لل)?(?:ال)?(?:لبنان|بيروت|ايران|طهران|هرمز|سوريا|سوري|دمشق|حلب|درعا|الحسكه|كوباني|يمن|تعز|حوثي|اسرائيل|غزه|حماس|تركيا|تركي|انقره|اسطنبول|سعودي|رياض|كويت|امارات|قطر|عمان|اردن|مصر|القاهره|روسيا|روسي|كييف|موسكو|اوكراني|اميركا|اميركي|امريكا|امريكي|واشنطن|ترامب|ترمب|كوبا|برازيل|كونغو|يابان|صين|هند|اوروبا|اوروبي|فرنسا|فرنسي|بريطاني|افغانستان|افغاني|باكستان|سودان|ليبيا|ليبي|تونس|جزاير|مغرب|صومال|اثيوبيا|نيجيريا|كينيا|افريقيا|فنزويلا|مكسيك|كولومبيا|ارجنتين|كندا|كندي|استراليا|اندونيسيا|فلبين|تايوان|كوريا|كوري|تايلاند|ماليزيا|فيتنام|نيبال|بنغلاديش|كازاخستان|اذربيجان|ارمينيا|جورجيا|المانيا|الماني|برلين|لندن|باريس|ايطاليا|ايطالي|روما|اسبانيا|اسباني|يونان|بولندا|رومانيا|سويد|هولندا|بلجيكا|سويسرا|نمسا|فلسطين|قدس|الضفه|صنعاء|عدن|دبي|الدوحه|بحرين|نيويورك)(?:ي|يه|ه|ين|ون|يين|يون|ا)?(?![\u0621-\u064a])|\b(?:leban|beirut|iran|tehran|irgc|hormuz|syria|damasc|aleppo|hasakah|kobani|azaz|yemen|houthi|taiz|israel|gaza|hamas|turk|saudi|jubail|kuwait|emirat|uae|qatar|oman|jordan|egypt|russia|ukrain|kyiv|moscow|us\b|american|washington|trump|cuba|brazil|congo|japan|china|india|europe|france|afghan|pakistan|sudan|libya|tunisia|algeria|morocc|somali|ethiopia|nigeria|kenya|africa|venezuel|mexic|colombia|argentin|canad|australia|indonesia|philippin|taiwan|korea|thai|malaysia|vietnam|nepal|banglad|kazakh|azerbaijan|armenia|german|berlin|london|paris|ital|rome|spain|spanish|greece|greek|poland|romania|swed|dutch|belgi|swiss|austria|palestin|jerusalem|west bank|sanaa|aden\b|dubai|doha|bahrain|new york)/i;
+  /* The outlets' own sections for news that is not from Iraq, or not about events. */
+  const ABROAD = /سوريا|المنطقه|العالم|دولي|عربي|منوع|رياضه|syria|middle.east|international|world|sport|variet/i;
   const POINTS = [
     [12, /(?:اغتيال|استقاله|اقاله|وفاه|مقتل|استشهاد) (?:رييس (?:الوزراء|الجمهوريه|البرلمان|مجلس النواب|الحكومه)|المرجع|السيستاني)|انقلاب عسكري|حاله الطواري|(?:prime minister|\bpm\b|president|speaker|sistani).{0,20}(?:resigns|dies|killed|assassinated|dismissed)|\bcoup\b|state of emergency/i],
     [6, /(?:رفع|اعلان|تعلن|يعلن|يوجه|توجه).{0,30}(?:الانذار|انذار|الاستعداد القتالي|الطواري)|حظر (?:ال)?تجو|محاوله انقلاب|اغتيال|زلزال (?:بقوه [5-9]|قوي|مدمر)|(?:اغلاق|تعليق|توقف|ايقاف) .{0,20}(?:الاجواء|المجال الجوي|مطار|الرحلات الجويه)|(?:استقاله|اقاله|وفاه|مقتل|استشهاد) (?:وزير|محافظ|قايد)|military alert|highest (?:level of )?alert|curfew|assassinat(?:ed|ion of)|(?:airport|airspace|flights).{0,20}(?:clos|suspend|halt)|(?:minister|governor).{0,20}(?:resigns|dies|killed|dismissed|sacked)/i],
@@ -27,6 +29,8 @@ var NPBreaking = (() => {
     [-6, /انتحار|حادث سير|حوادث سير|نزاع عشايري|علي يد|غاز مدفاه|مدفي|مشاجره|مخدرات|الكتروني|مباريات|suicide|traffic|tribal|drug|heater|cyber/i],
     [-3, /^(?!(?:مصدر|مصادر|الاعلام الامني|عاجل|خليه الاعلام|source|breaking|urgent)[^:]{0,14}:)[^:"]{3,45}: /i]
   ];
+  /* An Iraqi outlet seldom names Iraq in its own news, but does name other countries. */
+  const local = (h, sections) => IRAQ.test(h) || (!ELSE.test(fold(h)) && !ABROAD.test(fold(sections)));
   const weigh = h => { const f = fold(h); let n = 0; for (const [p, re] of POINTS) if (re.test(f)) n += p; return n };
   const STOP = new Set('the and for with from that this after before over into amid against near says say said will would could has have had was were are his her their its out off new more than about between during under who whom not but all first last year years day days week people man woman men women report reports reported news world official officials government president minister pm في من على إلى عن بعد قبل مع بين خلال ضد نحو حول عند هذا هذه ذلك التي الذي أن إن كان كانت قال قالت يقول تقول بشأن وفق بحسب أكثر أول آخر يوم اليوم عام رئيس وزير الرئيس وزارة عاجل أنباء مصدر مصادر شفق نيوز'.split(' ').map(x => fold(x)));
   function fold(w) { return w.toLowerCase().replace(/[\u064B-\u0652\u0640]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي') }
@@ -41,7 +45,7 @@ var NPBreaking = (() => {
   /* What the first, second … alert of a day must weigh: news apps send four a day on average, and people turn off those that send more.
      So three is the usual limit here, and only something graver gets a fourth or a fifth. */
   const NEEDED = [6, 6, 6, 8, 10], GRAVEST = 10;
-  /* stories: {id, h, lang, name, url, time (ms), home (from an Iraqi outlet)}. Gives back the breaking ones, the most widely reported first,
+  /* stories: {id, h, lang, name, url, time (ms), home (Iraqi news of an Iraqi outlet)}. Gives back the breaking ones, the most widely reported first,
      each with the names of the outlets that carry it. The same event is given once, unless all is set. */
   function find(stories, now, all) {
     const a = stories.filter(s => s.time <= now + HOUR && now - s.time < 30 * HOUR && !SPORT.test(s.url)).map(s => ({ s, w: words(s.h), site: site(s) })), out = [];
@@ -53,8 +57,7 @@ var NPBreaking = (() => {
       /* Reports of the same thing from many hours ago mean that this is a follow-up, not news. */
       if (near.filter(y => x.s.time - y.s.time > 8 * HOUR).length > 1) continue;
       const n = sites.size, says = SAYS.test(x.s.h), grave = GRAVE.test(x.s.h);
-      /* An Iraqi outlet seldom names Iraq in its own news, but does name other countries. */
-      const iraq = IRAQ.test(x.s.h) || (!!x.s.home && !ELSE.test(fold(x.s.h))), score = weigh(x.s.h) + (n - 1) * 2 + (says ? 5 : 0);
+      const iraq = IRAQ.test(x.s.h) || !!x.s.home, score = weigh(x.s.h) + (n - 1) * 2 + (says ? 5 : 0);
       if (iraq ? score >= NEEDED[0] : says || n >= 4 || (grave && n >= 3)) out.push({ ...x.s, iraq, outlets: [...sites.values()], score, w: x.w });
     }
     out.sort((x, y) => y.score - x.score || y.time - x.time);
@@ -70,7 +73,7 @@ var NPBreaking = (() => {
       const one = n => { const m = new RegExp(`<(?:\\w+:)?${n}(?:\\s[^>]*)?>([\\s\\S]*?)</(?:\\w+:)?${n}>`).exec(e); return m ? plain(m[1]) : '' };
       let url = one('link') || (/<link[^>]+href=["']([^"']+)/.exec(e) || [])[1] || one('guid'); url = plain(url).replace(/^http:/, 'https:'); if (/[^\x00-\x7f]/.test(url)) url = encodeURI(url);
       const h = one('title'), time = Date.parse(one('pubDate') || one('date') || one('published') || one('updated'));
-      return /^https:/.test(url) && h && !isNaN(time) ? { id: hash(url.split('?')[0]), h, lang: f.lang, name: f.name, url, time, home: f.region === 'iraq' } : null;
+      return /^https:/.test(url) && h && !isNaN(time) ? { id: hash(url.split('?')[0]), h, lang: f.lang, name: f.name, url, time, home: f.region === 'iraq' && local(h, (e.match(/<category[\s>][\s\S]*?<\/category>/g) || []).map(plain).join(' ')) } : null;
     }).filter(Boolean);
   }
   /* One background check. pages: [{feed, text}], told: headlines already sent, [{h, at}]. Answers with at most one alert, always about Iraq.
@@ -83,6 +86,6 @@ var NPBreaking = (() => {
     const x = find(items.filter(s => s.lang === lang), now).find(s => s.iraq && s.score >= need && !sent.some(y => y.h === s.h || alike(words(s.h), words(y.h), .4)));
     return { read: items.length, alert: x ? { id: x.id, h: x.h.replace(SAYS, ''), url: x.url, source: x.name, outlets: x.outlets, time: x.time } : null };
   }
-  return { find, parse, check, weigh, hash, IRAQ, words, alike };
+  return { find, parse, check, weigh, local, hash, IRAQ, words, alike };
 })();
 if (typeof module !== 'undefined') module.exports = NPBreaking;

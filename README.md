@@ -35,7 +35,7 @@ The iPhone app needs iOS 17 or later.
 ## What it does
 
 - Two sections: Iraq, and the rest of the world. Swipe left and right between stories, and tap one to read it in full.
-- Fetches the news itself, straight from about 35 news feeds, when you open it and whenever you tap refresh.
+- Fetches the news itself, straight from about 25 news feeds, when you open it and whenever you tap refresh.
 - One small button holds everything for reading aloud: play, pause, speed, text size and whether to ask first. Each word lights up as it is spoken.
 - Reads one story, the stories you choose, or all the news one by one, in Arabic and English.
 - One Arabic and one American announcer read the news, the same on Android and iPhone. Both voices are made by a computer: [VoxCPM2](https://huggingface.co/openbmb/VoxCPM2) (Apache 2.0) in a voice designed for NarraPaper that belongs to no real person, and [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) (Apache 2.0). Arabic is only ever read by this one announcer: a story too new to have a recording waits a few minutes for him. English uses the phone's own voice until then. His text gets its figures in words (`tools/arabic.py`) and the vowel marks that two [CATT](https://github.com/abjadai/catt) models agree on; every line is read up to three times and the best reading stays (`tools/listen.py`).
@@ -45,12 +45,12 @@ The iPhone app needs iOS 17 or later.
 - A moving strip of prices on top: the dollar in dinars, and gold and silver by the gram, worked out from the live world price and the dollar in Baghdad's market. Shop prices differ. The time in Baghdad stands at its start. A tap lists them all.
 - Sends breaking news as a notification, if you turn it on. On Android the phone itself compares the main feeds, about every 15 minutes. For the web version a GitHub Action does so every five minutes and sends the alert straight to Apple's, Google's or Mozilla's push service. A phone signs up once with an issue in this repository, which needs a GitHub account; its address is encrypted there. Closing the issue ends the notifications. The notification says how old the news is. It alerts you when several outlets report the same grave event, or when an outlet marks a story as breaking, at most eight times a day.
 - Saves a story, its picture and its full text, as one photo in the phone's gallery.
-- Links every story to its source. The full report opens at the outlet's own site, inside the app. Headlines and text are the outlets' own words: a short quotation, or the full text where the outlet openly allows it (Alhurra, Global Voices).
+- Links every story to its source. The full report opens at the outlet's own site, inside the app. Headlines and text are the outlets' own words: a short quotation, or the full text where the outlet openly allows it (Alhurra, Global Voices, SciDev.Net, 360info).
 - Keeps up to 14 days and 2,000 stories on the phone. There is no account, no tracking and no server. Everything runs by itself on GitHub: `alerts.yml` watches the news and `web.yml` refreshes the site and records the announcers. To stop it, disable both on the Actions page.
 
 ## Add or remove an outlet
 
-Edit [`feeds.json`](app/src/main/assets/feeds.json). Each line has a name, a language (`en` or `ar`), a group (`iraq`, `mideast`, `world`, or `small`; the last three share the second section) and the address of an RSS feed. Read the outlet's terms first; set `open` only when it allows its full text to be republished, and `alert` to use it for breaking news. Saving the change on `main` builds a new version.
+Edit [`feeds.json`](app/src/main/assets/feeds.json). Each line has a name, a language (`en` or `ar`), a group (`iraq`, `mideast`, `world`, or `small`; the last three share the second section) and the address of an RSS feed. Read the outlet's terms first (on 26 December 2026 twelve outlets were taken out because theirs forbid this use, among them Anadolu, France 24 and The National; Alhurra allows only non-commercial use, so it must go before advertisements come); set `open` only when it allows its full text to be republished, and `alert` to use it for breaking news. Saving the change on `main` builds a new version.
 
 ## How it is built
 

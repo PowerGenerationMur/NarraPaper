@@ -11,8 +11,9 @@ adb shell settings put secure immersive_mode_confirmations confirmed
 snap() { adb exec-out screencap -p > "shots/$1.png"; }
 # tap LABEL: finds a button that is on the screen by its name. The page describes itself to Android only after a first request, so ask until it does.
 tap() {
-  for _ in 1 2 3 4 5; do
-    adb shell uiautomator dump /sdcard/ui.xml > /dev/null && adb pull /sdcard/ui.xml shots/ui.xml > /dev/null
+  for _ in 1 2 3 4 5 6; do
+    # A look that fails must not leave the last one behind: it would send the tap to where a button used to be.
+    adb shell 'rm -f /sdcard/ui.xml; uiautomator dump /sdcard/ui.xml' > /dev/null; adb pull /sdcard/ui.xml shots/ui.xml > /dev/null 2>&1 || { sleep 1; continue; }
     at=$(python3 tools/find-button.py "$1")
     if [ -n "$at" ]; then adb shell input tap $at; return 0; fi
     sleep 1
@@ -104,7 +105,7 @@ announcer() {
   s=$(adb logcat -d | grep -o 'NP_RECORDED .*' | tail -1 | sed 's/^NP_RECORDED //; s/", source.*//' | tr -d '\r'); [ -n "$s" ] || { echo "::warning::No story here has a recording yet."; return 0; }
   adb shell input keyevent HOME; sleep 1; adb shell "am start -W -n app.narrapaper/.MainActivity --es story '$s'"; sleep 4
   # The story opens as text, over the radio.
-  was=$(spoken); tap "Reading options" && sleep 2 && tap "Read" && sleep 8 && [ "$(spoken)" -gt "$was" ]
+  was=$(spoken); tap "Reading options" && sleep 2 && { tap "Read" || tap "Continue" || { snap d-announcer; false; }; } && sleep 8 && [ "$(spoken)" -gt "$was" ]
 }
 step announcer || { echo "The announcer did not speak"; failed=1; }
 adb logcat -d > shots/log.txt

@@ -1,6 +1,13 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="48" android:viewportHeight="48">
-    <group android:translateX="-28.5" android:translateY="-33.5">
-        <path android:strokeColor="#ffffff" android:strokeWidth="9" android:strokeLineCap="round" android:pathData="M41.5,51.5V73.5M66.5,46.5V73.5" />
-        <path android:fillColor="#ffffff" android:pathData="M35.02,37.53C41.04,42.87 46.14,43.67 51.49,49.61L70.10,70.25A4.85,4.85 0 0 1 62.90,76.75L44.29,56.10C38.93,50.16 38.67,45.01 33.98,38.47z" />
+    <group android:scaleX="0.56" android:scaleY="0.56" android:translateX="-6.240" android:translateY="-6.268">
+        <path android:fillColor="#ffffff" android:pathData="M35.50,74.00L37.16,64.70Q54,64.92 70.83,62.15L72.50,74.00Q54,75.80 35.50,74.00z" />
+        <path android:fillColor="#ffffff" android:pathData="M39.00,62.60L40.35,55.10Q54,55.46 67.65,52.81L69.00,60.58Q54,63.39 39.00,62.60z" />
+        <path android:fillColor="#ffffff" android:pathData="M42.30,53.00L43.35,47.30Q54,47.79 64.65,45.28L65.70,51.29Q54,53.94 42.30,53.00z" />
+        <path android:fillColor="#ffffff" android:pathData="M45.40,45.20L46.17,41.10Q54,41.72 61.83,39.34L62.60,43.80Q54,46.30 45.40,45.20z" />
+        <path android:fillColor="#ffffff" android:pathData="M49,38.6V36.4C49,33.6 51.6,32.6 54,30.6C56.4,32.6 59,33.6 59,36.4V38.6Q54,39.7 49,38.6z" />
+        <path android:fillColor="#ffffff" android:pathData="M50,25.6a4,4 0 1 1 8,0a4,4 0 1 1 -8,0z" />
+        <path android:fillColor="#ffffff" android:pathData="M54,80.5C46.500,74.800 36,73.600 26,75.800V89.300C36,87.100 46.500,88.300 54,94z" />
+        <path android:fillColor="#b3ffffff" android:pathData="M54,80.5C61.500,74.800 72,73.600 82,75.800V89.300C72,87.100 61.500,88.300 54,94z" />
+        <path android:strokeColor="#ffffff" android:strokeWidth="3.2" android:strokeLineCap="round" android:pathData="M60.69,19.58A9,9 0 0 1 60.69,31.62M47.31,31.62A9,9 0 0 1 47.31,19.58M65.89,14.89A16,16 0 0 1 65.89,36.31M42.11,36.31A16,16 0 0 1 42.11,14.89" />
     </group>
 </vector>

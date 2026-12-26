@@ -140,7 +140,7 @@ public class MainActivity extends Activity {
             update = new LinearLayout(this);
             update.setOrientation(LinearLayout.VERTICAL);
             update.setGravity(Gravity.CENTER);
-            update.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[] {0xff1b62b5, 0xff113f8c, 0xff071f52}));
+            update.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[] {0xff8a5230, 0xff61331a, 0xff2c1408}));
             root.addView(update);
         }
         if (Update.allowed(this)) start();
@@ -179,8 +179,8 @@ public class MainActivity extends Activity {
         update.addView(icon, new LinearLayout.LayoutParams((int) (96 * d), (int) (96 * d)));
         line(title, 24, 0xfffffaf0, 18).setTypeface(null, android.graphics.Typeface.BOLD);
         line(ar, 17, 0xfffffaf0, 10);
-        line(en, 15, 0xffcfdff7, 10);
-        if (button != null) press(button, tap, 0xfff6bf55, 0xff2a1700, 26);
+        line(en, 15, 0xfff3dfc0, 10);
+        if (button != null) press(button, tap, 0xffecca93, 0xff2a1700, 26);
         if (skip) press("المتابعة الآن  Not now", () -> { later = true; root.removeView(update); update = null; web.setVisibility(View.VISIBLE); }, 0x22ffffff, 0xfffffaf0, 12);
     }
 

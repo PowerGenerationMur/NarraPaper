@@ -13,6 +13,15 @@
     /* True in an iPhone's browser, false once the page is opened from the Home Screen. */
     browser: () => iphone && !navigator.standalone && !matchMedia('(display-mode: standalone)').matches
   };
+  /* A new version of the page takes the place of an open one, as soon as nothing is being read aloud. */
+  const newer = async () => {
+    const mine = document.querySelector('meta[name=np-build]')?.content, { id } = await file('build.json', 'json'), tried = JSON.parse(sessionStorage.getItem('np-tried') || '[]');
+    if (!mine || id === mine || document.getElementById('radio')?.classList.contains('live') || (tried[0] === id && Date.now() - tried[1] < 3e5)) return;
+    sessionStorage.setItem('np-tried', JSON.stringify([id, Date.now()]));
+    await Promise.all(['./', ...[...document.scripts].map(s => s.src).filter(Boolean)].map(u => fetch(u, { cache: 'reload' }))); console.log('NP_NEWER ' + id); location.reload();
+  };
+  const look = () => { if (!document.hidden) newer().catch(() => { }) };
+  document.addEventListener('visibilitychange', look); addEventListener('load', () => setTimeout(look, 4000)); setInterval(look, 6e5);
   if ('serviceWorker' in navigator) {
     const ready = navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready); ready.catch(() => { });
     /* Notifications. An iPhone allows them (iOS 16.4 or later) once the page is on the Home Screen, and asks only after a tap. */

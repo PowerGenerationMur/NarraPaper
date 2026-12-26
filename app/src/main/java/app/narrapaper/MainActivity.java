@@ -8,6 +8,7 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.content.res.Configuration;
+import android.graphics.drawable.GradientDrawable;
 import android.media.AudioAttributes;
 import android.media.AudioFocusRequest;
 import android.media.AudioManager;
@@ -21,6 +22,8 @@ import android.speech.tts.TextToSpeech;
 import android.speech.tts.UtteranceProgressListener;
 import android.speech.tts.Voice;
 import android.util.Base64;
+import android.util.Log;
+import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.WindowManager;
@@ -31,6 +34,11 @@ import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.Button;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.TextView;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -61,6 +69,15 @@ public class MainActivity extends Activity {
     private final ExecutorService pool = Executors.newFixedThreadPool(8);
     /** Pictures and saves have their own threads, so a slow feed never holds them up. */
     private final ExecutorService pictures = Executors.newFixedThreadPool(3);
+    /** This screen, while a person can see it. */
+    static volatile MainActivity now;
+    /** Why the last update did not work; empty when the person said no to Android's question. */
+    static volatile String failed;
+    private FrameLayout root;
+    private LinearLayout update;
+    private int newest;
+    private long asked;
+    private boolean installing, later;
     private WebView web;
     private TextToSpeech tts;
     private volatile boolean ready;
@@ -77,7 +94,9 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         web = new WebView(this);
-        setContentView(web);
+        root = new FrameLayout(this);
+        root.addView(web);
+        setContentView(root);
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
@@ -94,6 +113,106 @@ public class MainActivity extends Activity {
         SharedPreferences a = Alerts.prefs(this);
         if (!a.getString("mode", "off").equals("off")) Alerts.set(this, a.getString("mode", "off"), a.getString("lang", "en"));
         web.loadUrl("https://" + HOST + "/index.html");
+        Update.watch(this);
+    }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        now = this;
+        if (update != null) { if (failed != null) updateFailed(); else if (!installing) demand(); return; }
+        if (later || System.currentTimeMillis() - asked < 600_000) return;
+        asked = System.currentTimeMillis();
+        pool.execute(() -> {
+            try {
+                int n = Update.newest(this);
+                Log.i("NarraPaper", "NP_UPDATE newest " + n + ", this " + Update.mine(this));
+                if (n > Update.mine(this)) runOnUiThread(() -> { newest = n; if (now == this) demand(); else asked = 0; });
+            } catch (Exception e) { asked = 0; Log.i("NarraPaper", "NP_UPDATE " + e.getMessage()); }
+        });
+    }
+
+    /** A new version comes before anything else. It starts at once if the person has allowed this app to install its updates, which Android asks for one time. */
+    private void demand() {
+        if (update == null) {
+            pause();
+            web.setVisibility(View.INVISIBLE);
+            update = new LinearLayout(this);
+            update.setOrientation(LinearLayout.VERTICAL);
+            update.setGravity(Gravity.CENTER);
+            update.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[] {0xff8a5230, 0xff61331a, 0xff2c1408}));
+            root.addView(update);
+        }
+        if (Update.allowed(this)) start();
+        else say("نسخة جديدة من NarraPaper", "اسمح للتطبيق بتثبيت تحديثاته، ثم ارجع إلى هنا. هذا مرة واحدة فقط.", "Allow NarraPaper to install its updates, then come back here. You do this only once.",
+            "السماح  Allow", () -> open(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName()))), false);
+    }
+
+    private void start() {
+        installing = true;
+        failed = null;
+        Alerts.prefs(this).edit().putBoolean("back", true).apply();
+        say("جارٍ التحديث…", "يُغلق التطبيق لحظة. افتحه من جديد، وتبقى أخبارك وإعداداتك كما هي.", "Updating. The app closes for a moment. Open it again: your news and settings stay.", null, null, false);
+        pool.execute(() -> {
+            try { Update.install(this, newest); } catch (Exception e) { failed = String.valueOf(e.getMessage()); Log.i("NarraPaper", "NP_UPDATE failed: " + failed); runOnUiThread(this::updateFailed); }
+        });
+    }
+
+    /** Nobody is locked out by a download that fails: after a failure the app can be used until it is opened again. */
+    void updateFailed() {
+        if (update == null || failed == null) return;
+        boolean refused = failed.isEmpty();
+        installing = false;
+        failed = null;
+        Alerts.prefs(this).edit().remove("back").apply();
+        if (refused) say("نسخة جديدة من NarraPaper", "حدّث التطبيق حتى تستمر.", "Update the app to go on.", "تحديث  Update", this::start, false);
+        else say("تعذّر التحديث", "تحقق من الاتصال وحاول من جديد.", "The update did not work. Check your connection and try again.", "حاول من جديد  Try again", this::start, true);
+    }
+
+    private void say(String title, String ar, String en, String button, Runnable tap, boolean skip) {
+        update.removeAllViews();
+        float d = getResources().getDisplayMetrics().density;
+        int pad = (int) (28 * d);
+        update.setPadding(pad, pad, pad, pad);
+        ImageView icon = new ImageView(this);
+        icon.setImageResource(R.mipmap.ic_launcher);
+        update.addView(icon, new LinearLayout.LayoutParams((int) (96 * d), (int) (96 * d)));
+        line(title, 24, 0xfffffaf0, 18).setTypeface(null, android.graphics.Typeface.BOLD);
+        line(ar, 17, 0xfffffaf0, 10);
+        line(en, 15, 0xfff3dfc0, 10);
+        if (button != null) press(button, tap, 0xffecca93, 0xff2a1700, 26);
+        if (skip) press("المتابعة الآن  Not now", () -> { later = true; root.removeView(update); update = null; web.setVisibility(View.VISIBLE); }, 0x22ffffff, 0xfffffaf0, 12);
+    }
+
+    private TextView line(String text, int size, int color, int above) {
+        TextView v = new TextView(this);
+        v.setText(text);
+        v.setTextSize(size);
+        v.setTextColor(color);
+        put(v, above);
+        return v;
+    }
+
+    private void press(String text, Runnable tap, int back, int color, int above) {
+        Button b = new Button(this);
+        b.setText(text);
+        b.setAllCaps(false);
+        b.setTextSize(18);
+        b.setTextColor(color);
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(back);
+        g.setCornerRadius(14 * getResources().getDisplayMetrics().density);
+        b.setBackground(g);
+        b.setOnClickListener(v -> tap.run());
+        put(b, above);
+    }
+
+    private void put(TextView v, int above) {
+        float d = getResources().getDisplayMetrics().density;
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams((int) Math.min(420 * d, getResources().getDisplayMetrics().widthPixels - 56 * d), LinearLayout.LayoutParams.WRAP_CONTENT);
+        p.topMargin = (int) (above * d);
+        v.setGravity(Gravity.CENTER);
+        update.addView(v, p);
     }
 
     @Override
@@ -188,6 +307,7 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
+        if (update != null) { super.onBackPressed(); return; }
         // The page closes its top screen, or answers false when there is nothing left to close.
         web.evaluateJavascript("!!(window.NP_BACK&&NP_BACK())", r -> { if (!"true".equals(r)) super.onBackPressed(); });
     }
@@ -196,6 +316,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onStop() {
         super.onStop();
+        if (now == this) now = null;
         pause();
     }
 

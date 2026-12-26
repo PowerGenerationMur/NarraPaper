@@ -6,12 +6,16 @@ A talking newspaper for Android and iPhone, in Arabic and English. Iraq first, t
 
 `site.yml` puts the app at an address of its own on a free Cloudflare account, so that people who use it never see GitHub: `/get` is the page to send them, with the Android app and the steps for an iPhone. A phone signs up for breaking news there with one tap and no account. It needs the repository secret `CLOUDFLARE_API_TOKEN` (Cloudflare Pages: Edit, Workers KV Storage: Edit); the address then goes in `tools/site.json`.
 
+## Updates
+
+Every release is an update that people must take. The Android app looks at `version.json` when it is opened, and shows nothing else until the newer version is installed; Android asks once whether it may. From Android 12 on, a closed app also updates itself every few hours without a tap. The web version starts itself again when the page has changed. A push to `main` makes a release only when something in `app` or `ios` changed.
+
 ## Install or update it on Android
 
 1. On your phone, open the [latest release](../../releases/latest) and tap `NarraPaper.apk`.
 2. If Android asks, allow your browser to install apps, then tap **Install**.
 
-To update, do the same again.
+The app then updates itself. Version 1.55 and older can't: install over them once more.
 
 ## Install it on an iPhone
 

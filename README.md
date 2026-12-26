@@ -11,7 +11,7 @@ To update, do the same again.
 
 ## Install it on an iPhone
 
-Open https://powergenerationmur.github.io/NarraPaper/ in Safari, tap **Share**, then **Add to Home Screen**. It needs no computer and no Apple signature, and it updates itself. Open it from the Home Screen and tap **Turn on** once: breaking news then appears on the lock screen (iOS 16.4 or later). Only saving a story as a photo is missing.
+Open https://powergenerationmur.github.io/NarraPaper/ in Safari, tap **Share**, then **Add to Home Screen**. It needs no computer and no Apple signature, and it updates itself. Open it from the Home Screen and tap **Turn on** once, then **Create** on the GitHub page that opens: breaking news then appears on the lock screen (iOS 16.4 or later). Only saving a story as a photo is missing.
 
 This address works once GitHub Pages is on: Settings › Pages › Source › **GitHub Actions**.
 
@@ -34,7 +34,7 @@ The iPhone app needs iOS 17 or later.
 - Groups the news by country and by issue, keeps reports of the same event side by side, and lists related news under each story.
 - The whole app is an old wooden radio. Upright it shows the photo above a glowing dial; on its side the photo makes room for a big speaker. The left knob is the volume (press it to start and pause), the right knob turns the news, and the needle moves to the topic of each story. Keys clack, and the dial scratches when the news turns.
 - A moving strip of prices on top: the dollar in dinars, gold, silver, oil and other currencies. Dollar and metal prices are read from Shafaq News's market reports, other currencies come from frankfurter.dev. A tap lists them all.
-- Sends breaking news as a notification, if you turn it on. On Android the phone itself compares the main feeds, about every 15 minutes. For the web version a GitHub Action does so every five minutes and sends the alert through [ntfy.sh](https://ntfy.sh), signed, so that nobody else can send one. The notification says how old the news is. It alerts you when several outlets report the same grave event, or when an outlet marks a story as breaking, at most eight times a day.
+- Sends breaking news as a notification, if you turn it on. On Android the phone itself compares the main feeds, about every 15 minutes. For the web version a GitHub Action does so every five minutes and sends the alert straight to Apple's, Google's or Mozilla's push service. A phone signs up once with an issue in this repository, which needs a GitHub account; its address is encrypted there. Closing the issue ends the notifications. The notification says how old the news is. It alerts you when several outlets report the same grave event, or when an outlet marks a story as breaking, at most eight times a day.
 - Saves a story, its picture and its full text, as one photo in the phone's gallery.
 - Links every story to its source. Headlines and text are the outlets' own words: a short quotation, or the full text where the outlet openly allows it (Alhurra, Global Voices).
 - Keeps up to 14 days and 2,000 stories on the phone. There is no account, no tracking and no server. Everything runs by itself on GitHub: `alerts.yml` watches the news and `web.yml` refreshes the site and records the announcers. To stop it, disable both on the Actions page.

@@ -1,7 +1,7 @@
 // Makes the web version in dist: the app's page, the files in web, and fresh copies of the feeds, prices and picture links.
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { PUSH, TOPICS, keys } from './alert-keys.mjs';
+import { keys } from './alert-keys.mjs';
 const A = 'app/src/main/assets/', { FEED, MONEY } = createRequire(import.meta.url)('../' + A + 'prices.js'), live = process.env.LIVE || '';
 rmSync('dist', { recursive: true, force: true }); cpSync(A, 'dist', { recursive: true }); cpSync('web', 'dist', { recursive: true }); mkdirSync('dist/feeds');
 
@@ -12,10 +12,9 @@ writeFileSync('dist/index.html', made);
 
 const get = async (url, ms = 20000) => { const r = await fetch(url, { headers: { 'user-agent': 'Mozilla/5.0 (Android) NarraPaper/1.0' }, signal: AbortSignal.timeout(ms) }); if (!r.ok) throw Error('HTTP ' + r.status); return r };
 const before = async name => { if (!live) return null; try { return await (await get(live + 'feeds/' + name)).text() } catch { return null } };
-// What the page needs for notifications: the push service's public key, and the public key that proves an alert comes from this repository.
-const push = await get(PUSH + '/config.js').then(r => r.text()).then(t => t.match(/web_push_public_key"?:\s*"([\w-]{80,})"/)[1]).catch(() => null) || JSON.parse(await (live ? get(live + 'push.json').then(r => r.text()).catch(() => 'null') : 'null'))?.key, mine = keys(process.env.SIGNING_KEY);
-if (push && mine) writeFileSync('dist/push.json', JSON.stringify({ key: push, service: PUSH, topics: TOPICS })); console.log(push && mine ? 'Notifications are on' : 'NOTIFICATIONS ARE OFF: no key');
-writeFileSync('dist/sw.js', readFileSync('dist/sw.js', 'utf8').replace("'ALERT KEY'", JSON.stringify(mine?.public || null)));
+// What the page needs for notifications: the repository, and its two public keys (tools/alert-keys.mjs).
+const key = keys(process.env.SIGNING_KEY); console.log(key ? 'Notifications are on' : 'NOTIFICATIONS ARE OFF: no key');
+if (key) writeFileSync('dist/push.json', JSON.stringify({ push: key.push.public, phones: key.phones.public, repo: process.env.GITHUB_REPOSITORY || 'PowerGenerationMur/NarraPaper' }));
 const oldIndex = JSON.parse(await before('index.json') || '{}'), index = {}, bare = [], fails = [];
 const urls = [...new Set([...JSON.parse(readFileSync(A + 'feeds.json', 'utf8')).map(f => f.url), FEED, MONEY])];
 await Promise.all(urls.map(async (url, i) => {

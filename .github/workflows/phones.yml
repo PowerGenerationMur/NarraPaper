@@ -1,0 +1,13 @@
+name: Sign up a phone for notifications
+# An iPhone signs up with an issue (web/web.js). This sends it a first notification at once. Anything else that people write in issues is left alone.
+on: { issues: { types: [opened, reopened] } }
+permissions: { contents: read, issues: write }
+jobs:
+  welcome:
+    if: contains(github.event.issue.body, 'NP1.')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: node tools/phones.mjs welcome "$ISSUE"
+        env: { ISSUE: "${{ github.event.issue.number }}", GH_TOKEN: "${{ github.token }}", SIGNING_KEY: "${{ secrets.SIGNING_KEY }}" }

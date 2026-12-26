@@ -16,23 +16,32 @@
     const ready = navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready); ready.catch(() => { });
     /* Notifications. An iPhone allows them (iOS 16.4 or later) once the page is on the Home Screen, and asks only after a tap. */
     if ('PushManager' in window && 'Notification' in window) {
-      const raw = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)), KEPT = 'np-push';
-      const tell = (how, service, body) => fetch(service + '/v1/webpush', { method: how, body: JSON.stringify(body) }).then(r => { if (!r.ok) throw Error('push HTTP ' + r.status) });
+      const raw = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)), text = a => btoa(String.fromCharCode(...a)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''), KEPT = 'np-phone', box = () => caches.open('narrapaper-alerts');
+      /* The phone's address, encrypted so that only the repository can read it, as an issue for the listener to send. There is no server to send it to. */
+      const letter = async (p, s, mode, lang) => {
+        const j = s.toJSON(), P = { name: 'ECDH', namedCurve: 'P-256' }, me = await crypto.subtle.generateKey(P, false, ['deriveBits']), mine = new Uint8Array(await crypto.subtle.exportKey('raw', me.publicKey)), iv = crypto.getRandomValues(new Uint8Array(12));
+        const z = await crypto.subtle.deriveBits({ name: 'ECDH', public: await crypto.subtle.importKey('raw', raw(p.phones), P, false, []) }, me.privateKey, 256);
+        const k = await crypto.subtle.deriveKey({ name: 'HKDF', hash: 'SHA-256', salt: mine, info: new TextEncoder().encode('NarraPaper phone') }, await crypto.subtle.importKey('raw', z, 'HKDF', false, ['deriveKey']), { name: 'AES-GCM', length: 256 }, false, ['encrypt']);
+        const c = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, k, new TextEncoder().encode(JSON.stringify({ endpoint: j.endpoint, auth: j.keys.auth, p256dh: j.keys.p256dh, mode, lang }))));
+        const code = 'NP1.' + text(new Uint8Array([...mine, ...iv, ...c])), ar = lang === 'ar';
+        return `https://github.com/${p.repo}/issues/new?` + new URLSearchParams({ title: ar ? 'تفعيل إشعارات NarraPaper' : 'Turn on NarraPaper notifications', body: (ar ? 'أرسل هذه الصفحة كما هي (الزر الأخضر)، ثم ارجع إلى التطبيق. الرمز مشفّر.' : 'Send this page as it is (the green button), then go back to the app. The code is encrypted.') + '\n\n' + code }).toString().replace(/\+/g, '%20');
+      };
       const join = async (mode, lang) => {
-        const r = await ready, had = await r.pushManager.getSubscription(), p = await file('push.json', 'json'), key = raw(p.key), hk = had?.options.applicationServerKey, same = hk && String(new Uint8Array(hk)) === String(key);
-        const of = s => { const j = s.toJSON(); return { endpoint: j.endpoint, auth: j.keys.auth, p256dh: j.keys.p256dh } };
-        if (had && (mode === 'off' || !same)) { await tell('DELETE', p.service, of(had)).catch(() => { }); await had.unsubscribe() }
-        if (mode === 'off') { localStorage.removeItem(KEPT); return 'off' }
-        const s = same ? had : await r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
-        await tell('POST', p.service, { ...of(s), topics: [`${p.topics}-${lang}-${mode}`] });
-        localStorage.setItem(KEPT, JSON.stringify([mode, lang])); console.log(`NP_PUSH on for ${lang} ${mode}`); return 'on';
+        const r = await ready, had = await r.pushManager.getSubscription();
+        if (mode === 'off') { await had?.unsubscribe(); localStorage.removeItem(KEPT); await (await box()).delete('joined'); return 'off' }
+        const p = await file('push.json', 'json'), key = raw(p.push), hk = had?.options?.applicationServerKey, same = hk && String(new Uint8Array(hk)) === String(key);
+        if (had && !same) await had.unsubscribe();
+        const s = same ? had : await r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key }), now = JSON.stringify([s.endpoint, mode, lang]);
+        if (localStorage.getItem(KEPT) === now && await (await box()).match('joined')) return 'on';
+        if (localStorage.getItem(KEPT) !== now) await (await box()).delete('joined');
+        localStorage.setItem(KEPT, now); return letter(p, s, mode, lang);
       };
       NP_WEB.alerts = (id, mode, lang) => {
         const may = mode === 'off' ? Promise.resolve('granted') : Notification.requestPermission();
-        answer(id, may.then(x => x === 'granted' ? join(mode, lang).catch(e => { console.log('NP_PUSH ' + e.message); return 'fail' }) : 'denied'));
+        answer(id, may.then(x => x === 'granted' ? join(mode, lang).catch(e => { console.log('NP_PUSH ' + e.message); return 'fail ' + e.message }) : 'denied'));
       };
-      /* The push service forgets a phone after sixty days, so every opening signs it up again. */
-      const kept = JSON.parse(localStorage.getItem(KEPT) || 'null'); if (kept && Notification.permission === 'granted') join(...kept).catch(e => console.log('NP_PUSH ' + e.message));
+      /* Whether a phone that asked for notifications gets them: the first one has arrived, and the address is still the same. */
+      NP_WEB.joined = async () => { const k = JSON.parse(localStorage.getItem(KEPT) || 'null'), s = await (await ready).pushManager.getSubscription(); return !!k && s?.endpoint === k[0] && !!await (await box()).match('joined') };
     }
     /* A tap on a notification: its story was kept by sw.js. */
     const show = async id => { const a = await caches.open('narrapaper-alerts').then(b => b.match('alert-' + id)).then(r => r?.json()); if (a) window.NP_OPEN?.(a) };

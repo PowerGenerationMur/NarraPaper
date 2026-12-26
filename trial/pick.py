@@ -26,9 +26,9 @@ def give(name,f):
     o=f'{name}.mp3';subprocess.run(['ffmpeg','-loglevel','error','-y','-i',f,'-af','silenceremove=start_periods=1:start_threshold=-45dB,areverse,silenceremove=start_periods=1:start_threshold=-45dB,areverse,atempo='+str(max(1,min(1.15,SEC[name]/5)))+',loudnorm=I=-19:TP=-2,apad=pad_dur=0.25','-ar','44100','-ac','1','-b:a','64k',o],check=True)
     sec=float(subprocess.run(['ffprobe','-v','error','-show_entries','format=duration','-of','csv=p=0',o],capture_output=True,text=True).stdout)
     print('FILE',name,f'{sec:.2f}',base64.b64encode(open(o,'rb').read()).decode(),flush=True)
-for k,x in AR.items():
+for k,x in [(k,x) for k,x in AR.items() if k[-1]==sys.argv[1]]:
     x=re.sub('[\u064c-\u0650\u0652]+(?=[.،!؟])','',x);ref=flat(subprocess.run(['espeak-ng','-v','ar','-q','--ipa',x],capture_output=True,text=True).stdout);c=[]
-    for s in '123':
+    for s in '12':
         f=f'out/ar-{k}-{s}.wav';h=hear(f);c.append((lev(ref,h)/len(ref),f,''.join(h)))
     c.sort();print('PICK',k,[(round(a,2),f[-5]) for a,f,_ in c],''.join(ref),c[0][2]);give('ar-'+k,c[0][1])
 

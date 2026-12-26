@@ -14,5 +14,5 @@ else:
     from voxcpm import VoxCPM
     if 'avx512_bf16' not in open('/proc/cpuinfo').read():v2.pick_runtime_dtype=lambda *a:'float32'
     m=VoxCPM.from_pretrained('openbmb/VoxCPM2',load_denoiser=False,optimize=False,device='cpu')
-    for k,x in AR.items():
+    for k,x in [(k,x) for k,x in AR.items() if k[-1]==sys.argv[3]]:
         torch.manual_seed(int(sys.argv[2]));x=re.sub('[\u064c-\u0650\u0652]+(?=[.،!؟])','',x);w=m.generate(text=x,reference_wav_path='tools/announcer.wav');sf.write(f'out/ar-{k}-{sys.argv[2]}.wav',w,48000);print('SAID',k,len(w)/48000,flush=True)

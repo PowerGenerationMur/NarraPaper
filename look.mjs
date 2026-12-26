@@ -9,6 +9,7 @@ for(const [n,d,l] of[['iphone',devices['iPhone 13'],'ar-IQ'],['android',devices[
  await p.goto(U+'get');await p.waitForTimeout(1500);say(n,'get',(await p.innerText('body')).replace(/\s+/g,' ').slice(0,500));say(n,'hrefs',await p.$$eval('a',a=>a.map(x=>x.href).join(' ')),'github shown:',/github/i.test(await p.innerText('body')));
  await p.goto(U);await p.waitForFunction(()=>/\/\s*\d+|\d+\s*\//.test(document.body.innerText),null,{timeout:60000}).catch(()=>say(n,'no stories'));await p.waitForTimeout(4000);
  say(n,'app',(await p.innerText('body')).replace(/\s+/g,' ').slice(0,500));
+ say(n,'alerts offered',await p.evaluate(()=>NP_LIVE.canAlert+' | '+document.getElementById('wq').textContent+' '+document.getElementById('wp').textContent));
  say(n,'outlets',await p.evaluate(()=>{const x=window.NP_LIVE?.cached?.()?.stories||[],o={};x.forEach(s=>{const k=(s.ar?'ar ':'en ')+(s.region==='iraq'?'iraq ':'world ')+s.sources[0].name;o[k]=(o[k]||0)+1});return JSON.stringify(o)}))
 }
 await b.close();

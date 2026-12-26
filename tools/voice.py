@@ -2,7 +2,7 @@
 Arabic is slow to make, so its parts share out the lines, not the stories: out/<name>.flac. "join" then puts every story together whose lines are all there,
 and leaves the lines of the others in lines/ for the next run.
 Arabic: VoxCPM2 (Apache 2.0) in the voice of announcer.wav, which the same model made from a description (nobody's real voice).
-He gets the text as it is written, without added vowel marks: with them he sounded stiff.
+He gets the vowel marks that two models agree on (arabic.py), reads every line up to three times, and the reading with the fewest wrong sounds stays (listen.py).
 American English: Kokoro, am_michael (Apache 2.0).
 Usage: voice.py LANG PART PARTS MINUTES, or voice.py join"""
 import glob, hashlib, json, os, re, shutil, subprocess, sys, time
@@ -15,13 +15,14 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 # Raise a language's number to have its stories recorded again.
 VERSION = json.load(open(os.path.join(HERE, 'voice-version.json')))[LANG]
 AFTER_HEADLINE, AFTER_LINE = .7, .32
+PACE = 1.1
 
 def words(text):
     """What the voice should say. The Arabic voice misreads long figures, so it gets them as words."""
     text = re.sub(r'https?://\S+', '', text)
     if LANG == 'en':
         return text
-    from num2words import num2words
+    from arabic import figures
     text = re.sub('[\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]', '', text)
     for a, b in {'؛': '،', 'ژ': 'ج', 'گ': 'ك', 'ک': 'ك', 'چ': 'تش', 'پ': 'ب', 'ڤ': 'ف', 'ی': 'ي', 'ھ': 'ه', 'ە': 'ه', 'ێ': 'ي', 'ۆ': 'و', 'ڕ': 'ر', 'ڵ': 'ل'}.items():
         text = text.replace(a, b)
@@ -31,20 +32,13 @@ def words(text):
     text = re.sub(r'^قتل(ت?)(?= )', r'قُتل\1', text)
     text = re.sub(r'\d{1,3}(?:\.\d{3}){2,}', lambda m: m[0].replace('.', ''), text)
     text = re.sub(r'(\d+(?:\.\d+)?)\s*%', r'\1 بالمئة', text)
-    text = re.sub(r'\$\s*(\d+(?:\.\d+)?)|(\d+(?:\.\d+)?)\s*\$', lambda m: (m[1] or m[2]) + ' دولار', text)
+    text = re.sub(r'\$\s*(\d+(?:\.\d+)?)((?:\s+(?:ألف|آلاف|مليون|ملايين|مليار|مليارات|تريليون))?)|(\d+(?:\.\d+)?)((?:\s+(?:ألف|آلاف|مليون|ملايين|مليار|مليارات|تريليون))?)\s*\$', lambda m: (m[1] or m[3]) + (m[2] or m[4] or '') + ' دولار', text)
     text = re.sub(r'(?<=\d)\s*[-–]\s*(?=\d)', ' إلى ', text)
     text = re.sub(r'(?<!\d)(\d{1,2}):(\d{2})(?!\d)', lambda m: m[1] + (' و' + m[2] if int(m[2]) else ''), text)
     text = re.sub(r'(?<=[^\W\d])-(?=\d)', ' ', text).replace('بـ', 'ب')
-    def figure(m):
-        whole, _, part = m[0].partition('.')
-        if len(whole) > 12:
-            return ' '.join(whole)
-        said = num2words(int(whole), lang='ar')
-        if part:
-            said += ' فاصلة ' + ' '.join(['صفر'] * (len(part) - len(part.lstrip('0'))) + ([num2words(int(part), lang='ar')] if int(part) else []))
-        said = re.sub(r'\bألفا$', 'ألفان', re.sub(r'\bو ', 'و', said))
-        return ('' if re.search(r'[وبلكـ]$', text[:m.start()]) else ' ') + said + ' '
-    return re.sub(r' {2,}', ' ', re.sub(r'\d+(?:\.\d+)?', figure, text)).strip()
+    text = re.sub(r'\s*\([^()\u0621-\u064a]*[A-Za-z][^()\u0621-\u064a]*\)', '', text)  # A foreign name after its Arabic spelling is said once.
+    text = re.sub(r' {2,}', ' ', figures(text)).strip()
+    return re.sub(r'((?<!ملاي)ين|عشر) (دولار|دينار)(?=[\s،.؛]|$)', r'\1 \2اً', text)
 
 def pieces(text):
     """Long lines in parts of a few sentences or clauses: the voice may lose its way in a very long one."""
@@ -63,19 +57,25 @@ def arabic():
         model.pick_runtime_dtype = lambda *a: 'float32'
     print(re.search('model name.*', open('/proc/cpuinfo').read())[0], torch.get_num_threads(), flush=True)
     vox = VoxCPM.from_pretrained('openbmb/VoxCPM2', load_denoiser=False, optimize=False, device='cpu')
+    from catt_tashkeel import CATTEncoderDecoder, CATTEncoderOnly
+    from arabic import vowels
+    from listen import Listener
+    first, second, ear = CATTEncoderDecoder(), CATTEncoderOnly(), Listener()
     def one(x):
         letters, best, began = len(x), None, time.time()
-        for seed in (1, 2):
+        x = vowels(x, first.do_tashkeel(x, verbose=False), second.do_tashkeel(x, verbose=False))
+        for seed in (1, 2, 3):
             torch.manual_seed(seed)
             a = tidy(vox.generate(text=x, reference_wav_path=os.path.join(HERE, 'announcer.wav')))
             pace = letters / (len(a) / RATE)
-            # A pace no announcer has means that words were lost or repeated. Try again, and keep the most likely one.
-            if best is None or abs(np.log(pace / 12)) < abs(np.log(best[0] / 12)):
-                best = pace, a
-            print(f'{letters} letters, {pace:.0f} a second, ready after {(time.time() - began) / len(a) * RATE:.0f} times its length', flush=True)
-            if letters < 20 or 7 < pace < 19:
+            # A pace no announcer has means that words were lost or repeated.
+            wrong = ear.wrong(x, a, RATE) + (0 if letters < 20 or 7 < pace < 19 else 1)
+            print(f'{letters} letters, {pace:.0f} a second, {wrong:.0%} of the sounds differ, after {(time.time() - began) / len(a) * RATE:.0f} times its length', flush=True)
+            if best is None or wrong < best[0]:
+                best = wrong, a
+            if wrong < .12:
                 break
-        return best[1]
+        return quicker(best[1])
     def say(line):
         out = []
         for x in pieces(words(line)):
@@ -87,6 +87,11 @@ def english():
     from kokoro import KPipeline
     pipe = KPipeline(lang_code='a', repo_id='hexgrad/Kokoro-82M')
     return lambda x: np.concatenate([np.asarray(a) for _, _, a in pipe(x, voice='am_michael')])
+
+def quicker(a):
+    """A livelier pace at the same pitch."""
+    raw = subprocess.run(['ffmpeg', '-loglevel', 'error', '-f', 'f32le', '-ar', str(RATE), '-ac', '1', '-i', '-', '-af', f'atempo={PACE}', '-f', 'f32le', '-'], input=a.astype('<f4').tobytes(), capture_output=True, check=True).stdout
+    return np.frombuffer(raw, dtype='<f4')
 
 def tidy(a):
     """One loudness for every line, and no silence at its ends."""

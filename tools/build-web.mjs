@@ -1,8 +1,7 @@
-// Makes the web version in dist: the app's page, the files in web, and fresh copies of the feeds, prices and picture links.
+// Makes the web version in dist: the app's page, the files in web, and fresh copies of the feeds and picture links.
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
 import { keys } from './alert-keys.mjs';
-const A = 'app/src/main/assets/', { FEED, MONEY } = createRequire(import.meta.url)('../' + A + 'prices.js'), live = process.env.LIVE || '';
+const A = 'app/src/main/assets/', live = process.env.LIVE || '';
 rmSync('dist', { recursive: true, force: true }); cpSync(A, 'dist', { recursive: true }); cpSync('web', 'dist', { recursive: true }); mkdirSync('dist/feeds');
 
 const HEAD = '<meta name="robots" content="noindex"><meta name="theme-color" content="#1a0d06"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="NarraPaper"><meta name="apple-mobile-web-app-status-bar-style" content="black"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png"><script src="web.js"></script>';
@@ -16,14 +15,14 @@ const before = async name => { if (!live) return null; try { return await (await
 const key = keys(process.env.SIGNING_KEY); console.log(key ? 'Notifications are on' : 'NOTIFICATIONS ARE OFF: no key');
 if (key) writeFileSync('dist/push.json', JSON.stringify({ push: key.push.public, phones: key.phones.public, repo: process.env.GITHUB_REPOSITORY || 'PowerGenerationMur/NarraPaper' }));
 const oldIndex = JSON.parse(await before('index.json') || '{}'), index = {}, bare = [], fails = [];
-const urls = [...new Set([...JSON.parse(readFileSync(A + 'feeds.json', 'utf8')).map(f => f.url), FEED, MONEY])];
+const urls = [...new Set([...JSON.parse(readFileSync(A + 'feeds.json', 'utf8')).map(f => f.url)])];
 await Promise.all(urls.map(async (url, i) => {
   const name = `${i}.txt`; let t = null;
-  try { t = await (await get(url)).text(); if (url !== MONEY && !/<(item|entry)[\s>]/.test(t)) throw Error('not a feed') }
+  try { t = await (await get(url)).text(); if (!/<(item|entry)[\s>]/.test(t)) throw Error('not a feed') }
   catch (e) { t = oldIndex[url] ? await before(oldIndex[url].slice(6)) : null; fails.push(`${url} ${e.message}${t ? ', kept the last copy' : ''}`); if (!t) return }
   writeFileSync('dist/feeds/' + name, t); index[url] = 'feeds/' + name;
   // The first stories of a feed without pictures: their own pages know the picture.
-  if (url !== MONEY) for (const x of (t.match(/<(item|entry)[\s>][\s\S]*?<\/\1>/g) || []).slice(0, 15)) if (!/<img|&lt;img|<media:|<enclosure/.test(x)) { const l = x.match(/<link>\s*(?:<!\[CDATA\[)?\s*(https?:[^<\]\s]+)/)?.[1] || x.match(/<link[^>]+href="([^"]+)"/)?.[1]; if (l) bare.push(new URL(l.replace(/&amp;/g, '&').replace(/^http:/, 'https:')).href) }
+  for (const x of (t.match(/<(item|entry)[\s>][\s\S]*?<\/\1>/g) || []).slice(0, 15)) if (!/<img|&lt;img|<media:|<enclosure/.test(x)) { const l = x.match(/<link>\s*(?:<!\[CDATA\[)?\s*(https?:[^<\]\s]+)/)?.[1] || x.match(/<link[^>]+href="([^"]+)"/)?.[1]; if (l) bare.push(new URL(l.replace(/&amp;/g, '&').replace(/^http:/, 'https:')).href) }
 }));
 writeFileSync('dist/feeds/index.json', JSON.stringify(index));
 

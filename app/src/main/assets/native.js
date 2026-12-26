@@ -96,7 +96,7 @@ window.NP_LIVE = {
   /* Without an outlet to watch (alert in feeds.json) the app offers no alerts, rather than promise some that never come. */
   get canAlert() { return !!N.alerts && !!box.watch },
   alerts: (mode, lang) => new Promise(ok => { const id = 'b' + ++n; waiting[id] = [ok, () => ok('denied')]; N.alerts(id, mode, lang) }),
-  stale: () => Date.now() - box.at > 30 * 60e3,
+  stale: (minutes = 30) => Date.now() - box.at > minutes * 60e3,
   async refresh(progress) {
     const feeds = await (await fetch('feeds.json')).json(), old = new Map(box.stories.map(s => [s.id, s])), titles = new Set(), fresh = [];
     let done = 0, failed = 0; const failures = [];
@@ -108,8 +108,9 @@ window.NP_LIVE = {
     for (const s of fresh) { const o = old.get(s.id); if (o && !s.photo && o.photo) s.photo = o.photo; if (!o || o.region !== 'iraq') old.set(s.id, s); else old.set(s.id, { ...s, region: o.region }) }
     const cut = s => Date.now() - (s.region === 'iraq' ? KEEP_IRAQ : KEEP_DAYS) * 864e5, names = new Set(feeds.map(f => f.name)), home = new Set(feeds.filter(f => f.alert).map(f => f.name));
     const all = [...old.values()].filter(s => Date.parse(s.time) > cut(s) && names.has(s.sources[0].name)).sort((a, b) => b.time.localeCompare(a.time)).filter(s => { const k = (s.en ? 'e' : 'a') + (s.en || s.ar).h.toLowerCase().replace(/[^\p{L}\p{N}]/gu, ''); return !titles.has(k) && titles.add(k) }).slice(0, MAX);
-    /* The same rule that sends the alerts decides what the page marks as breaking. */
-    for (const lang of ['en', 'ar']) { const now = Date.now(), m = new Map(NPBreaking.find(all.filter(s => s[lang]).map(s => ({ id: s.id, h: s[lang].h, lang, name: s.sources[0].name, url: s.sources[0].url, time: Date.parse(s.time), home: s.region === 'iraq' && home.has(s.sources[0].name) })), now, true).map(x => [x.id, x])); for (const s of all) if (s[lang]) s.breaking = m.has(s.id) || (s.breaking && now - Date.parse(s.time) < 6 * 36e5) }
+    /* The same rule that sends the alerts decides what the page marks as breaking, who announced it, and what is not confirmed yet. */
+    { const now = Date.now(), one = s => s.ar ? 'ar' : 'en', m = new Map(NPBreaking.find(all.map(s => { const lang = one(s); return { id: s.id, h: s[lang].h, lead: s[lang].body.join(' '), lang, name: s.sources[0].name, url: s.sources[0].url, time: Date.parse(s.time), home: s.region === 'iraq' && home.has(s.sources[0].name) } }), now, true).map(x => [x.id, x]));
+      for (const s of all) { const x = m.get(s.id), young = now - Date.parse(s.time) < 6 * 36e5; if (x) { s.breaking = x.sure; s.unsure = !x.sure; s.by = x.iraq && x.by || null; s.notice = x.notice } else { s.breaking = !!s.breaking && young; s.unsure = !!s.unsure && young } } }
     const added = all.filter(s => !before.has(s.id)).length;
     box = { at: Date.now(), stories: all, watch: feeds.some(f => f.alert) }; store(box);
     console.log(`NP_READY ${all.length} stories, ${added} new, ${all.filter(s => s.breaking).length} breaking, ${failed} of ${feeds.length} feeds failed, ${list.length} voices`); failures.forEach(x => console.log('NP_FAILED ' + x));

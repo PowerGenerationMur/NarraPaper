@@ -1,4 +1,4 @@
-// Looks for breaking news every five minutes and sends it to phones that use the web version. Android's app looks by itself.
+// Looks for breaking news every minute and a half and sends it to phones that use the web version. Android's app looks by itself.
 // It also starts the refresh of the site (web.yml), at once when something is breaking.
 // Usage: watch.mjs MINUTES. With DRY=1 nothing is sent or started.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
@@ -7,7 +7,7 @@ import { execFileSync } from 'node:child_process';
 import { keys } from './alert-keys.mjs';
 import { id, list, send } from './phones.mjs';
 const B = createRequire(import.meta.url)('../app/src/main/assets/breaking.js'), feeds = JSON.parse(readFileSync('app/src/main/assets/feeds.json', 'utf8')).filter(f => f.alert);
-const DRY = !!process.env.DRY, key = keys(process.env.SIGNING_KEY), end = Date.now() + process.argv[2] * 6e4, sleep = ms => new Promise(r => setTimeout(r, ms));
+const EVERY = 9e4, DRY = !!process.env.DRY, key = keys(process.env.SIGNING_KEY), end = Date.now() + process.argv[2] * 6e4, sleep = ms => new Promise(r => setTimeout(r, ms));
 const kept = new Map(), sent = existsSync('told.json') ? JSON.parse(readFileSync('told.json', 'utf8')) : {}, REPO = process.env.GITHUB_REPOSITORY;
 const gh = (...a) => execFileSync('gh', a, { encoding: 'utf8', timeout: 30000 });
 /* A feed that has not changed is not sent again, which spares the outlets. */
@@ -22,16 +22,17 @@ async function page(f) {
 const told = t => (sent[t] ??= []).filter(x => Date.now() - x.at < 864e5);
 async function look() {
   const pages = (await Promise.all(feeds.map(page))).filter(Boolean); let news = 0, phones = null;
-  for (const lang of ['ar', 'en']) for (const mode of ['iraq', 'all']) {
-    const t = `${lang}-${mode}`, { alert, read } = B.check(pages.filter(p => p.feed.lang === lang), mode, lang, told(t), Date.now());
+  for (const lang of ['ar', 'en']) for (const mode of ['all', 'world']) {
+    const t = `${lang}-${mode}`, { alerts, read } = B.check(pages, mode, lang, told(t), Date.now());
     if (mode === 'all') console.log(new Date().toISOString().slice(11, 16), lang, read, 'headlines');
-    if (!alert) continue;
-    const d = { ...alert, outlets: alert.outlets.length, lang }; console.log('BREAKING', t, JSON.stringify(d)); news++;
-    sent[t] = [...told(t), { h: alert.h, at: Date.now() }];
-    if (DRY || !key) continue;
-    writeFileSync('told.json', JSON.stringify(sent));
-    const to = (phones ??= await list(key)).filter(p => p.lang === lang && p.mode === mode), ok = await Promise.all(to.map(p => send(p, d, key).catch(e => { console.log('::warning::' + e.message); return false })));
-    console.log(`sent to ${ok.filter(Boolean).length} of ${to.length} phones`);
+    for (const alert of alerts) {
+      const d = { ...alert, outlets: alert.outlets.length, lang }; console.log('BREAKING', t, JSON.stringify(d)); news++;
+      sent[t] = [...told(t), { h: alert.h, at: Date.now() }];
+      if (DRY || !key) continue;
+      writeFileSync('told.json', JSON.stringify(sent));
+      const to = (phones ??= await list(key)).filter(p => p.lang === lang && p.mode === mode), ok = await Promise.all(to.map(p => send(p, d, key).catch(e => { console.log('::warning::' + e.message); return false })));
+      console.log(`sent to ${ok.filter(Boolean).length} of ${to.length} phones`);
+    }
   }
   return news;
 }
@@ -56,7 +57,7 @@ do {
   try { news = await look(); fine++ } catch (e) { wrong++; console.log('::warning::' + e.message) }
   if (!DRY && key) try { await welcome() } catch (e) { console.log('::warning::welcome: ' + String(e.message).slice(0, 200)) }
   if (!DRY) try { refresh(news) } catch (e) { console.log('::warning::refresh: ' + String(e.message).slice(0, 200)) }
-  if (Date.now() + 3e5 > end) break;
-  await sleep(Math.max(1000, 3e5 - (Date.now() - began)));
+  if (Date.now() + EVERY > end) break;
+  await sleep(Math.max(1000, EVERY - (Date.now() - began)));
 } while (true);
 console.log(`${fine} looks, ${wrong} failed`); if (!fine) process.exit(1);

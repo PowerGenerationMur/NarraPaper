@@ -52,7 +52,7 @@ enum Alerts {
         let lang = kept.string(forKey: "lang") ?? "en"
         guard mode != "off", let f = Files.asset("feeds.json"), let d = try? Data(contentsOf: f), let feeds = try? JSONSerialization.jsonObject(with: d) as? [[String: Any]],
               let b = Files.asset("breaking.js"), let rule = try? String(contentsOf: b, encoding: .utf8) else { return }
-        let mine = feeds.filter { $0["alert"] as? Bool == true && $0["lang"] as? String == lang }
+        let mine = feeds.filter { $0["alert"] as? Bool == true }
         let texts = await withTaskGroup(of: (Int, String?).self) { g -> [Int: String] in
             for (i, x) in mine.enumerated() { let u = x["url"] as? String ?? ""; g.addTask { (i, try? await Net.text(u, most: 1_000_000)) } }
             var out: [Int: String] = [:]
@@ -68,15 +68,16 @@ enum Alerts {
             print("NP_CHECK failed: \(js.exception?.toString() ?? "no answer")")
             return
         }
-        let a = r["alert"] as? [String: Any]
-        print("NP_CHECK read \(r["read"] ?? 0) stories, alert: \(a?["h"] ?? "none")")
+        let alerts = r["alerts"] as? [[String: Any]] ?? []
+        print("NP_CHECK read \(r["read"] ?? 0) stories, alert: \(alerts.first?["h"] ?? "none")")
         fflush(stdout)
-        guard var a, let h = a["h"] as? String, let id = a["id"] as? String, let from = a["source"] as? String else { return }
-        told = told.suffix(40) + [["h": h, "at": now]]
+        told = told.suffix(60) + alerts.compactMap { a in (a["h"] as? String).map { ["h": $0, "at": now] } }
         kept.set(told, forKey: "told")
-        a["lang"] = lang
-        let more = (a["outlets"] as? [Any])?.count ?? 1
-        let story = (try? JSONSerialization.data(withJSONObject: a)).map { String(decoding: $0, as: UTF8.self) }
-        await show((lang == "ar" ? "عاجل · " : "Breaking · ") + from + (more > 1 ? " +\(more - 1)" : ""), h, story, id)
+        for var a in alerts {
+            guard let h = a["h"] as? String, let id = a["id"] as? String, let title = a["title"] as? String else { continue }
+            a["lang"] = lang
+            let story = (try? JSONSerialization.data(withJSONObject: a)).map { String(decoding: $0, as: UTF8.self) }
+            await show(title, h, story, id)
+        }
     }
 }

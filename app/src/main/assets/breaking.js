@@ -8,6 +8,26 @@ var NPBreaking = (() => {
   const NOT = /[?؟]|\blive\b|\bwatch\b|\banalysis\b|\bopinion\b|\bexplain|\bin pictures\b|\bpodcast\b|\bq&a\b|\brecap\b|what we know|\bcup\b|\bleague\b|\bhow\b|\bwhy\b|مباشر|مباريات|مباراة|دوري|كأس|تحليل|فيديو|بالصور|رأي|ماذا نعرف|كيف|لماذا|سعر |أسعار|\bprices? today\b/i;
   const SPORT = /\/(?:sports?|football|soccer|cricket|رياضة|entertainment|lifestyle|culture|travel|opinions?|features?)\//i;
   const GRAVE = /kill|dead|death|\bdies?\b|attack|strike|explo|blast|bomb|missile|drone|earthquake|quake|crash|flood|fire\b|shoot|assassin|coup|resign|ceasefire|truce|invasion|state of emergency|evacuat|hostage|قتل|قتيل|مقتل|وفاة|استشهاد|شهداء|هجوم|غارة|غارات|قصف|انفجار|تفجير|صاروخ|صواريخ|مسي[ّ]?ر|زلزال|تحطم|فيضان|حريق|اغتيال|انقلاب|استقال|هدنة|وقف إطلاق|طوارئ|إجلاء|رهائن/i;
+  /* How much a headline from Iraq weighs. Alerts are for the few events of a day that everybody there would want to know at once,
+     so an event gains points for its kind, its victims, its place and each outlet that carries it, and loses them for talk about an event.
+     The Arabic is written the way fold() leaves it. */
+  const ELSE = /لبنان|بيروت|ايران|طهران|هرمز|سوريا|سوري|دمشق|حلب|درعا|الحسكه|كوباني|اليمن|تعز|حوثي|اسرائيل|غزه|حماس|تركيا|انقره|السعودي|الرياض|الكويت|الامارات|قطر|عمان|الاردن|مصر|روسي|كييف|موسكو|اوكراني|اميرك|امريك|واشنطن|ترامب|ترمب|كوبا|البرازيل|الكونغو|اليابان|الصين|الهند|اوروب|فرنسا|بريطاني|افغان|باكستان|السودان|ليبيا|\b(?:leban|beirut|iran|tehran|irgc|hormuz|syria|damasc|aleppo|hasakah|kobani|azaz|yemen|houthi|taiz|israel|gaza|hamas|turk|saudi|jubail|kuwait|emirat|uae|qatar|oman|jordan|egypt|russia|ukrain|kyiv|moscow|us\b|american|washington|trump|cuba|brazil|congo|japan|china|india|europe|france|afghan|pakistan|sudan|libya)/i;
+  const POINTS = [
+    [12, /(?:اغتيال|استقاله|اقاله|وفاه|مقتل|استشهاد) (?:رييس (?:الوزراء|الجمهوريه|البرلمان|مجلس النواب|الحكومه)|المرجع|السيستاني)|انقلاب عسكري|حاله الطواري|(?:prime minister|\bpm\b|president|speaker|sistani).{0,20}(?:resigns|dies|killed|assassinated|dismissed)|\bcoup\b|state of emergency/i],
+    [6, /(?:رفع|اعلان|تعلن|يعلن|يوجه|توجه).{0,30}(?:الانذار|انذار|الاستعداد القتالي|الطواري)|حظر (?:ال)?تجو|محاوله انقلاب|اغتيال|زلزال (?:بقوه [5-9]|قوي|مدمر)|(?:اغلاق|تعليق|توقف|ايقاف) .{0,20}(?:الاجواء|المجال الجوي|مطار|الرحلات الجويه)|(?:استقاله|اقاله|وفاه|مقتل|استشهاد) (?:وزير|محافظ|قايد)|military alert|highest (?:level of )?alert|curfew|assassinat(?:ed|ion of)|(?:airport|airspace|flights).{0,20}(?:clos|suspend|halt)|(?:minister|governor).{0,20}(?:resigns|dies|killed|dismissed|sacked)/i],
+    [4, /قصف|(?:^| |ال|ب|و)غار(?:ه|ات)|ضربه جويه|انفجار|تفجير|هجوم|استهداف|يستهدف|تستهدف|اشتباك|انزال جوي|زلزال|انهيار (?:مبني|سد|جسر)|تحطم|غرق|حريق (?:كبير|هايل|ضخم)|air ?strikes?|bombing|bomb|blast|explosion|explodes|rocket|missile|drone|attack|clashes|earthquake|collapses?|crash|\bhit\b|\bstrikes?\b/i],
+    [2, /قتل|قتيل|شهيد|شهداء|استشهاد|مصرع|ضحايا|ضحيه|kill|\bdead\b|death toll|\bdies?\b/i],
+    [2, /(?:\d{2,}|[3-9]|ثلاثه|عشرات) ?(?:شهداء|شهيد|قتلي|قتيل|ضحايا)|(?:مقتل|مصرع|استشهاد) (?:\d{2,}|[3-9]|عشرات)|(?:kills?|toll rises to) (?:\d+|three|four|five|six|seven|eight|nine|ten|dozens)|(?:\d+|dozens) (?:killed|dead)/i],
+    [6, /(?:اعتقال|القبض علي|توقيف) (?:رييس|وزير|محافظ|قايد|زعيم)|(?:chairman|minister|governor|speaker|commander|chief) (?:arrested|detained)|arrests? .{0,12}(?:minister|governor|chairman)/i],
+    [5, /(?:البرلمان|مجلس النواب|مجلس الوزراء|الحكومه|بغداد|النواب) .{0,12}(?:يقر|تقر|يصوت|تصوت|يوجل|توجل|يقيل|يحل) .{0,30}(?:موازنه|قانون|الحكومه|رييس|وزير|حل )|(?:تاجيل|اقرار) (?:التصويت علي )?(?:ال)?موازنه|(?:parliament|cabinet) (?:passes|approves|votes|dismisses|dissolve)|budget (?:vote (?:delayed|postponed)|passed|approved)|(?:المحكمه الاتحاديه) .{0,10}(?:تقضي|تلغي|تحكم)|تعطيل الدوام الرسمي|public holiday/i],
+    [5, /(?:مسير|هجمات|صواريخ).{0,20}من العراق|attacks?.{0,12} from iraq/i],
+    [4, /تعزيزات عسكريه|انتشار (?:امني|عسكري)|حاله استنفار|troops (?:deploy|surround)|reinforcements/i],
+    [2, /ناقل|مينا|موان|مطار|سفاره|القصر|حقل|المنطقه الخضراء|مصفي|مصفاه|محطه كهرباء|قاعده|العاصمه|وسط بغداد|البنك المركزي|tanker|port\b|airport|embassy|palace|oil ?field|green zone|refinery|power plant|central bank|\bbase\b/i],
+    [-4, /يدعو|تدعو|يحذر|تحذر|يبحث|تبحث|لبحث|يطالب|تطالب|طالبت|تدين|تدينان|يدين|يستنكر|يوكد|توكد|يشكك|يناقش|يهني|يعزي|نفي|ينفي|تنفي|بعد |تداعيات|خساير|خسار|حصيله|تفاصيل|كواليس|تتبني|تهديد|مخاوف|ضغوط|احباط|تحبط|يحبط|ضبط|تضبط|جهود|ذكري|\b(?:warns?|urges?|condemns?|denies|deny|mourns?|calls? for|rebukes?|threat\w*|claims?|foil\w*|seiz\w*|estimate|cost\w*|talks?|after|over|amid|unknown|cannot|links?)\b/i],
+    [-6, /انتحار|حادث سير|حوادث سير|نزاع عشايري|علي يد|غاز مدفاه|مدفي|مشاجره|مخدرات|الكتروني|مباريات|suicide|traffic|tribal|drug|heater|cyber/i],
+    [-3, /^(?!(?:مصدر|مصادر|الاعلام الامني|عاجل|خليه الاعلام|source|breaking|urgent)[^:]{0,14}:)[^:"]{3,45}: /i]
+  ];
+  const weigh = h => { const f = fold(h); let n = 0; for (const [p, re] of POINTS) if (re.test(f)) n += p; return n };
   const STOP = new Set('the and for with from that this after before over into amid against near says say said will would could has have had was were are his her their its out off new more than about between during under who whom not but all first last year years day days week people man woman men women report reports reported news world official officials government president minister pm في من على إلى عن بعد قبل مع بين خلال ضد نحو حول عند هذا هذه ذلك التي الذي أن إن كان كانت قال قالت يقول تقول بشأن وفق بحسب أكثر أول آخر يوم اليوم عام رئيس وزير الرئيس وزارة عاجل أنباء مصدر مصادر شفق نيوز'.split(' ').map(x => fold(x)));
   function fold(w) { return w.toLowerCase().replace(/[\u064B-\u0652\u0640]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي') }
   function stem(w) {
@@ -18,7 +38,10 @@ var NPBreaking = (() => {
   const alike = (a, b, share) => { let n = 0; for (const w of a) if (b.has(w)) n++; return n >= 3 && n / Math.min(a.size, b.size) >= share };
   const site = s => { const m = /^https?:\/\/([^/]+)/.exec(s.url); return (m ? m[1] : s.name).replace(/\.(?:com|net|org|co|uk|fr|de|jo|iq)(?=\.|$)/g, '').split('.').pop() };
   const HOUR = 36e5;
-  /* stories: {id, h, lang, name, url, time (ms)}. Gives back the breaking ones, the most widely reported first,
+  /* What the first, second … alert of a day must weigh: news apps send four a day on average, and people turn off those that send more.
+     So three is the usual limit here, and only something graver gets a fourth or a fifth. */
+  const NEEDED = [6, 6, 6, 8, 10], GRAVEST = 10;
+  /* stories: {id, h, lang, name, url, time (ms), home (from an Iraqi outlet)}. Gives back the breaking ones, the most widely reported first,
      each with the names of the outlets that carry it. The same event is given once, unless all is set. */
   function find(stories, now, all) {
     const a = stories.filter(s => s.time <= now + HOUR && now - s.time < 30 * HOUR && !SPORT.test(s.url)).map(s => ({ s, w: words(s.h), site: site(s) })), out = [];
@@ -30,7 +53,9 @@ var NPBreaking = (() => {
       /* Reports of the same thing from many hours ago mean that this is a follow-up, not news. */
       if (near.filter(y => x.s.time - y.s.time > 8 * HOUR).length > 1) continue;
       const n = sites.size, says = SAYS.test(x.s.h), grave = GRAVE.test(x.s.h);
-      if (says || n >= 4 || (grave && n >= 3) || (grave && n >= 2 && IRAQ.test(x.s.h))) out.push({ ...x.s, iraq: IRAQ.test(x.s.h), outlets: [...sites.values()], score: n + (says ? 3 : 0) + (IRAQ.test(x.s.h) ? 1 : 0), w: x.w });
+      /* An Iraqi outlet seldom names Iraq in its own news, but does name other countries. */
+      const iraq = IRAQ.test(x.s.h) || (!!x.s.home && !ELSE.test(fold(x.s.h))), score = weigh(x.s.h) + (n - 1) * 2 + (says ? 5 : 0);
+      if (iraq ? score >= NEEDED[0] : says || n >= 4 || (grave && n >= 3)) out.push({ ...x.s, iraq, outlets: [...sites.values()], score, w: x.w });
     }
     out.sort((x, y) => y.score - x.score || y.time - x.time);
     if (all) return out;
@@ -45,17 +70,19 @@ var NPBreaking = (() => {
       const one = n => { const m = new RegExp(`<(?:\\w+:)?${n}(?:\\s[^>]*)?>([\\s\\S]*?)</(?:\\w+:)?${n}>`).exec(e); return m ? plain(m[1]) : '' };
       let url = one('link') || (/<link[^>]+href=["']([^"']+)/.exec(e) || [])[1] || one('guid'); url = plain(url).replace(/^http:/, 'https:'); if (/[^\x00-\x7f]/.test(url)) url = encodeURI(url);
       const h = one('title'), time = Date.parse(one('pubDate') || one('date') || one('published') || one('updated'));
-      return /^https:/.test(url) && h && !isNaN(time) ? { id: hash(url.split('?')[0]), h, lang: f.lang, name: f.name, url, time } : null;
+      return /^https:/.test(url) && h && !isNaN(time) ? { id: hash(url.split('?')[0]), h, lang: f.lang, name: f.name, url, time, home: f.region === 'iraq' } : null;
     }).filter(Boolean);
   }
-  /* One background check. pages: [{feed, text}], told: headlines already sent, [{h, at}]. Answers with at most one alert. */
+  /* One background check. pages: [{feed, text}], told: headlines already sent, [{h, at}]. Answers with at most one alert, always about Iraq.
+     Two alerts are an hour and a half apart, and nobody is woken between 11 at night and 7 in the morning in Baghdad, unless it is of the gravest kind. */
   function check(pages, mode, lang, told, now) {
     const items = []; for (const p of pages) try { items.push(...parse(p.text, p.feed)) } catch (e) { }
-    const sent = told.filter(x => now - x.at < 36 * HOUR);
-    if (mode === 'off' || sent.filter(x => now - x.at < 24 * HOUR).length >= 8) return { alert: null, read: items.length };
-    const x = find(items.filter(s => s.lang === lang), now).find(s => (mode !== 'iraq' || s.iraq) && !sent.some(y => y.h === s.h || alike(words(s.h), words(y.h), .4)));
+    const sent = told.filter(x => now - x.at < 36 * HOUR), today = sent.filter(x => now - x.at < 24 * HOUR), hour = new Date(now + 3 * HOUR).getUTCHours();
+    if (mode === 'off' || today.length >= NEEDED.length) return { alert: null, read: items.length };
+    const need = hour >= 23 || hour < 7 || today.some(x => now - x.at < 1.5 * HOUR) ? GRAVEST : NEEDED[today.length];
+    const x = find(items.filter(s => s.lang === lang), now).find(s => s.iraq && s.score >= need && !sent.some(y => y.h === s.h || alike(words(s.h), words(y.h), .4)));
     return { read: items.length, alert: x ? { id: x.id, h: x.h.replace(SAYS, ''), url: x.url, source: x.name, outlets: x.outlets, time: x.time } : null };
   }
-  return { find, parse, check, hash, IRAQ, words, alike };
+  return { find, parse, check, weigh, hash, IRAQ, words, alike };
 })();
 if (typeof module !== 'undefined') module.exports = NPBreaking;

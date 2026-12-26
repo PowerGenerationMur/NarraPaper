@@ -10,8 +10,10 @@ w.fetch = async f => ({ json: async () => JSON.parse(read(f)) });
 w.NP_WEB = { get: (id, url) => queueMicrotask(() => map[url] ? w.NP_LIVE.got(id, true, read(map[url])) : w.NP_LIVE.got(id, false, 'missing')), head() { } };
 w.eval(read('breaking.js') + ';window.NPBreaking=NPBreaking'); w.eval(read('native.js'));
 const { stories } = await w.NP_LIVE.refresh(() => { }), now = Date.now(), out = [];
+// The Iraqi outlets write a hundred stories a day, so only their last three days are read; of the others everything the app keeps.
+const busy = new Set(JSON.parse(read('feeds.json')).filter(f => f.alert).map(f => f.name));
 for (const lang of ['ar', 'en']) for (const region of ['iraq', 'world']) {
-  stories.filter(s => s[lang] && (region === 'iraq') === (s.region === 'iraq'))
+  stories.filter(s => s[lang] && (region === 'iraq') === (s.region === 'iraq') && !(busy.has(s.sources[0].name) && now - Date.parse(s.time) > 3 * 864e5))
     .forEach((s, i) => { const lines = [s[lang].h, ...s[lang].body]; out.push({ key: w.NP_LIVE.clip(lang, lines), lang, lines, turn: s.breaking ? i - 1000 : i }) });
 }
 out.sort((a, b) => a.turn - b.turn);

@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><meta name="theme-color" content="#0b2c69">
+<title>NarraPaper</title><link rel="icon" href="icon-192.png"><meta property="og:title" content="NarraPaper"><meta property="og:description" content="جريدة ناطقة: أخبار العراق والعالم بصوت مذيع"><meta property="og:image" content="icon-512.png">
+<style>
+*{box-sizing:border-box;margin:0}body{min-height:100svh;display:grid;align-content:center;justify-items:center;padding:32px 24px max(32px,env(safe-area-inset-bottom));background:radial-gradient(70% 45% at 50% 18%,#2f7fc4,#0000),linear-gradient(#1b62b5,#113f8c 55%,#071f52);background-attachment:fixed;color:#fffaf0;font:18px/1.75 system-ui,"Segoe UI",Tahoma,sans-serif;text-align:center}
+[hidden]{display:none!important}img{width:132px;height:132px;border-radius:30px;box-shadow:0 14px 40px #04102c90}h1{font-size:34px;line-height:1.2;margin:20px 0 4px;letter-spacing:-.02em}main>p{color:#dfe9fa;max-width:32ch}
+.go{display:block;margin:26px auto 0;padding:14px 34px;border-radius:14px;background:linear-gradient(#ffe39c,#f0b244);color:#2a1700;font-weight:700;font-size:19px;text-decoration:none}.go:focus-visible,button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+ol{text-align:start;margin:24px auto 0;padding-inline-start:1.5em;max-width:34ch;display:grid;gap:8px}li::marker{color:#ffd987;font-weight:700}#android:not([hidden])+section{margin-top:40px;border-top:1px solid #ffffff30;padding-top:14px}h2{font-size:21px;margin-top:14px}
+button{margin-top:36px;background:none;border:1px solid #ffffff60;color:inherit;border-radius:10px;padding:8px 18px;font:inherit;font-size:16px}
+</style></head><body><main><img src="icon-192.png" alt="" width="132" height="132"><h1 dir="ltr">NarraPaper</h1><p id="what"></p>
+<section id="android" hidden><h2></h2><a class="go" href="NarraPaper.apk"></a><ol></ol></section>
+<section id="iphone" hidden><h2></h2><a class="go" href="./"></a><ol></ol></section>
+<button id="lang" type="button"></button></main>
+<script>
+const T={ar:{what:'جريدة ناطقة: أخبار العراق والعالم بصوت مذيع.',lang:'English',android:['أندرويد','تنزيل التطبيق',['بعد التنزيل، افتح الملف NarraPaper.apk.','إذا طلب الهاتف الإذن، اسمح للمتصفح بتثبيت التطبيقات، ثم اضغط «تثبيت».','افتح التطبيق واضغط «تفعيل» لتصلك الأخبار العاجلة.']],iphone:['آيفون','فتح التطبيق',['افتح هذه الصفحة في Safari، ثم اضغط الزر أعلاه.','اضغط زر المشاركة، ثم «إضافة إلى الشاشة الرئيسية».','افتح NarraPaper من شاشتك واضغط «تفعيل» لتصلك الأخبار العاجلة.']]},
+en:{what:'A talking newspaper: news from Iraq and the world, read aloud.',lang:'عربي',android:['Android','Download the app',['When it has downloaded, open the file NarraPaper.apk.','If your phone asks, allow your browser to install apps, then tap Install.','Open the app and tap Turn on to get breaking news.']],iphone:['iPhone','Open the app',['Open this page in Safari, then tap the button above.','Tap Share, then Add to Home Screen.','Open NarraPaper from your Home Screen and tap Turn on to get breaking news.']]}};
+const U=navigator.userAgent,on=/Android/.test(U)?['android']:/iPhone|iPad|iPod/.test(U)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)?['iphone']:['android','iphone'],$=i=>document.getElementById(i);
+let L=/^en/.test(navigator.language)?'en':'ar';
+const draw=()=>{const t=T[L];document.documentElement.lang=L;document.documentElement.dir=L==='ar'?'rtl':'ltr';$('what').textContent=t.what;$('lang').textContent=t.lang;for(const k of['android','iphone']){const e=$(k),[h,b,l]=t[k];e.hidden=!on.includes(k);e.querySelector('h2').textContent=h;e.querySelector('h2').hidden=on.length<2;e.querySelector('.go').textContent=b;e.querySelector('ol').replaceChildren(...l.map(x=>Object.assign(document.createElement('li'),{textContent:x})))}};
+$('lang').onclick=()=>{L=L==='ar'?'en':'ar';draw()};draw();
+</script></body></html>

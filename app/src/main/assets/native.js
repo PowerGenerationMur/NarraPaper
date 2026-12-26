@@ -64,11 +64,14 @@ function parse(xml, f) {
     const full = one(e, 'encoded'), raw = [one(e, 'description'), one(e, 'summary'), full, one(e, 'content')].reduce((a, b) => b.length > a.length && text(b).length > text(a).length ? b : a, '');
     const time = Date.parse(one(e, 'pubDate') || one(e, 'date') || one(e, 'published') || one(e, 'updated'));
     if (!link || !h || isNaN(time)) return null;
+    /* Some outlets also carry other agencies' reports, which their licence does not cover: only lets in by the author, skip leaves out by the headline. */
+    const by = flat(text(one(e, 'creator') || one(e, 'author')));
+    if ((f.only && !RegExp(f.only).test(by)) || (f.skip && RegExp(f.skip).test(h))) return null;
     const media = [...e.getElementsByTagName('*')].filter(x => ['thumbnail', 'content', 'enclosure'].includes(x.localName) && x.getAttribute('url') && (!x.getAttribute('type') || /image/.test(x.getAttribute('type')))).sort((a, b) => (+b.getAttribute('width') || 0) - (+a.getAttribute('width') || 0))[0]?.getAttribute('url');
     const img = https(media || (raw + full).match(/<img[^>]+src=["']([^"']+)/i)?.[1] || '').replace(/&amp;/g, '&').replace(/(ichef\.bbci\.co\.uk\/ace\/(?:standard|ws))\/\d+\//, '$1/800/');
     const known = plain(h), lead = story(raw), all0 = sentences((lead.startsWith(h) && !/^[,،]/.test(lead.slice(h.length)) ? lead.slice(h.length).replace(/^[\s.:|–-]+/, '') : lead).replace(/\s*(Read more:|The post |Continue reading|اقرأ أيضا).*$/s, '')).filter(x => !known.includes(plain(x))), body = f.open ? all0 : brief(all0);
     const all = h + ' ' + (body[0] || ''), region = IRAQ.test(h) || (f.region !== 'small' && IRAQ.test(all)) ? 'iraq' : f.region === 'iraq' || f.region === 'world' ? (MIDEAST.test(all) ? 'mideast' : 'world') : f.region;
-    return { id: hash(link.split('?')[0]), region, breaking: false, time: new Date(Math.min(time, Date.now())).toISOString(), photo: img && !f.nophoto ? { url: img, credit: f.name } : null, sources: [{ name: f.name, url: link, ...(f.open && { open: f.open }) }], lines: body.map(() => [0]), [f.lang]: { h, body } };
+    return { id: hash(link.split('?')[0]), region, breaking: false, time: new Date(Math.min(time, Date.now())).toISOString(), photo: img && !f.nophoto ? { url: img, credit: f.name } : null, sources: [{ name: f.name, url: link, ...(f.open && { open: f.open, ...(by && !/@/.test(by) && { by }) }) }], lines: body.map(() => [0]), [f.lang]: { h, body } };
   }).filter(Boolean);
 }
 const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || { at: 0, stories: [] } } catch { return { at: 0, stories: [] } } };

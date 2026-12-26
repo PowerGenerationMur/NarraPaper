@@ -1,13 +1,14 @@
 // Looks for breaking news every five minutes and sends it to phones that use the web version. Android's app looks by itself.
 // It also starts the refresh of the site (web.yml), at once when something is breaking.
 // Usage: watch.mjs MINUTES. With DRY=1 nothing is sent or started.
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { execFileSync } from 'node:child_process';
-import { PUSH, keys, topic } from './alert-keys.mjs';
+import { keys } from './alert-keys.mjs';
+import { list, send } from './phones.mjs';
 const B = createRequire(import.meta.url)('../app/src/main/assets/breaking.js'), feeds = JSON.parse(readFileSync('app/src/main/assets/feeds.json', 'utf8')).filter(f => f.alert);
 const DRY = !!process.env.DRY, key = keys(process.env.SIGNING_KEY), end = Date.now() + process.argv[2] * 6e4, sleep = ms => new Promise(r => setTimeout(r, ms));
-const kept = new Map(), sent = {}, REPO = process.env.GITHUB_REPOSITORY;
+const kept = new Map(), sent = existsSync('told.json') ? JSON.parse(readFileSync('told.json', 'utf8')) : {}, REPO = process.env.GITHUB_REPOSITORY;
 const gh = (...a) => execFileSync('gh', a, { encoding: 'utf8', timeout: 30000 });
 /* A feed that has not changed is not sent again, which spares the outlets. */
 async function page(f) {
@@ -17,26 +18,20 @@ async function page(f) {
     if (!r.ok) throw Error('HTTP ' + r.status); const text = await r.text(); kept.set(f.url, { text, tag: r.headers.get('etag'), date: r.headers.get('last-modified') }); return { feed: f, text };
   } catch (e) { console.log('missed', f.name, f.lang, e.cause?.code || e.message); return null }
 }
-/* What this repository sent before, as the push service remembers it for twelve hours. Messages by others do not count. */
-async function told(t) {
-  if (DRY) return sent[t] || [];
-  const r = await fetch(`${PUSH}/${t}/json?poll=1&since=12h`, { signal: AbortSignal.timeout(20000) }); if (!r.ok) throw Error('the push service says HTTP ' + r.status);
-  const a = (await r.text()).split('\n').flatMap(l => { try { const m = JSON.parse(JSON.parse(l).message); return key.sign && good(m) ? [{ h: JSON.parse(m.d).h, at: JSON.parse(l).time * 1000 }] : [] } catch { return [] } });
-  return [...a, ...(sent[t] || [])];
-}
-const { createPublicKey, verify } = await import('node:crypto'), pub = key && createPublicKey({ key: key.public, format: 'jwk' });
-const good = m => verify('sha256', Buffer.from(m.d), { key: pub, dsaEncoding: 'ieee-p1363' }, Buffer.from(m.s, 'base64url'));
+/* What was sent before is kept in told.json, which the workflow hands on to the next machine. */
+const told = t => (sent[t] ??= []).filter(x => Date.now() - x.at < 864e5);
 async function look() {
-  const pages = (await Promise.all(feeds.map(page))).filter(Boolean); let news = 0;
+  const pages = (await Promise.all(feeds.map(page))).filter(Boolean); let news = 0, phones = null;
   for (const lang of ['ar', 'en']) for (const mode of ['iraq', 'all']) {
-    const t = topic(lang, mode), { alert, read } = B.check(pages.filter(p => p.feed.lang === lang), mode, lang, key || DRY ? await told(t) : [], Date.now());
+    const t = `${lang}-${mode}`, { alert, read } = B.check(pages.filter(p => p.feed.lang === lang), mode, lang, told(t), Date.now());
     if (mode === 'all') console.log(new Date().toISOString().slice(11, 16), lang, read, 'headlines');
     if (!alert) continue;
-    const d = JSON.stringify({ ...alert, outlets: alert.outlets.length, lang, topic: t }); console.log('BREAKING', t, d); news++;
-    (sent[t] ??= []).push({ h: alert.h, at: Date.now() });
+    const d = { ...alert, outlets: alert.outlets.length, lang }; console.log('BREAKING', t, JSON.stringify(d)); news++;
+    sent[t] = [...told(t), { h: alert.h, at: Date.now() }];
     if (DRY || !key) continue;
-    const r = await fetch(PUSH, { method: 'POST', body: JSON.stringify({ topic: t, title: alert.h, message: JSON.stringify({ d, s: key.sign(d) }), priority: 4 }), signal: AbortSignal.timeout(20000) });
-    if (!r.ok) { sent[t].pop(); throw Error(`not sent, HTTP ${r.status} ${(await r.text()).slice(0, 200)}`) }
+    writeFileSync('told.json', JSON.stringify(sent));
+    const to = (phones ??= list(key)).filter(p => p.lang === lang && p.mode === mode), ok = await Promise.all(to.map(p => send(p, d, key).catch(e => { console.log('::warning::' + e.message); return false })));
+    console.log(`sent to ${ok.filter(Boolean).length} of ${to.length} phones`);
   }
   return news;
 }

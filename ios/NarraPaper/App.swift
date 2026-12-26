@@ -2,6 +2,7 @@ import AVFoundation
 import MediaPlayer
 import BackgroundTasks
 import Photos
+import SafariServices
 import UIKit
 import UserNotifications
 import WebKit
@@ -173,7 +174,8 @@ final class PageController: UIViewController, WKNavigationDelegate, WKScriptMess
 
     func webView(_ v: WKWebView, decidePolicyFor a: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
         guard let u = a.request.url, u.scheme != "np" else { return decisionHandler(.allow) }
-        if u.scheme == "https" || u.scheme == "mailto" { UIApplication.shared.open(u) }
+        if u.scheme == "https" { present(SFSafariViewController(url: u), animated: true) }  // The outlet's own page, inside the app.
+        else if u.scheme == "mailto" { UIApplication.shared.open(u) }
         decisionHandler(.cancel)
     }
 

@@ -45,7 +45,7 @@ The iPhone app needs iOS 17 or later.
 - A moving strip of prices on top: the dollar in dinars, and gold and silver by the gram, worked out from the live world price and the dollar in Baghdad's market. Shop prices differ. The time in Baghdad stands at its start. A tap lists them all.
 - Sends breaking news as a notification, if you turn it on. On Android the phone itself compares the main feeds, about every 15 minutes. For the web version a GitHub Action does so every five minutes and sends the alert straight to Apple's, Google's or Mozilla's push service. A phone signs up once with an issue in this repository, which needs a GitHub account; its address is encrypted there. Closing the issue ends the notifications. The notification says how old the news is. It alerts you when several outlets report the same grave event, or when an outlet marks a story as breaking, at most eight times a day.
 - Saves a story, its picture and its full text, as one photo in the phone's gallery.
-- Links every story to its source. Headlines and text are the outlets' own words: a short quotation, or the full text where the outlet openly allows it (Alhurra, Global Voices).
+- Links every story to its source. The full report opens at the outlet's own site, inside the app. Headlines and text are the outlets' own words: a short quotation, or the full text where the outlet openly allows it (Alhurra, Global Voices).
 - Keeps up to 14 days and 2,000 stories on the phone. There is no account, no tracking and no server. Everything runs by itself on GitHub: `alerts.yml` watches the news and `web.yml` refreshes the site and records the announcers. To stop it, disable both on the Actions page.
 
 ## Add or remove an outlet

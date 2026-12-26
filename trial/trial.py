@@ -28,22 +28,10 @@ def wrong(ref,hyp):
 def texts():
     from catt_tashkeel import CATTEncoderDecoder,CATTEncoderOnly
     a,b=CATTEncoderDecoder(),CATTEncoderOnly();ed=[a.do_tashkeel(x,verbose=False) for x in P];eo=[b.do_tashkeel(x,verbose=False) for x in P]
-    T={'plain':P,'eo':[pause(x)+'.' for x in eo]};both=[];sparse=[];inner=[]
-    for p,x,y in zip(P,ed,eo):
-        X,Y=W.findall(x),W.findall(y);i=iter(zip(X,Y));k=[0]
-        def f(m,kind):
-            x,y=X[k[0]],Y[k[0]];k[0]+=1;x,y=letters(x),letters(y)
-            if [c for c,_ in x]!=[c for c,_ in y]:return m[0]
-            l=[(c,d if d==e else '') for (c,d),(_,e) in zip(x,y)]
-            if kind=='inner':l[-1]=(l[-1][0],''.join(q for q in l[-1][1] if q=='\u0651'))
-            if kind=='sparse':  # Only what is not the first guess of a reader: doubled letters, u and i inside, and the endings.
-                l=[(c,d if i==len(l)-1 or '\u0651' in d or '\u064f' in d else '') for i,(c,d) in enumerate(l)]
-            return join(l)
-        for kind,out in (('both',both),('inner',inner),('sparse',sparse)):
-            k[0]=0;out.append(pause(W.sub(lambda m:f(m,kind),p)))
-    T.update(both=both,inner=inner,sparse=sparse)
+    from arabic import vowels
+    ed=[a.do_tashkeel(x,verbose=False) for x in P];T={'plain':P,'both':[vowels(p,x,y) for p,x,y in zip(P,ed,eo)],'sparse':[vowels(p,x,y,True) for p,x,y in zip(P,ed,eo)]}
     for k,v in T.items():
-        s=np.sum([wrong(r,h) for r,h in zip(G,v)],axis=0);print(f'RESULT text {k}: wrong marks inside {s[1]}/{s[0]}, wrong endings {s[3]}/{s[2]}');print('TEXT',k,' | '.join(v[:6]))
+        s=np.sum([wrong(r,h) for r,h in zip(G,v)],axis=0);print(f'RESULT text {k}: wrong marks inside {s[1]}/{s[0]}, wrong endings {s[3]}/{s[2]}');print('TEXT',k,' | '.join(v))
     return T
 def make(kind,seed):
     import torch,soundfile as sf,voxcpm.model.voxcpm2 as v2
@@ -86,7 +74,7 @@ def hear():
             if k!=last and not names[k].startswith('<'):s+=names[k]
             last=k
         return flat(s),q,len(y)/16000
-    for kind in ('plain','eo','both','inner','sparse'):
+    for kind in ('plain','both','sparse'):
         H={}
         for f in glob.glob(f'all/{kind}-*.wav'):
             s,i=map(int,re.findall(r'-(\d+)-(\d+)\.wav',f)[0]);H[s,i]=sound(f)

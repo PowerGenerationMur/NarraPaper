@@ -18,6 +18,11 @@ out.sort((a, b) => a.turn - b.turn);
 const want = [...new Map(out.map(x => [x.key, x])).values()];
 const have = existsSync('voice/index.json') ? JSON.parse(readFileSync('voice/index.json', 'utf8')) : {}, version = JSON.parse(readFileSync('tools/voice-version.json', 'utf8')), todo = want.filter(x => (have[x.key]?.v ?? 1) < version[x.lang] || !have[x.key]);
 writeFileSync('voice-todo.json', JSON.stringify(todo));
-if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `todo=${todo.length}\n`);
+// As many machines as there is work for: Arabic is shared out by the line, English by the story. A pull request only tries one of each.
+const test = process.env.GITHUB_EVENT_NAME === 'pull_request', of = l => todo.filter(x => x.lang === l), jobs = [];
+for (const [lang, work, each, most] of [['ar', of('ar').reduce((n, x) => n + x.lines.length, 0), 3, 12], ['en', of('en').length, 4, 4]]) {
+  const parts = Math.min(test ? 1 : most, Math.ceil(work / each)); for (let part = 0; part < parts; part++) jobs.push({ lang, part, parts });
+}
+if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `todo=${todo.length}\njobs=${JSON.stringify(jobs)}\n`);
 console.log(`${todo.length} of ${want.length} still need a recording`);
 for (const l of ['ar', 'en']) { const a = want.filter(x => x.lang === l), n = a.reduce((t, x) => t + x.lines.join(' ').length, 0); console.log(`${l}: ${a.length} stories, ${n} letters, about ${Math.round(n / (l === 'ar' ? 10 : 13) / 60)} minutes`) }

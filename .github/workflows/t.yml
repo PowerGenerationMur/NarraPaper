@@ -5,7 +5,7 @@ jobs:
   make:
     runs-on: ubuntu-latest
     timeout-minutes: 90
-    strategy: { fail-fast: false, matrix: { kind: [plain, eo, both, inner, sparse], seed: [1, 2, 3] } }
+    strategy: { fail-fast: false, matrix: { kind: [plain, both, sparse], seed: [1, 2, 3] } }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: sudo apt-get install -y -q ffmpeg libsndfile1 > /dev/null; pip install -q uv --break-system-packages; uv venv -q --python 3.12 v; . v/bin/activate; uv pip install -q 'torch==2.8.*' 'torchaudio==2.8.*' 'torchvision==0.23.*' --index-url https://download.pytorch.org/whl/cpu && uv pip install -q voxcpm==2.0.3 catt-tashkeel==1.0.2 'torchcodec==0.7.*' 'transformers<5' soundfile && python trial/trial.py make ${{ matrix.kind }} ${{ matrix.seed }}

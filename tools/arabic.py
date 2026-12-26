@@ -114,3 +114,48 @@ def figures(text):
             said += ' فاصلة ' + ' '.join(['صفر'] * (len(part) - len(part.lstrip('0'))) + ([number(int(part))] if int(part) else []))
         return ('' if re.search(r'(^|[\s"(«])[وفبلك]ـ?$', before) else ' ') + said + ' '
     return re.sub(r' +(?=[،.؛:!؟)»"]|$)', '', re.sub(r'\d+(?:\.\d+)?', figure, text))
+
+
+MARK = '\u064b-\u0652\u0670'
+WORD = re.compile(f'[ء-ي][ء-ي{MARK}]*')
+# Words of the news that the models misread, without their endings.
+KNOWN = {re.sub(f'[{MARK}]', '', w): w for w in """نِفط نِفطي نِفطية كُردستان كُوردستان كُردي كُردية كُوردي كُوردية كَرّادة مُلتزِم مُلتزِمة رُصافة كَرخ أَنبار نَينوى نِينَوى دُهوك أَربيل سُليمانية كَركوك
+مَيسان ذِي قار ناصِرية سَماوة مُثنّى دِيوانية حِلّة كَربلاء نَجَف كُوت واسِط دِيالى بَعقوبة فَلّوجة رَمادي مَوصِل سِنجار تَلعفر زاخو بَيشمركة حَشد حُوثي حُوثيون حُوثيين هُرمُز قُدس ضِفّة غَزّة رَفَح
+دُولار دُولارات أَمِيركي أَمِيركية أَمريكي أَمريكية تِرامب بِرميل مُسيَّرة مُسيَّرات مِليشيا دِرهَم شَفَق صَدر سُوداني زَيدي بارزاني طالَباني مالِكي حَلبوسي خَزعلي تُركمان تُركمانية إِيزيدي إِيزيدية""".split()}
+
+def letters(word):
+    return [(m[1], ''.join(sorted(m[2].replace('\u0652', '')))) for m in re.finditer(f'([ء-ي])([{MARK}]*)', word)]
+
+def spell(word):
+    return ''.join(c + ''.join(sorted(d, key=lambda q: q != '\u0651')) for c, d in word)
+
+def known(word):
+    """The marks inside a word from the list above, also behind و, ب, ل or ال."""
+    for front in ('', 'ال', 'لل', 'بال', 'وال', 'فال', 'كال', 'و', 'ب', 'ل', 'وب', 'ول'):
+        if word.startswith(front) and word[len(front):] in KNOWN:
+            inside = letters(KNOWN[word[len(front):]])
+            sun = front.endswith('ل') and front != 'ل' and front != 'ول' and inside[0][0] in 'تثدذرزسشصضطظلن'
+            if sun:
+                inside[0] = (inside[0][0], ''.join(sorted(inside[0][1] + '\u0651')))
+            return [(c, '') for c in front] + inside
+    return None
+
+def vowels(text, first, second, sparse=False):
+    """The text with the vowel marks that two models agree on; where they differ the voice reads as it thinks best. What ends a sentence is read without its ending."""
+    a, b = WORD.findall(first), WORD.findall(second)
+    if len(a) != len(WORD.findall(text)) or len(a) != len(b):
+        return text
+    i = -1
+    def one(m):
+        nonlocal i
+        i += 1
+        x, y, mine = letters(a[i]), letters(b[i]), letters(m[0])
+        if [c for c, _ in x] != [c for c, _ in mine] or [c for c, _ in y] != [c for c, _ in mine] or any(d for _, d in mine):
+            return m[0]
+        out, k = [(c, d if d == e else '') for (c, d), (_, e) in zip(x, y)], known(m[0])
+        if k:
+            out = [(c, d) for c, d in k[:-1]] + [(out[-1][0], out[-1][1])]
+        if sparse:  # Not the short a: a reader guesses that first anyway.
+            out = [(c, d if n == len(out) - 1 or '\u0651' in d or '\u064f' in d or k else '') for n, (c, d) in enumerate(out)]
+        return spell(out)
+    return re.sub('[\u064c-\u0650\u0652]+(?=\\s*(?:[.،؛:!؟]|$))', '', WORD.sub(one, text))

@@ -6,6 +6,8 @@ let all = json('voice/index.json'); const before = Object.keys(all).length;
 for (const d of existsSync('new') ? readdirSync('new') : []) for (const f of readdirSync('new/' + d)) {
   if (f.endsWith('.json')) Object.assign(all, json(`new/${d}/${f}`)); else copyFileSync(`new/${d}/${f}`, 'voice/' + f);
 }
+// Recordings by an earlier announcer go, so that a language never has two voices.
+const since = json('tools/voice-version.json').sameAnnouncerSince; for (const k in all) if ((all[k].v ?? 1) < since[k.slice(0, 2)]) delete all[k];
 let size = 0; const kept = {};
 for (const [k, v] of Object.entries(all).sort((a, b) => b[1].at - a[1].at)) {
   const f = `voice/${k}.mp3`; if (!existsSync(f) || Date.now() / 1000 - v.at > DAYS * 86400) continue;

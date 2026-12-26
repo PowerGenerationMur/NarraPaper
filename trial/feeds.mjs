@@ -1,40 +1,13 @@
-const U=`https://iq.usembassy.gov/feed/
-https://iq.usembassy.gov/ar/feed/
-https://iq.usembassy.gov/category/news/feed/
-https://www.gov.uk/world/iraq.atom
-https://www.gov.uk/search/news-and-communications.atom?world_locations%5B%5D=iraq
-https://www.gov.uk/search/news-and-communications.atom
-https://www.state.gov/rss-feed/near-east/feed/
-https://www.state.gov/rss-feed/press-releases/feed/
-https://www.centcom.mil/DesktopModules/ArticleCS/RSS.ashx?ContentType=9&Site=808&max=20
-https://www.centcom.mil/DesktopModules/ArticleCS/RSS.ashx?ContentType=2&Site=808&max=20
-https://gov.krd/english/feed/
-https://gov.krd/feed/
-https://pmo.iq/feed/
-https://www.pmo.iq/rss.xml
-https://presidency.iq/feed/
-https://parliament.iq/feed/
-https://ina.iq/rss
-https://cbi.iq/rss
-https://www.voanews.com/api/
-https://www.voanews.com/rssfeeds
-https://www.voanews.com/api/zq$omekvi_
-https://www.voanews.com/api/zyboqe$vm$
-https://www.voanews.com/api/epiqq
-https://feeds.government.nl/news.rss
-https://rss.ebc.com.br
-https://agenciabrasil.ebc.com.br/en/rss/ultimasnoticias/feed.xml
-https://www.eeas.europa.eu/rss_en
-https://www.eeas.europa.eu/eeas/press-material_ar
-https://ec.europa.eu/commission/presscorner/api/rss?language=en
-https://iraq.un.org/en/rss.xml
-https://iraq.un.org/ar/rss.xml
-https://news.mongabay.com/feed/
-https://www.ipsnews.net/feed/
-https://www.nasa.gov/news-release/feed/
-https://en.mercopress.com/rss/
-https://blogs.worldbank.org/ar/rss.xml
-https://www.nato.int/cps/en/natohq/news.htm?format=rss
-https://www.unesco.org/ar/rss.xml
-https://www.fao.org/news/rss-feed/ar/`.split('\n');
-const R=await Promise.all(U.map(async u=>{try{const r=await fetch(u,{headers:{'user-agent':'Mozilla/5.0 (Android) NarraPaper/1.0'},signal:AbortSignal.timeout(20000)}),t=await r.text(),n=(t.match(/<(item|entry)[\s>]/g)||[]).length,d=(t.match(/<(pubDate|updated|published|dc:date)>([^<]+)/g)||[]).slice(1,3).join(' ').replace(/<[^>]+>/g,''),h=(t.match(/<title[^>]*>(?:<!\[CDATA\[)?([^<\]]+)/g)||[]).slice(1,5).map(x=>x.replace(/<[^>]*>|<!\[CDATA\[/g,'').slice(0,80)).join(' | ');return `${n?'OK ':'-- '} ${r.status} ${n} ${u}  ${d}  ${n?h:t.slice(0,80).replace(/\s+/g,' ')}`+(/voanews.com\/rssfeeds/.test(u)?' LINKS '+[...new Set(t.match(/\/api\/[\w$-]+/g)||[])].join(' '):'')}catch(e){return `!! ${u} ${e.cause?.code||e.message}`}}));console.log(R.join('\n'));
+const U=`https://gov.krd/arabic/
+https://gov.krd/dmi-en/activities
+https://gov.krd/dmi-ar/activities
+https://gov.krd/dmi-ar/activities/news-and-press-releases/
+https://gov.krd/dmi-en/activities/news-and-press-releases/
+https://gov.krd/wp-json/wp/v2/posts?per_page=3
+https://gov.krd/sitemap.xml
+https://gov.krd/en/terms-and-conditions/
+https://www.gov.uk/world/iraq/news
+https://www.gov.uk/search/news-and-communications.atom?world_locations[]=iraq`.split('\n');
+for(const u of U){try{const r=await fetch(u,{headers:{'user-agent':'Mozilla/5.0 (Android) NarraPaper/1.0'},signal:AbortSignal.timeout(20000)}),t=await r.text();
+console.log('##',r.status,t.length,u,'\n  LINKS',[...new Set([...t.matchAll(/<a[^>]+href="([^"]*(?:2026|posts|news|activit)[^"]*)"[^>]*>([\s\S]*?)<\/a>/g)].map(m=>m[1]+' :: '+m[2].replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim().slice(0,90)))].slice(0,14).join('\n   '),'\n  TEXT',t.replace(/<(script|style)[\s\S]*?<\/\1>/g,'').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').slice(0,500))}catch(e){console.log('!!',u,e.cause?.code||e.message)}}
+const v=await (await fetch('https://www.voanews.com/api/epiqq')).text();console.log('VOA',v.length,'\n',v.match(/<item>[\s\S]*?<\/item>/)?.[0].slice(0,1800),'\n',[...v.matchAll(/<item>[\s\S]*?<\/item>/g)].map(m=>(m[0].match(/<author>(.*?)<\/author>/)?.[1]||'-')+' | '+m[0].match(/<title>(.*?)<\/title>/)?.[1]+' | '+m[0].match(/<pubDate>(.*?)<\/pubDate>/)?.[1]).join('\n'));

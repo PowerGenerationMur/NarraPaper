@@ -10,6 +10,7 @@ for(const [n,d,l] of[['iphone',devices['iPhone 13'],'ar-IQ'],['android',devices[
  await p.goto(U);await p.waitForFunction(()=>/\/\s*\d+|\d+\s*\//.test(document.body.innerText),null,{timeout:60000}).catch(()=>say(n,'no stories'));await p.waitForTimeout(4000);
  say(n,'app',(await p.innerText('body')).replace(/\s+/g,' ').slice(0,500));
  say(n,'alerts offered',await p.evaluate(()=>NP_LIVE.canAlert+' | '+document.getElementById('wq').textContent+' '+document.getElementById('wp').textContent));
+ say(n,'marks',await p.evaluate(()=>JSON.stringify((NP_LIVE.cached().stories||[]).filter(s=>s.breaking||s.unsure||s.by).map(s=>[(s.ar||s.en).h,s.breaking,s.unsure,s.by?.en]))));
  say(n,'outlets',await p.evaluate(()=>{const x=window.NP_LIVE?.cached?.()?.stories||[],o={};x.forEach(s=>{const k=(s.ar?'ar ':'en ')+(s.region==='iraq'?'iraq ':'world ')+s.sources[0].name;o[k]=(o[k]||0)+1});return JSON.stringify(o)}))
 }
 await b.close();

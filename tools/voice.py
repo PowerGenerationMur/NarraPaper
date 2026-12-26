@@ -36,8 +36,8 @@ def words(text):
     text = re.sub(r'(?<!\d)(\d{1,2}):(\d{2})(?!\d)', lambda m: m[1] + (' و' + m[2] if int(m[2]) else ''), text)
     text = re.sub(r'(?<=[^\W\d])-(?=\d)', ' ', text).replace('بـ', 'ب')
     text = re.sub(r'\s*\([^()\u0621-\u064a]*[A-Za-z][^()\u0621-\u064a]*\)', '', text)  # A foreign name after its Arabic spelling is said once.
-    text = re.sub(r'(ين|عشر) (دولار|دينار)(?=[\s،.؛]|$)', r'\1 \2اً', figures(text))
-    return re.sub(r' {2,}', ' ', text).strip()
+    text = re.sub(r' {2,}', ' ', figures(text)).strip()
+    return re.sub(r'((?<!ملاي)ين|عشر) (دولار|دينار)(?=[\s،.؛]|$)', r'\1 \2اً', text)
 
 def pieces(text):
     """Long lines in parts of a few sentences or clauses: the voice may lose its way in a very long one."""

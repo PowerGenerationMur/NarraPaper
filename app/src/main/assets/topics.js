@@ -93,6 +93,8 @@ var NPTopics = (() => {
   const hit = (c, s, lang) => c.rx[lang].test(s) || (lang === 'en' && !!c.rx.caps?.test(s));
   /* The categories of one story: up to three places and two issues. */
   function tags(h, first, lang) {
+    /* Iraq's own Hezbollah Brigades are not news from Lebanon. */
+    [h, first] = [h, first].map(x => (x || '').replace(/kata['’]?ib hezbollah|hezbollah brigades|كتائب حزب الله/gi, ' '));
     const out = []; h = plain(h); first = plain(first || '').slice(0, 260);
     for (const kind of ['place', 'issue']) {
       const of = all.filter(c => c.kind === kind); let a = of.filter(c => hit(c, h, lang)); if (!a.length) a = of.filter(c => hit(c, first, lang));

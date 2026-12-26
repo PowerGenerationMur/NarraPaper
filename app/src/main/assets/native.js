@@ -70,7 +70,7 @@ function parse(xml, f) {
     const media = [...e.getElementsByTagName('*')].filter(x => ['thumbnail', 'content', 'enclosure'].includes(x.localName) && x.getAttribute('url') && (!x.getAttribute('type') || /image/.test(x.getAttribute('type')))).sort((a, b) => (+b.getAttribute('width') || 0) - (+a.getAttribute('width') || 0))[0]?.getAttribute('url');
     const img = https(media || (raw + full).match(/<img[^>]+src=["']([^"']+)/i)?.[1] || '').replace(/&amp;/g, '&').replace(/(ichef\.bbci\.co\.uk\/ace\/(?:standard|ws))\/\d+\//, '$1/800/');
     const known = plain(h), lead = story(raw), all0 = sentences((lead.startsWith(h) && !/^[,،]/.test(lead.slice(h.length)) ? lead.slice(h.length).replace(/^[\s.:|–-]+/, '') : lead).replace(/\s*(Read more:|The post |Continue reading|اقرأ أيضا).*$/s, '')).filter(x => !known.includes(plain(x))), body = f.open ? all0 : brief(all0);
-    const all = h + ' ' + (body[0] || ''), region = IRAQ.test(h) || (f.region !== 'small' && IRAQ.test(all)) ? 'iraq' : f.region === 'iraq' || f.region === 'world' ? (MIDEAST.test(all) ? 'mideast' : 'world') : f.region;
+    const all = h + ' ' + (body[0] || ''), region = IRAQ.test(h) || (f.region !== 'small' && IRAQ.test(all)) || (f.alert && NPBreaking.local(all, kids(e, 'category').map(c => c.textContent).join(' '))) ? 'iraq' : f.region === 'iraq' || f.region === 'world' ? (MIDEAST.test(all) ? 'mideast' : 'world') : f.region;
     return { id: hash(link.split('?')[0]), region, breaking: false, time: new Date(Math.min(time, Date.now())).toISOString(), photo: img && !f.nophoto ? { url: img, credit: f.name } : null, sources: [{ name: f.name, url: link, ...(f.nophoto && { bare: true }), ...(f.open && { open: f.open, ...(by && !/@/.test(by) && { by }) }) }], lines: body.map(() => [0]), [f.lang]: { h, body } };
   }).filter(Boolean);
 }
@@ -106,10 +106,10 @@ window.NP_LIVE = {
     if (failed === feeds.length) return edition({ ok: false });
     const before = new Set(old.keys());
     for (const s of fresh) { const o = old.get(s.id); if (o && !s.photo && o.photo) s.photo = o.photo; if (!o || o.region !== 'iraq') old.set(s.id, s); else old.set(s.id, { ...s, region: o.region }) }
-    const cut = s => Date.now() - (s.region === 'iraq' ? KEEP_IRAQ : KEEP_DAYS) * 864e5, names = new Set(feeds.map(f => f.name));
+    const cut = s => Date.now() - (s.region === 'iraq' ? KEEP_IRAQ : KEEP_DAYS) * 864e5, names = new Set(feeds.map(f => f.name)), home = new Set(feeds.filter(f => f.alert).map(f => f.name));
     const all = [...old.values()].filter(s => Date.parse(s.time) > cut(s) && names.has(s.sources[0].name)).sort((a, b) => b.time.localeCompare(a.time)).filter(s => { const k = (s.en ? 'e' : 'a') + (s.en || s.ar).h.toLowerCase().replace(/[^\p{L}\p{N}]/gu, ''); return !titles.has(k) && titles.add(k) }).slice(0, MAX);
     /* The same rule that sends the alerts decides what the page marks as breaking. */
-    for (const lang of ['en', 'ar']) { const now = Date.now(), m = new Map(NPBreaking.find(all.filter(s => s[lang]).map(s => ({ id: s.id, h: s[lang].h, lang, name: s.sources[0].name, url: s.sources[0].url, time: Date.parse(s.time) })), now, true).map(x => [x.id, x])); for (const s of all) if (s[lang]) s.breaking = m.has(s.id) || (s.breaking && now - Date.parse(s.time) < 6 * 36e5) }
+    for (const lang of ['en', 'ar']) { const now = Date.now(), m = new Map(NPBreaking.find(all.filter(s => s[lang]).map(s => ({ id: s.id, h: s[lang].h, lang, name: s.sources[0].name, url: s.sources[0].url, time: Date.parse(s.time), home: s.region === 'iraq' && home.has(s.sources[0].name) })), now, true).map(x => [x.id, x])); for (const s of all) if (s[lang]) s.breaking = m.has(s.id) || (s.breaking && now - Date.parse(s.time) < 6 * 36e5) }
     const added = all.filter(s => !before.has(s.id)).length;
     box = { at: Date.now(), stories: all, watch: feeds.some(f => f.alert) }; store(box);
     console.log(`NP_READY ${all.length} stories, ${added} new, ${all.filter(s => s.breaking).length} breaking, ${failed} of ${feeds.length} feeds failed, ${list.length} voices`); failures.forEach(x => console.log('NP_FAILED ' + x));

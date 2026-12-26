@@ -24,13 +24,14 @@ adb shell appops set app.narrapaper REQUEST_INSTALL_PACKAGES allow; sleep 1; adb
 for _ in $(seq 25); do [ "$(version)" = "$BUILD_NO" ] && break; sleep 1; if [ $_ = 8 ]; then tap "Update" && echo "Android asked"; fi; done; snap 4-after
 [ "$(version)" = "$BUILD_NO" ] && echo "ok   the open app was updated from 1 to $BUILD_NO" || fail "the open app stays at $(version)"
 adb logcat -d | grep -E 'NP_UPDATE|FATAL|AndroidRuntime.*narrapaper' | cut -c1-220
-# The same with the app closed: nobody touches the phone.
+# The same with the app closed: nobody touches the phone. Android asks the person when the same app was updated quietly less than 30 seconds ago, so wait that out first.
+sleep 40
 adb uninstall app.narrapaper; adb logcat -c; sed -i 's/.*/{"code":1}/' web-update/version.json; adb install old.apk; adb shell appops set app.narrapaper REQUEST_INSTALL_PACKAGES allow
 adb shell am start -W -n app.narrapaper/.MainActivity; sleep 8; snap 5-newest; adb shell input keyevent HOME; sleep 3
 echo "{\"code\":$BUILD_NO}" > web-update/version.json; adb shell cmd jobscheduler run -f app.narrapaper 2
 for _ in $(seq 25); do [ "$(version)" = "$BUILD_NO" ] && break; sleep 1; done
 [ "$(version)" = "$BUILD_NO" ] && echo "ok   the closed app updated itself" || fail "the closed app stays at $(version)"
-adb logcat -d | grep -E 'NP_UPDATE|FATAL' | cut -c1-220
+adb logcat -d | grep -E -A2 'NP_UPDATE|FATAL|Silent|PackageInstallerSession' | cut -c1-220
 # No answer from the site: the app opens as usual.
 kill $server; adb uninstall app.narrapaper; adb logcat -c; adb install old.apk; adb shell am start -W -n app.narrapaper/.MainActivity; sleep 8; snap 6-offline
 adb logcat -d | grep NP_UPDATE | tail -1; adb shell uiautomator dump /sdcard/ui.xml > /dev/null; adb pull /sdcard/ui.xml shots-update/ui.xml > /dev/null; grep -q 'السماح' shots-update/ui.xml && fail "it asks although there is nothing new"

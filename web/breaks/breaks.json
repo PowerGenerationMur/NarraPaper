@@ -1,0 +1,100 @@
+{
+ "every": 3,
+ "ar": [
+  {
+   "open": {
+    "src": "ar-open-1.mp3",
+    "sec": 4.86,
+    "say": "فاصل إعلاني قصير، ونعود إليكم بعد لحظات. ابقوا معنا!"
+   },
+   "back": {
+    "src": "ar-back-1.mp3",
+    "sec": 3.36
+   }
+  },
+  {
+   "open": {
+    "src": "ar-open-2.mp3",
+    "sec": 5.26,
+    "say": "خمس ثوان فقط، ثم نكمل الأخبار. لا تذهبوا بعيدا!"
+   },
+   "back": {
+    "src": "ar-back-2.mp3",
+    "sec": 2.67
+   }
+  },
+  {
+   "open": {
+    "src": "ar-open-3.mp3",
+    "sec": 4.36,
+    "say": "رشفة شاي سريعة، وفاصل قصير، والأخبار في انتظاركم."
+   },
+   "back": {
+    "src": "ar-back-3.mp3",
+    "sec": 2.93
+   }
+  },
+  {
+   "open": {
+    "src": "ar-open-4.mp3",
+    "sec": 4.37,
+    "say": "نتوقف قليلا مع هذا الفاصل، والقادم أهم. كونوا معنا!"
+   },
+   "back": {
+    "src": "ar-back-4.mp3",
+    "sec": 1.45
+   }
+  }
+ ],
+ "en": [
+  {
+   "open": {
+    "src": "en-open-1.mp3",
+    "sec": 3.05,
+    "say": "A short break, and we'll be right back. Stay with us!"
+   },
+   "back": {
+    "src": "en-back-1.mp3",
+    "sec": 2.09
+   }
+  },
+  {
+   "open": {
+    "src": "en-open-2.mp3",
+    "sec": 3.05,
+    "say": "Just five seconds, then more news. Don't go far!"
+   },
+   "back": {
+    "src": "en-back-2.mp3",
+    "sec": 1.84
+   }
+  },
+  {
+   "open": {
+    "src": "en-open-3.mp3",
+    "sec": 3.45,
+    "say": "Time for a quick sip of tea. The news is waiting for you."
+   },
+   "back": {
+    "src": "en-back-3.mp3",
+    "sec": 2.55
+   }
+  },
+  {
+   "open": {
+    "src": "en-open-4.mp3",
+    "sec": 3.41,
+    "say": "We pause for a moment. There is more to come. Stay with us!"
+   },
+   "back": {
+    "src": "en-back-4.mp3",
+    "sec": 1.43
+   }
+  }
+ ],
+ "music": {
+  "src": "music.mp3",
+  "sec": 5.4
+ },
+ "ads": []
+}

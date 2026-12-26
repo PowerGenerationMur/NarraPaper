@@ -1,7 +1,7 @@
-"""What an announcer says for the figures in the news."""
-import os, re, sys
+"""What the announcer is given to read: figures in words, and vowel marks only where two models agree."""
+import os, re, sys, unicodedata
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from arabic import figures
+from arabic import figures, vowels
 bad = 0
 for text, said in {
     'ضبط أسلحة في 3 محافظات': 'ضبط أسلحة في ثلاث محافظات', 'اختتام الجولة 13 من الدوري بـ5 انتصارات': 'اختتام الجولة الثالثة عشرة من الدوري بـخمسة انتصارات',
@@ -19,5 +19,9 @@ for text, said in {
     if got != said:
         bad += 1
         print('FAIL', text, '\n  said  ', got, '\n  wanted', said)
+got = vowels('كشفت وزارة النفط في الكرادة عن الخطة.', 'كَشَفَتْ وِزَارَةُ النَّفْطِ فِي الْكُرَادَةِ عَنِ الْخُطَّةِ.', 'كَشَفَتْ وِزَارَةَ النَّفْطِ فِي الْكَرَادَةِ عَنِ الْخُطَّةِ.')
+if unicodedata.normalize('NFC', got) != unicodedata.normalize('NFC', 'كَشَفَت وِزَارَة النِّفطِ فِي الكَرّادةِ عَنِ الخُطَّة.'):
+    bad += 1
+    print('FAIL vowels', got)
 print('figures: all as an announcer says them' if not bad else f'{bad} wrong')
 sys.exit(bad > 0)

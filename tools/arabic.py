@@ -1,4 +1,4 @@
-"""Figures in Arabic news as an announcer says them: the number agrees with what it counts (ثلاث محافظات, ثلاثة أشخاص),
+"""Prepares Arabic news for the announcer. Figures become words as he would say them: the number agrees with what it counts (ثلاث محافظات, ثلاثة أشخاص),
 takes the right case (بعد عشرين عاماً), and becomes "the thirteenth" or "four o'clock" where that is meant."""
 import re
 
@@ -140,9 +140,9 @@ def known(word):
             return [(c, '') for c in front] + inside
     return None
 
-def vowels(text, first, second, sparse=False):
+def vowels(text, first, second):
     """The text with the vowel marks that two models agree on; where they differ the voice reads as it thinks best. What ends a sentence is read without its ending."""
-    a, b = WORD.findall(first), WORD.findall(second)
+    a, b = WORD.findall(first.replace('ٱ', 'ا')), WORD.findall(second.replace('ٱ', 'ا'))
     if len(a) != len(WORD.findall(text)) or len(a) != len(b):
         return text
     i = -1
@@ -155,7 +155,5 @@ def vowels(text, first, second, sparse=False):
         out, k = [(c, d if d == e else '') for (c, d), (_, e) in zip(x, y)], known(m[0])
         if k:
             out = [(c, d) for c, d in k[:-1]] + [(out[-1][0], out[-1][1])]
-        if sparse:  # Not the short a: a reader guesses that first anyway.
-            out = [(c, d if n == len(out) - 1 or '\u0651' in d or '\u064f' in d or k else '') for n, (c, d) in enumerate(out)]
         return spell(out)
     return re.sub('[\u064c-\u0650\u0652]+(?=\\s*(?:[.،؛:!؟]|$))', '', WORD.sub(one, text))

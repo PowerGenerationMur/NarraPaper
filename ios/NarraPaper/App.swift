@@ -173,7 +173,7 @@ final class PageController: UIViewController, WKNavigationDelegate, WKScriptMess
 
     func webView(_ v: WKWebView, decidePolicyFor a: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
         guard let u = a.request.url, u.scheme != "np" else { return decisionHandler(.allow) }
-        if u.scheme == "https" { UIApplication.shared.open(u) }
+        if u.scheme == "https" || u.scheme == "mailto" { UIApplication.shared.open(u) }
         decisionHandler(.cancel)
     }
 

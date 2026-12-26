@@ -67,6 +67,7 @@ var NPTopics = (() => {
     ['australia', 'Australia', 'أستراليا', 'australia*|sydney|melbourne', 'أستراليا|أسترالي*|استراليا|سيدني'],
   ];
   const ISSUES = [
+    ['notice', 'Holidays and official notices', 'العطل والإعلانات الرسمية', 'public holiday*|official holiday*|national holiday*|exam|exams|exam results|salaries|pension*|working hours|school closure*', 'عطلة رسمية|عطلة الرسمية|عطلة|عطل|تعطيل الدوام|تعطيل المدارس|دوام الرسمي|ساعات الدوام|امتحان|امتحانات|رواتب|متقاعدين|قبول المركزي|إنذار أصفر|إنذار أحمر'],
     ['war', 'War and security', 'الحرب والأمن', 'war|wars|attack*|strike*|airstrike*|drone*|missile*|bomb*|kill*|troops|army|military|militia*|militant*|ceasefire|truce|shoot*|shot|explosion*|blast*|terror*|weapon*|raid*|soldier*|security forces', 'حرب|هجوم|هجمات|ضربة|ضربات|غارة|غارات|قصف|مسيّرة|مسيرة|مسيّرات|مسيرات|صاروخ*|صواريخ|قتل*|مقتل|جيش|عسكري*|هدنة|انفجار*|تفجير*|إرهاب*|ارهاب*|سلاح|أسلحة|فصائل|قوات|أمني*|وقف إطلاق النار|استهداف*'],
     ['energy', 'Oil and energy', 'النفط والطاقة', 'oil|gas|fuel|opec*|energy|electricity|power plant*|power cuts|crude|tanker*|pipeline*|solar|nuclear plant*|refiner*', 'نفط|نفطي*|غاز|وقود|طاقة|كهرباء*|أوبك|ناقلة|ناقلات|ناقلتي|مصفى|مصفاة|محطة كهرباء|خام'],
     ['economy', 'Money and trade', 'الاقتصاد والتجارة', 'econom*|budget*|trade(?! blame)|tariff*|bank*|inflation|dinar*|dollar*|market*|price|prices|salar*|tax|taxes|invest*|stock*|gold|jobs|customs|billion', 'اقتصاد*|موازنة|تجارة|تجاري*|رسوم|مصرف|مصارف|بنك|تضخم|دينار|دولار|أسواق|سوق|أسعار|سعر|رواتب|ضريبة|ضرائب|استثمار*|بورصة|ذهب|جمارك|مليار|مركزي'],

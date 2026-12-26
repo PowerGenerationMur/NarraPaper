@@ -1,5 +1,5 @@
 name: Watch for breaking news
-# One quiet machine that looks at the outlets every five minutes, sends notifications (tools/watch.mjs) and starts the refresh of the site.
+# One quiet machine that looks at the outlets every minute and a half, sends notifications (tools/watch.mjs) and starts the refresh of the site.
 # When its five hours are over the next one is already waiting. To stop everything, disable this workflow and web.yml on the Actions page.
 on:
   push: { branches: [main] }

@@ -305,7 +305,7 @@ final class PageController: UIViewController, WKNavigationDelegate, WKScriptMess
     // MARK: breaking news
 
     private func alerts(_ id: String, _ mode: String, _ lang: String) {
-        guard ["off", "iraq", "all"].contains(mode) else { return }
+        guard ["off", "iraq", "all", "world"].contains(mode) else { return }
         Task {
             let was = Alerts.mode != "off"
             var ok = mode == "off"

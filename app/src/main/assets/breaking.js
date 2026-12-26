@@ -8,7 +8,7 @@ var NPBreaking = (() => {
   const NOT = /[?؟]|\blive\b|\bwatch\b|\banalysis\b|\bopinion\b|\bexplain|\bin pictures\b|\bpodcast\b|\bq&a\b|\brecap\b|what we know|\bcup\b|\bleague\b|\bhow\b|\bwhy\b|مباشر|مباريات|مباراة|دوري|كأس|تحليل|فيديو|بالصور|رأي|ماذا نعرف|كيف|لماذا|سعر |أسعار|\bprices? today\b/i;
   const SPORT = /\/(?:sports?|football|soccer|cricket|رياضة|entertainment|lifestyle|culture|travel|opinions?|features?)\//i;
   const GRAVE = /kill|dead|death|\bdies?\b|attack|strike|explo|blast|bomb|missile|drone|earthquake|quake|crash|flood|fire\b|shoot|assassin|coup|resign|ceasefire|truce|invasion|state of emergency|evacuat|hostage|قتل|قتيل|مقتل|وفاة|استشهاد|شهداء|هجوم|غارة|غارات|قصف|انفجار|تفجير|صاروخ|صواريخ|مسي[ّ]?ر|زلزال|تحطم|فيضان|حريق|اغتيال|انقلاب|استقال|هدنة|وقف إطلاق|طوارئ|إجلاء|رهائن/i;
-  /* How much a headline from Iraq weighs. Alerts are for the few events of a day that everybody there would want to know at once,
+  /* How much a headline from Iraq weighs. Alerts are for events that everybody there would want to know at once,
      so an event gains points for its kind, its victims, its place and each outlet that carries it, and loses them for talk about an event.
      The Arabic is written the way fold() leaves it. */
   const ELSE = /(?:^|[^\u0621-\u064a])(?:[وفبلك]|لل)?(?:ال)?(?:لبنان|بيروت|ايران|طهران|هرمز|سوريا|سوري|دمشق|حلب|درعا|الحسكه|كوباني|يمن|تعز|حوثي|اسرائيل|غزه|حماس|تركيا|تركي|انقره|اسطنبول|سعودي|رياض|كويت|امارات|قطر|عمان|اردن|مصر|القاهره|روسيا|روسي|كييف|موسكو|اوكراني|اميركا|اميركي|امريكا|امريكي|واشنطن|ترامب|ترمب|كوبا|برازيل|كونغو|يابان|صين|هند|اوروبا|اوروبي|فرنسا|فرنسي|بريطاني|افغانستان|افغاني|باكستان|سودان|ليبيا|ليبي|تونس|جزاير|مغرب|صومال|اثيوبيا|نيجيريا|كينيا|افريقيا|فنزويلا|مكسيك|كولومبيا|ارجنتين|كندا|كندي|استراليا|اندونيسيا|فلبين|تايوان|كوريا|كوري|تايلاند|ماليزيا|فيتنام|نيبال|بنغلاديش|كازاخستان|اذربيجان|ارمينيا|جورجيا|المانيا|الماني|برلين|لندن|باريس|ايطاليا|ايطالي|روما|اسبانيا|اسباني|يونان|بولندا|رومانيا|سويد|هولندا|بلجيكا|سويسرا|نمسا|فلسطين|قدس|الضفه|صنعاء|عدن|دبي|الدوحه|بحرين|نيويورك)(?:ي|يه|ه|ين|ون|يين|يون|ا)?(?![\u0621-\u064a])|\b(?:leban|beirut|iran|tehran|irgc|hormuz|syria|damasc|aleppo|hasakah|kobani|azaz|yemen|houthi|taiz|israel|gaza|hamas|turk|saudi|jubail|kuwait|emirat|uae|qatar|oman|jordan|egypt|russia|ukrain|kyiv|moscow|us\b|american|washington|trump|cuba|brazil|congo|japan|china|india|europe|france|afghan|pakistan|sudan|libya|tunisia|algeria|morocc|somali|ethiopia|nigeria|kenya|africa|venezuel|mexic|colombia|argentin|canad|australia|indonesia|philippin|taiwan|korea|thai|malaysia|vietnam|nepal|banglad|kazakh|azerbaijan|armenia|german|berlin|london|paris|ital|rome|spain|spanish|greece|greek|poland|romania|swed|dutch|belgi|swiss|austria|palestin|jerusalem|west bank|sanaa|aden\b|dubai|doha|bahrain|new york)/i;
@@ -40,29 +40,100 @@ var NPBreaking = (() => {
   }
   const words = h => new Set((h.replace(/[’‘]/g, "'").match(/[\p{L}\p{N}']+/gu) || []).map(fold).filter(w => (w.length > 2 || /^\d\d$/.test(w)) && !STOP.has(w)).map(stem));
   const alike = (a, b, share) => { let n = 0; for (const w of a) if (b.has(w)) n++; return n >= 3 && n / Math.min(a.size, b.size) >= share };
+  /* The same, also for headlines of two or three words. */
+  const akin = (a, b, share) => alike(a, b, share) || (Math.min(a.size, b.size) > 1 && Math.min(a.size, b.size) < 4 && [...(a.size < b.size ? a : b)].every(w => (a.size < b.size ? b : a).has(w)));
   const site = s => { const m = /^https?:\/\/([^/]+)/.exec(s.url); return (m ? m[1] : s.name).replace(/\.(?:com|net|org|co|uk|fr|de|jo|iq)(?=\.|$)/g, '').split('.').pop() };
   const HOUR = 36e5;
-  /* What the first, second … alert of a day must weigh: news apps send four a day on average, and people turn off those that send more.
-     So three is the usual limit here, and only something graver gets a fourth or a fifth. */
-  const NEEDED = [6, 6, 6, 8, 10], GRAVEST = 10;
-  /* stories: {id, h, lang, name, url, time (ms), home (Iraqi news of an Iraqi outlet)}. Gives back the breaking ones, the most widely reported first,
-     each with the names of the outlets that carry it. The same event is given once, unless all is set. */
+  /* What an alert must weigh. There is no limit on how many a day brings: a quiet day has none, a grave one has many.
+     News from abroad must weigh more, because some wars would bring an alert every hour. */
+  const NEED = 6, NEED_ABROAD = 10;
+
+  /* ---------- is it true? ----------
+     An event is confirmed when an authority announced it, or when two outlets that do not belong together report it.
+     Until then it is no alert, and the page says that it is not confirmed yet. */
+  /* Iraq's authorities: the name to show in both languages, and how reports name them (the Arabic as fold() leaves it). */
+  const BODIES = [
+    ['الأمانة العامة لمجلس الوزراء', 'General Secretariat of the Council of Ministers', 'الامانه العامه لمجلس الوزراء', 'general secretariat of the (?:council of ministers|cabinet)|cabinet secretariat'],
+    ['خلية الإعلام الأمني', 'Security Media Cell', 'خليه الاعلام الامني|(?:^| )الاعلام الامني', 'security media cell'],
+    ['القائد العام للقوات المسلحة', 'Commander-in-Chief', 'القايد العام للقوات المسلحه|القايد العام', 'commander.in.chief'],
+    ['رئيس الوزراء', 'Prime Minister', 'رييس (?:مجلس )?الوزراء|المكتب الاعلامي لرييس|رياسه الوزراء', 'prime minister|\\bpm\\b|premier'],
+    ['مجلس الوزراء', 'Cabinet', 'مجلس الوزراء|الحكومه العراقيه|المتحدث باسم الحكومه', '\\bcabinet|council of ministers|iraqi government|government spokes\\w+'],
+    ['رئاسة الجمهورية', 'Presidency', 'رياسه الجمهوريه|رييس الجمهوريه', "iraq(?:i|['’]s) presiden\\w+"],
+    ['مجلس النواب', 'Parliament', 'مجلس النواب|البرلمان|الدايره الاعلاميه للبرلمان', 'iraqi parliament|\\bparliament|council of representatives'],
+    ['مجلس القضاء الأعلى', 'Supreme Judicial Council', 'مجلس القضاء|محكمه التحقيق|المحكمه الجنايات|محكمه جنايات', 'judicial council'],
+    ['المحكمة الاتحادية', 'Federal Supreme Court', 'المحكمه الاتحاديه', 'federal (?:supreme )?court'],
+    ['قيادة العمليات', 'Operations Command', '(?:قياده )?العمليات المشتركه|قياده عمليات|قياده العمليات', 'operations command'],
+    ['هيئة الحشد الشعبي', 'Popular Mobilization Forces', 'هييه الحشد', 'popular mobilization (?:commission|authority)'],
+    ['جهاز مكافحة الإرهاب', 'Counter-Terrorism Service', 'جهاز مكافحه الارهاب', 'counter.terrorism service'],
+    ['مديرية الدفاع المدني', 'Civil Defence', 'الدفاع المدني', 'civil defen[cs]e'],
+    ['مديرية المرور', 'Traffic Directorate', 'مديريه المرور', 'traffic directorate'],
+    ['هيئة الأنواء الجوية', 'Meteorological Organization', '(?:هييه )?الانواء الجويه|الرصد الزلزالي', 'meteorolog\\w+'],
+    ['البنك المركزي', 'Central Bank', 'البنك المركزي', 'central bank'],
+    ['مفوضية الانتخابات', 'Electoral Commission', 'مفوضيه الانتخابات|المفوضيه العليا', 'electoral commission|\\bihec\\b'],
+    ['هيئة النزاهة', 'Integrity Commission', 'هييه النزاهه|النزاهه الاتحاديه', 'integrity commission'],
+    ['هيئة المنافذ الحدودية', 'Border Ports Commission', 'هييه المنافذ', 'border (?:ports|crossings) (?:commission|authority)'],
+    ['هيئة التقاعد', 'Pension Authority', 'هييه التقاعد', 'pension (?:authority|department)'],
+    ['مصرف الرافدين', 'Rafidain Bank', 'مصرف الرافدين', 'rafidain bank'], ['مصرف الرشيد', 'Rasheed Bank', 'مصرف الرشيد', 'rasheed bank'],
+    ['وزارة الداخلية', 'Interior Ministry', 'وزاره الداخليه|وزير الداخليه|(?:^| )الداخليه|قياده شرطه', 'interior minist\\w+|police command'], ['وزارة الدفاع', 'Defence Ministry', 'وزاره الدفاع|وزير الدفاع', 'defen[cs]e minist\\w+'],
+    ['وزارة التعليم العالي', 'Higher Education Ministry', 'وزاره التعليم العالي|وزير التعليم|(?:^| )التعليم العالي|(?:^| )التعليم(?= ت)', 'higher education minist\\w+|ministry of higher education'], ['وزارة التربية', 'Education Ministry', 'وزاره التربيه|وزير التربيه|(?:^| )التربيه', 'education minist\\w+|ministry of education'],
+    ['وزارة الصحة', 'Health Ministry', 'وزاره الصحه|وزير الصحه|(?:^| )الصحه(?= ت)', 'health minist\\w+'], ['وزارة النفط', 'Oil Ministry', 'وزاره النفط|وزير النفط|(?:^| )النفط(?= ت)', 'oil minist\\w+'],
+    ['وزارة المالية', 'Finance Ministry', 'وزاره الماليه|وزير الماليه|(?:^| )الماليه(?= ت)', 'finance minist\\w+'], ['وزارة الكهرباء', 'Electricity Ministry', 'وزاره الكهرباء|وزير الكهرباء|(?:^| )الكهرباء(?= ت)', 'electricity minist\\w+'],
+    ['وزارة العمل', 'Labour Ministry', 'وزاره العمل|وزير العمل|(?:^| )العمل(?= ت)', 'labou?r minist\\w+'], ['وزارة النقل', 'Transport Ministry', 'وزاره النقل|وزير النقل|الخطوط الجويه العراقيه|سلطه الطيران', 'transport minist\\w+|iraqi airways|civil aviation'],
+    ['وزارة التجارة', 'Trade Ministry', 'وزاره التجاره|وزير التجاره', 'trade minist\\w+'], ['وزارة الخارجية', 'Foreign Ministry', 'وزاره الخارجيه|وزير الخارجيه', 'iraqi foreign minist\\w+|iraq.s foreign minist\\w+'],
+    ['حكومة إقليم كردستان', 'Kurdistan Regional Government', 'حكومه (?:اقليم )?ك[و]?ردستان|حكومه الاقليم', 'kurdistan regional government|\\bkrg\\b'],
+    ['المحافظة', 'Governorate', '(?:^| )محافظ(?:ه)? [\u0621-\u064a]+|مجلس محافظه', '\\bgovernor|governorate|provincial council']
+  ].map(([ar, en, a, e]) => ({ ar, en, re: { ar: RegExp(a, 'g'), en: RegExp(e, 'gi') } }));
+  const SAID = { ar: /(?:^|[^\u0621-\u064a])[وف]?(?:[اتي]?علن|قال|ذكر|[اتي]?وكد|اكد|افاد|كشف|[اتي]صدر|[تي]?قرر|[تي]?وجه|[تي]صوت|صوت|[تي]قر|اقر|[تي]حدد|حدد|[تي]منح|[تي]عطل|عطل|[تي]طلق|اطلق|نفي|[تي]نفي|نفت|امر|[تي]امر|اوضح|اضاف|[تي]نشر|نشر|[تي]باشر|باشر|[تي]وجل|بيان)(?:ت|وا)?(?![\u0621-\u064a])/, en: /\b(?:sa(?:id|ys)|announc\w+|order\w*|approv\w+|decid\w+|declar\w+|confirm\w*|report\w*|statement|according to|told|den(?:y|ies|ied)|postpon\w+|set|sets|grant\w*|releas\w+|suspend\w*|publish\w*|vot\w+|warn\w*)\b/i };
+  /* Authorities abroad are not named, only recognised. */
+  const POWERS = { ar: /(?:وزاره|وزير|السلطات|سلطات|الجيش|الشرطه|الرييس|الحكومه|الدفاع المدني|هييه|البيت الابيض|المسح الجيولوجي)/g, en: /\b(?:ministry|minister|authorities|military|army|police|president|government|civil defen[cs]e|white house|geological survey|officials?)\b/gi };
+  const near2 = (f, i, n, lang) => SAID[lang].test(' ' + f.slice(Math.max(0, i - 45), i)) || SAID[lang].test(f.slice(i + n, i + n + 60));
+  const ANON = { ar: /(?:^| )(?:ال)?(?:مصدر|مصادر) (?!القلق)/, en: /\b(?:informed|security|medical|police|government|political|local|a|the|several)? ?sources?\b(?! of)/i };
+  /* Who announced it: {ar, en}, or null. Only the headline and the first sentences count. An unnamed source is nobody. */
+  function official(h, lead, lang, iraq) {
+    for (const x of [h, (lead || '').slice(0, 420)]) {
+      const f = lang === 'ar' ? fold(x) : x; if (/^[^:]{0,24}(?:مصدر|مصادر|\bsources?)[^:]{0,20}:/i.test(f)) return null;
+      if (!iraq) { for (const m of f.matchAll(POWERS[lang])) if (near2(f, m.index, m[0].length, lang)) return { ar: 'السلطات', en: 'the authorities' }; continue }
+      let best = null;
+      for (const b of BODIES) for (const m of f.matchAll(b.re[lang])) if (!ELSE.test(f.slice(m.index + m[0].length, m.index + m[0].length + 14)) && near2(f, m.index, m[0].length, lang) && (!best || m.index < best.at)) best = { at: m.index, ar: b.ar, en: b.en };
+      const no = ANON[lang].exec(f); if (no && (!best || no.index < best.at)) return null;
+      if (best) return { ar: best.ar, en: best.en };
+    }
+    return null;
+  }
+  /* What touches everybody's day: holidays, office hours, exams, salaries, storm warnings. It needs no victims, but only an authority can announce it. */
+  const NOTICE = /عطله (?:رسميه|عامه)|تعطيل (?:ال)?(?:دوام|مدارس|دراسه|جامعات|موسسات)|(?:ال)?عطله .{0,20}(?:الخميس|الاحد|الاثنين|الثلاثاء|الاربعاء|العيد|عيد)|(?:تاجيل|موعد|مواعيد|نتايج|جدول) .{0,18}(?:امتحان|سادس|الثالث المتوسط|القبول|العام الدراسي)|(?:اطلاق|صرف|تمويل|موعد|توزيع) .{0,14}(?:رواتب|منحه|معاشات)|(?:ساعات|توقيتات|تغيير) (?:ال)?دوام|(?:انذار|تحذير) (?:اصفر|احمر|برتقالي|جوي)|\b(?:public|official|national) holiday|\bsuspend\w* (?:work|school|classes|official (?:working )?hours)|\bexam(?:ination)?s? (?:dates?|results?|postponed|schedule)|\b(?:salar(?:y|ies)|pensions?) (?:payments?|paid|released|disburse\w*)|\bdisburse\w* .{0,20}(?:salaries|pensions)|\bworking hours\b/i;
+  const notice = h => NOTICE.test(fold(h));
+  const DENY = /(?:^| )(?:[تي]?نفي|نفت|لا صحه|غير صحيح|شايع|[تي]كذب|مفبرك)|\b(?:den(?:y|ies|ied)|false|fake|rumou?rs?|not true)\b/i;
+  /* The same event told in two languages, or in other words: of the same kind, and at the same place when both name one. */
+  const SPOTS = ['baghdad|بغداد', 'basra|بصره', 'erbil|اربيل', 'mosul|nineveh|موصل|نينوي', 'kirkuk|كركوك', 'najaf|نجف', 'karbala|كربلاء', 'sulaim|sulaym|سليمانيه', 'duhok|دهوك', 'anbar|انبار', 'diyala|ديالي', 'saladin|salah|صلاح الدين', 'maysan|ميسان', 'dhi qar|nasiri|ذي قار|ناصريه', 'babil|babylon|hillah|بابل|حله', 'wasit|واسط', 'muthanna|مثني', 'diwani|qadis|ديوانيه|قادسيه'].map(x => RegExp(x, 'i'));
+  const kinds = h => { const f = fold(h); return POINTS.flatMap(([n, re], i) => n >= 4 && re.test(f) ? [i] : []) }, spots = h => { const f = fold(h); return SPOTS.flatMap((re, i) => re.test(f) ? [i] : []) };
+  const meet = (a, b) => a.some(x => b.includes(x));
+  function twin(a, b) { const k = kinds(a).filter(i => kinds(b).includes(i)), p = spots(a), q = spots(b); return !!k.length && (p.length && q.length ? meet(p, q) : k.some(i => POINTS[i][0] >= 6)) }
+
+  /* stories: {id, h, lead (its first sentences), lang, name, url, time (ms), home (Iraqi news of an Iraqi outlet)}. Gives back the breaking ones, the gravest first,
+     each with the names of the outlets that carry it, who announced it, and sure: whether it is confirmed. The same event is given once, unless all is set. */
   function find(stories, now, all) {
     const a = stories.filter(s => s.time <= now + HOUR && now - s.time < 30 * HOUR && !SPORT.test(s.url)).map(s => ({ s, w: words(s.h), site: site(s) })), out = [];
     for (const x of a) {
-      const old = now - x.s.time; if (old > 3 * HOUR || NOT.test(x.s.h)) continue;
-      const near = a.filter(y => y !== x && y.s.lang === x.s.lang && alike(x.w, y.w, .45));
+      const old = now - x.s.time; if (old > 3 * HOUR || NOT.test(x.s.h) || DENY.test(fold(x.s.h))) continue;
+      const iraq = IRAQ.test(x.s.h) || !!x.s.home, says = SAYS.test(x.s.h), tells = iraq && notice(x.s.h), weight = weigh(x.s.h);
+      const near = a.filter(y => y !== x && y.s.lang === x.s.lang && akin(x.w, y.w, .45));
       const same = near.filter(y => Math.abs(y.s.time - x.s.time) < 5 * HOUR), sites = new Map([[x.site, x.s.name]]);
       for (const y of same) if (!sites.has(y.site)) sites.set(y.site, y.s.name);
       /* Reports of the same thing from many hours ago mean that this is a follow-up, not news. */
       if (near.filter(y => x.s.time - y.s.time > 8 * HOUR).length > 1) continue;
-      const n = sites.size, says = SAYS.test(x.s.h), grave = GRAVE.test(x.s.h);
-      const iraq = IRAQ.test(x.s.h) || !!x.s.home, score = weigh(x.s.h) + (n - 1) * 2 + (says ? 5 : 0);
-      if (iraq ? score >= NEEDED[0] : says || n >= 4 || (grave && n >= 3)) out.push({ ...x.s, iraq, outlets: [...sites.values()], score, w: x.w });
+      const n = sites.size, score = Math.max(tells ? NEED : -9, weight + (n - 1) * 2 + (says ? 5 : 0));
+      if (!(iraq ? score >= NEED : says || n >= 4 || score >= NEED_ABROAD || (GRAVE.test(x.s.h) && n >= 3))) continue;
+      /* Somebody says that it is not so: then it waits. */
+      if (a.some(y => y !== x && y.s.time > x.s.time && DENY.test(fold(y.s.h)) && akin(x.w, y.w, .4))) continue;
+      const by = [x, ...same].reduce((o, y) => o || official(y.s.h, y.s.lead, y.s.lang, iraq), null);
+      /* An outlet of the other language confirms it too, but not the same newsroom twice. */
+      const other = !tells && a.some(y => y.s.lang !== x.s.lang && y.site !== x.site && Math.abs(y.s.time - x.s.time) < 3 * HOUR && (!iraq || IRAQ.test(y.s.h) || y.s.home) && twin(x.s.h, y.s.h));
+      out.push({ ...x.s, iraq, outlets: [...sites.values()], score, notice: tells, by, sure: !!by || (!tells && (n > 1 || other)), w: x.w });
     }
     out.sort((x, y) => y.score - x.score || y.time - x.time);
     if (all) return out;
-    const once = []; for (const x of out) if (!once.some(y => alike(x.w, y.w, .4))) once.push(x);
+    const once = []; for (const x of out) { const i = once.findIndex(y => y.lang === x.lang && akin(x.w, y.w, .4)); if (i < 0) once.push(x); else if (x.sure && !once[i].sure) once[i] = x }
     return once;
   }
   const hash = s => { let a = 5381, b = 52711; for (const c of s) { const k = c.codePointAt(0); a = a * 33 ^ k; b = b * 31 ^ k } return 'l' + (a >>> 0).toString(36) + (b >>> 0).toString(36) };
@@ -72,20 +143,30 @@ var NPBreaking = (() => {
     return (xml.match(/<(item|entry)[\s>][\s\S]*?<\/\1>/g) || []).slice(0, 40).map(e => {
       const one = n => { const m = new RegExp(`<(?:\\w+:)?${n}(?:\\s[^>]*)?>([\\s\\S]*?)</(?:\\w+:)?${n}>`).exec(e); return m ? plain(m[1]) : '' };
       let url = one('link') || (/<link[^>]+href=["']([^"']+)/.exec(e) || [])[1] || one('guid'); url = plain(url).replace(/^http:/, 'https:'); if (/[^\x00-\x7f]/.test(url)) url = encodeURI(url);
-      const h = one('title'), time = Date.parse(one('pubDate') || one('date') || one('published') || one('updated'));
-      return /^https:/.test(url) && h && !isNaN(time) ? { id: hash(url.split('?')[0]), h, lang: f.lang, name: f.name, url, time, home: f.region === 'iraq' && local(h, (e.match(/<category[\s>][\s\S]*?<\/category>/g) || []).map(plain).join(' ')) } : null;
+      const h = one('title'), lead = plain(one('description') || one('summary')).slice(0, 500), time = Date.parse(one('pubDate') || one('date') || one('published') || one('updated'));
+      return /^https:/.test(url) && h && !isNaN(time) ? { id: hash(url.split('?')[0]), h, lead, lang: f.lang, name: f.name, url, time, home: f.region === 'iraq' && local(h, (e.match(/<category[\s>][\s\S]*?<\/category>/g) || []).map(plain).join(' ')) } : null;
     }).filter(Boolean);
   }
-  /* One background check. pages: [{feed, text}], told: headlines already sent, [{h, at}]. Answers with at most one alert, always about Iraq.
-     Two alerts are an hour and a half apart, and nobody is woken between 11 at night and 7 in the morning in Baghdad, unless it is of the gravest kind. */
+  /* What a notification says above the headline. */
+  const title = (x, lang) => {
+    const ar = lang === 'ar', more = x.outlets.length > 1 ? ' +' + (x.outlets.length - 1) : '', who = x.by && x.iraq ? x.by[lang] : '';
+    return (x.notice ? (ar ? 'إعلان رسمي · ' : 'Official · ') + who : (ar ? 'عاجل · ' : 'Breaking · ') + (who || x.name + more)).slice(0, 90);
+  };
+  /* One background check. pages: [{feed, text}] of both languages, told: headlines already sent, [{h, at}].
+     mode: off, world (Iraq and the world), anything else is Iraq alone. Answers with every new and confirmed event, the gravest first, at most three at once: the next check brings the rest. */
   function check(pages, mode, lang, told, now) {
     const items = []; for (const p of pages) try { items.push(...parse(p.text, p.feed)) } catch (e) { }
-    const sent = told.filter(x => now - x.at < 36 * HOUR), today = sent.filter(x => now - x.at < 24 * HOUR), hour = new Date(now + 3 * HOUR).getUTCHours();
-    if (mode === 'off' || today.length >= NEEDED.length) return { alert: null, read: items.length };
-    const need = hour >= 23 || hour < 7 || today.some(x => now - x.at < 1.5 * HOUR) ? GRAVEST : NEEDED[today.length];
-    const x = find(items.filter(s => s.lang === lang), now).find(s => s.iraq && s.score >= need && !sent.some(y => y.h === s.h || alike(words(s.h), words(y.h), .4)));
-    return { read: items.length, alert: x ? { id: x.id, h: x.h.replace(SAYS, ''), url: x.url, source: x.name, outlets: x.outlets, time: x.time } : null };
+    const mine = items.filter(s => s.lang === lang), read = mine.length; if (mode === 'off') return { alerts: [], read };
+    const sent = told.filter(x => now - x.at < 36 * HOUR).map(x => ({ ...x, w: words(x.h) })), alerts = [];
+    for (const x of find(items, now)) {
+      if (x.lang !== lang || !x.sure || !(x.iraq || mode === 'world')) continue;
+      if (sent.some(y => y.h === x.h || akin(x.w, y.w, .4) || (now - y.at < 2 * HOUR && spots(x.h).length && twin(x.h, y.h) && [...x.w].filter(w => y.w.has(w)).length > 1))) continue;
+      sent.push({ h: x.h, at: now, w: x.w }); const h = x.h.replace(SAYS, '');
+      alerts.push({ id: x.id, h, title: title(x, lang), url: x.url, source: x.name, outlets: x.outlets, time: x.time });
+      if (alerts.length === 3) break;
+    }
+    return { read, alerts };
   }
-  return { find, parse, check, weigh, local, hash, IRAQ, words, alike };
+  return { find, parse, check, weigh, local, notice, official, hash, IRAQ, words, alike };
 })();
 if (typeof module !== 'undefined') module.exports = NPBreaking;

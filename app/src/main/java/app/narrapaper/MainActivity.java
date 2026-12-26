@@ -575,10 +575,10 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void installVoices() { runOnUiThread(() -> open(new Intent(TextToSpeech.Engine.ACTION_INSTALL_TTS_DATA))); }
 
-        /** Turns alerts to "off", "iraq" or "all". An empty id only passes on a change of language. */
+        /** Turns alerts to "off", "all" (Iraq) or "world" (Iraq and the world); "iraq" is an older name for "all". An empty id only passes on a change of language. */
         @JavascriptInterface
         public void alerts(String id, String mode, String lang) {
-            if (!mode.equals("iraq") && !mode.equals("all") && !mode.equals("off")) return;
+            if (!mode.equals("iraq") && !mode.equals("all") && !mode.equals("world") && !mode.equals("off")) return;
             runOnUiThread(() -> {
                 boolean was = !Alerts.prefs(MainActivity.this).getString("mode", "off").equals("off");
                 if (mode.equals("off") || (was && Alerts.allowed(MainActivity.this))) {

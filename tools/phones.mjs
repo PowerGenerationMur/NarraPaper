@@ -17,7 +17,7 @@ export function open(body, key) {
     const x = un(body.match(/NP1\.([\w-]{100,3000})/)[1]), from = x.subarray(0, 65), iv = x.subarray(65, 77), end = x.length - 16;
     const d = createDecipheriv('aes-256-gcm', derive(key.phones.e.computeSecret(from), from, 'NarraPaper phone', 32), iv); d.setAuthTag(x.subarray(end));
     const p = JSON.parse(Buffer.concat([d.update(x.subarray(77, end)), d.final()]).toString());
-    return SERVICE.test(p.endpoint) && un(p.p256dh).length === 65 && un(p.auth).length === 16 && ['ar', 'en'].includes(p.lang) && ['iraq', 'all'].includes(p.mode) ? p : null;
+    return SERVICE.test(p.endpoint) && un(p.p256dh).length === 65 && un(p.auth).length === 16 && ['ar', 'en'].includes(p.lang) && ['iraq', 'all', 'world'].includes(p.mode) ? { ...p, mode: p.mode === 'world' ? 'world' : 'all' } : null;
   } catch { return null }
 }
 /* The newest issue of a phone counts. Older ones by the same phone are closed. */

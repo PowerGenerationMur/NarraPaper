@@ -103,7 +103,8 @@ public class Alerts extends JobService {
             List<Future<JSONObject>> all = new ArrayList<>();
             for (int i = 0; i < feeds.length(); i++) {
                 JSONObject f = feeds.getJSONObject(i);
-                if (f.optBoolean("alert") && lang.equals(f.getString("lang"))) all.add(pool.submit(() -> new JSONObject().put("feed", f).put("text", fetch(f.getString("url")))));
+                // The outlets of the other language are read too: they may confirm a report.
+                if (f.optBoolean("alert")) all.add(pool.submit(() -> new JSONObject().put("feed", f).put("text", fetch(f.getString("url")))));
             }
             asked = all.size();
             for (Future<JSONObject> x : all) try { pages.put(x.get()); } catch (java.util.concurrent.ExecutionException e) { Log.i(TAG, "NP_CHECK missed a feed: " + e.getCause()); }
@@ -160,17 +161,20 @@ public class Alerts extends JobService {
 
     private void answer(String quoted) {
         try {
-            JSONObject r = new JSONObject(new JSONArray("[" + quoted + "]").getString(0)), a = r.optJSONObject("alert");
-            Log.i(TAG, "NP_CHECK read " + r.getInt("read") + " stories, alert: " + (a == null ? "none" : a.getString("h")));
-            if (a == null) return;
+            JSONObject r = new JSONObject(new JSONArray("[" + quoted + "]").getString(0));
+            JSONArray alerts = r.getJSONArray("alerts");
+            Log.i(TAG, "NP_CHECK read " + r.getInt("read") + " stories, alert: " + (alerts.length() == 0 ? "none" : alerts.getJSONObject(0).getString("h")));
+            if (alerts.length() == 0) return;
             SharedPreferences p = prefs(this);
             String lang = p.getString("lang", "en");
             JSONArray told = new JSONArray(p.getString("told", "[]")), keep = new JSONArray();
-            for (int i = Math.max(0, told.length() - 40); i < told.length(); i++) keep.put(told.get(i));
-            keep.put(new JSONObject().put("h", a.getString("h")).put("at", System.currentTimeMillis()));
+            for (int i = Math.max(0, told.length() - 60); i < told.length(); i++) keep.put(told.get(i));
+            for (int i = 0; i < alerts.length(); i++) keep.put(new JSONObject().put("h", alerts.getJSONObject(i).getString("h")).put("at", System.currentTimeMillis()));
             p.edit().putString("told", keep.toString()).apply();
-            JSONArray o = a.getJSONArray("outlets");
-            show(this, (lang.equals("ar") ? "عاجل · " : "Breaking · ") + a.getString("source") + (o.length() > 1 ? " +" + (o.length() - 1) : ""), a.getString("h"), a.put("lang", lang).toString(), a.getString("id").hashCode(), a.optLong("time", System.currentTimeMillis()));
+            for (int i = 0; i < alerts.length(); i++) {
+                JSONObject a = alerts.getJSONObject(i);
+                show(this, a.getString("title"), a.getString("h"), a.put("lang", lang).toString(), a.getString("id").hashCode(), a.optLong("time", System.currentTimeMillis()));
+            }
         } catch (JSONException | RuntimeException e) {
             Log.w(TAG, "NP_CHECK failed: " + e);
         }

@@ -24,7 +24,7 @@ self.addEventListener('push', e => e.waitUntil((async () => {
   const old = !a?.h || Date.now() - a.time > 12 * 36e5; if (old) a = await box.match('last').then(r => r?.json());
   if (!a) return self.registration.showNotification('NarraPaper', { tag: 'none', silent: true, icon: 'icon-192.png' });
   const ar = a.lang === 'ar', more = a.outlets > 1 ? ` +${a.outlets - 1}` : '';
-  await self.registration.showNotification(ar ? 'خبر عاجل' : 'Breaking news', { body: `${a.h}\n${ago(a.time, ar)} · ${a.source}${more}`, tag: a.id, silent: old, timestamp: a.time, icon: 'icon-192.png', lang: a.lang, dir: ar ? 'rtl' : 'ltr', data: { id: a.id } });
+  await self.registration.showNotification(a.title || (ar ? 'خبر عاجل' : 'Breaking news'), { body: `${a.h}\n${ago(a.time, ar)} · ${a.source}${more}`, tag: a.id, silent: old, timestamp: a.time, icon: 'icon-192.png', lang: a.lang, dir: ar ? 'rtl' : 'ltr', data: { id: a.id } });
 })()));
 self.addEventListener('notificationclick', e => { e.notification.close(); const id = e.notification.data?.id; e.waitUntil((async () => {
   const open = (await clients.matchAll({ type: 'window', includeUncontrolled: true }))[0];

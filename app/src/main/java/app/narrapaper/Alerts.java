@@ -52,7 +52,7 @@ public class Alerts extends JobService {
             .setPeriodic(15 * 60_000L).setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).setPersisted(true).build());
     }
 
-    private static void channel(Context c, String lang) {
+    static void channel(Context c, String lang) {
         NotificationChannel n = new NotificationChannel(CHANNEL, lang.equals("ar") ? "الأخبار العاجلة" : "Breaking news", NotificationManager.IMPORTANCE_HIGH);
         c.getSystemService(NotificationManager.class).createNotificationChannel(n);
     }

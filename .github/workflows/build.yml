@@ -34,16 +34,21 @@ jobs:
           fi
           gradle --no-daemon :app:assembleRelease
           cp app/build/outputs/apk/release/app-release.apk NarraPaper.apk
+          # The same app as version 1, for the test of updates only.
+          BUILD_NO=1 TEST_SITE=http://10.0.2.2:8000/ gradle --no-daemon :app:assembleRelease
+          cp app/build/outputs/apk/release/app-release.apk old.apk
           rm -f "$RUNNER_TEMP/key.p12"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: apk, path: NarraPaper.apk }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: old-apk, path: old.apk }
   phone:
     timeout-minutes: 25
     needs: build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - run: gh run download ${{ github.run_id }} -n apk
+      - run: gh run download ${{ github.run_id }} -n apk && gh run download ${{ github.run_id }} -n old-apk
         env: { GH_TOKEN: "${{ github.token }}" }
       - run: echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       - uses: ReactiveCircus/android-emulator-runner@c9c93e6ba9c4194322e114c40970d5983d9a07cc # v2.38.0
@@ -57,7 +62,7 @@ jobs:
           disable-animations: true
           # The emulator's older renderer crashes on the page's gradients, and takes the whole virtual phone with it.
           emulator-options: -no-window -gpu swangle_indirect -no-snapshot -noaudio -no-boot-anim
-          script: bash tools/phone-test.sh
+          script: bash tools/update-test.sh && bash tools/phone-test.sh
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with: { name: phone-test, path: shots }
@@ -84,19 +89,31 @@ jobs:
     runs-on: ubuntu-latest
     permissions: { contents: write, actions: read }
     env: { GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}" }
+    outputs: { made: "${{ steps.make.outputs.made }}" }
     steps:
-      - run: gh run download ${{ github.run_id }} -n apk
+      # Every release is an update that phones must take, so there is one only when the app itself changed. Starting this workflow by hand always makes one.
+      - id: new
+        run: |
+          last=$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name)
+          if [ "$GITHUB_EVENT_NAME" != push ] || gh api "repos/$GH_REPO/compare/$last...$GITHUB_SHA" --jq '.files[].filename' | grep -qE '^(app|ios)/'; then echo "yes=true" >> "$GITHUB_OUTPUT"; else echo "::notice::The app is the same as $last, so there is no new release."; fi
+      - if: steps.new.outputs.yes
+        run: gh run download ${{ github.run_id }} -n apk
       # Macs are often busy, so Android does not wait for the iPhone. Until its own test passes, the release carries the last tested iPhone file.
-      - run: gh release download -p NarraPaper-iPhone.ipa
-      - name: Release, only if it was signed with the real key
+      - if: steps.new.outputs.yes
+        run: gh release download -p NarraPaper-iPhone.ipa
+      - id: make
+        if: steps.new.outputs.yes
+        name: Release, only if it was signed with the real key
         run: |
           signer=$("$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs NarraPaper.apk)
           echo "$signer"
           if echo "$signer" | grep -q "CN=Android Debug"; then echo "::warning::Not released: the signing key is missing."; exit 0; fi
-          gh release create "v1.$BUILD_NO" NarraPaper.apk NarraPaper-iPhone.ipa --target "$GITHUB_SHA" --title "NarraPaper 1.$BUILD_NO" --notes "Android: tap NarraPaper.apk to install or update. iPhone: NarraPaper-iPhone.ipa has no Apple signature, so it can't be installed by tapping it. The README says how."
+          echo "{\"code\":$BUILD_NO}" > version.json
+          gh release create "v1.$BUILD_NO" NarraPaper.apk version.json NarraPaper-iPhone.ipa --target "$GITHUB_SHA" --title "NarraPaper 1.$BUILD_NO" --notes "Android: tap NarraPaper.apk to install or update. iPhone: NarraPaper-iPhone.ipa has no Apple signature, so it can't be installed by tapping it. The README says how."
+          echo made=true >> "$GITHUB_OUTPUT"
   iphone-release:
     needs: [release, iphone]
-    if: github.ref == 'refs/heads/main'
+    if: needs.release.outputs.made && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions: { contents: write, actions: read }
     env: { GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}" }

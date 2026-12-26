@@ -18,24 +18,34 @@
     /* Notifications. An iPhone allows them (iOS 16.4 or later) once the page is on the Home Screen, and asks only after a tap. */
     if ('PushManager' in window && 'Notification' in window) {
       const raw = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)), text = a => btoa(String.fromCharCode(...a)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''), KEPT = 'np-phone', box = () => caches.open('narrapaper-alerts');
-      /* The phone's address, encrypted so that only the repository can read it, as an issue for the listener to send. There is no server to send it to. */
-      const letter = async (p, s, mode, lang) => {
+      /* The phone's address, encrypted so that only the watch on the news (tools/watch.mjs) can read it. */
+      const seal = async (p, s, mode, lang) => {
         const j = s.toJSON(), P = { name: 'ECDH', namedCurve: 'P-256' }, me = await crypto.subtle.generateKey(P, false, ['deriveBits']), mine = new Uint8Array(await crypto.subtle.exportKey('raw', me.publicKey)), iv = crypto.getRandomValues(new Uint8Array(12));
         const z = await crypto.subtle.deriveBits({ name: 'ECDH', public: await crypto.subtle.importKey('raw', raw(p.phones), P, false, []) }, me.privateKey, 256);
         const k = await crypto.subtle.deriveKey({ name: 'HKDF', hash: 'SHA-256', salt: mine, info: new TextEncoder().encode('NarraPaper phone') }, await crypto.subtle.importKey('raw', z, 'HKDF', false, ['deriveKey']), { name: 'AES-GCM', length: 256 }, false, ['encrypt']);
         const c = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, k, new TextEncoder().encode(JSON.stringify({ endpoint: j.endpoint, auth: j.keys.auth, p256dh: j.keys.p256dh, mode, lang }))));
-        const code = 'NP1.' + text(new Uint8Array([...mine, ...iv, ...c])), ar = lang === 'ar';
+        return 'NP1.' + text(new Uint8Array([...mine, ...iv, ...c]));
+      };
+      /* The site's own address keeps it (site/_worker.js), under a name that only this phone can work out. */
+      const keep = async (method, endpoint, code) => {
+        const id = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(endpoint)))].map(b => b.toString(16).padStart(2, '0')).join('');
+        const r = await fetch('phones', { method, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id, code }) }); if (!r.ok) throw Error('HTTP ' + r.status);
+      };
+      /* A copy of the site that can keep nothing sends it as an issue in the repository instead. */
+      const letter = (p, code, lang) => {
+        const ar = lang === 'ar';
         return `https://github.com/${p.repo}/issues/new?` + new URLSearchParams({ title: ar ? 'تفعيل إشعارات NarraPaper' : 'Turn on NarraPaper notifications', body: (ar ? 'أرسل هذه الصفحة كما هي (الزر الأخضر)، ثم ارجع إلى التطبيق. الرمز مشفّر.' : 'Send this page as it is (the green button), then go back to the app. The code is encrypted.') + '\n\n' + code }).toString().replace(/\+/g, '%20');
       };
       const join = async (mode, lang) => {
         const r = await ready, had = await r.pushManager.getSubscription();
-        if (mode === 'off') { await had?.unsubscribe(); localStorage.removeItem(KEPT); await (await box()).delete('joined'); return 'off' }
+        if (mode === 'off') { if (had) await file('push.json', 'json').then(p => p.join && keep('DELETE', had.endpoint)).catch(() => { }); await had?.unsubscribe(); localStorage.removeItem(KEPT); await (await box()).delete('joined'); return 'off' }
         const p = await file('push.json', 'json'), key = raw(p.push), hk = had?.options?.applicationServerKey, same = hk && String(new Uint8Array(hk)) === String(key);
         if (had && !same) await had.unsubscribe();
         const s = same ? had : await r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key }), now = JSON.stringify([s.endpoint, mode, lang]);
         if (localStorage.getItem(KEPT) === now && await (await box()).match('joined')) return 'on';
         if (localStorage.getItem(KEPT) !== now) await (await box()).delete('joined');
-        localStorage.setItem(KEPT, now); return letter(p, s, mode, lang);
+        const code = await seal(p, s, mode, lang); if (p.join) await keep('POST', s.endpoint, code);
+        localStorage.setItem(KEPT, now); return p.join ? 'new' : letter(p, code, lang);
       };
       NP_WEB.alerts = (id, mode, lang) => {
         const may = mode === 'off' ? Promise.resolve('granted') : Notification.requestPermission();

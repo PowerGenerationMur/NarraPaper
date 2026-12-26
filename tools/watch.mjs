@@ -5,7 +5,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { execFileSync } from 'node:child_process';
 import { keys } from './alert-keys.mjs';
-import { list, send } from './phones.mjs';
+import { id, list, send } from './phones.mjs';
 const B = createRequire(import.meta.url)('../app/src/main/assets/breaking.js'), feeds = JSON.parse(readFileSync('app/src/main/assets/feeds.json', 'utf8')).filter(f => f.alert);
 const DRY = !!process.env.DRY, key = keys(process.env.SIGNING_KEY), end = Date.now() + process.argv[2] * 6e4, sleep = ms => new Promise(r => setTimeout(r, ms));
 const kept = new Map(), sent = existsSync('told.json') ? JSON.parse(readFileSync('told.json', 'utf8')) : {}, REPO = process.env.GITHUB_REPOSITORY;
@@ -30,10 +30,18 @@ async function look() {
     sent[t] = [...told(t), { h: alert.h, at: Date.now() }];
     if (DRY || !key) continue;
     writeFileSync('told.json', JSON.stringify(sent));
-    const to = (phones ??= list(key)).filter(p => p.lang === lang && p.mode === mode), ok = await Promise.all(to.map(p => send(p, d, key).catch(e => { console.log('::warning::' + e.message); return false })));
+    const to = (phones ??= await list(key)).filter(p => p.lang === lang && p.mode === mode), ok = await Promise.all(to.map(p => send(p, d, key).catch(e => { console.log('::warning::' + e.message); return false })));
     console.log(`sent to ${ok.filter(Boolean).length} of ${to.length} phones`);
   }
   return news;
+}
+/* A phone that signed up at the site gets a first notification, once. */
+async function welcome() {
+  const done = sent.phones ??= {};
+  for (const p of await list(key)) if (p.site && done[id(p)] !== p.lang + p.mode) {
+    const ok = await send(p, { welcome: true, lang: p.lang }, key).catch(() => false); console.log(`Phone ${id(p)}, ${p.lang} ${p.mode}: ${ok ? 'welcomed' : 'NOT REACHED'}`);
+    if (ok) { done[id(p)] = p.lang + p.mode; writeFileSync('told.json', JSON.stringify(sent)) }
+  }
 }
 /* The site is refreshed ten minutes after the last refresh ended, or as soon as something breaks. */
 function refresh(now) {
@@ -46,6 +54,7 @@ let fine = 0, wrong = 0;
 do {
   const began = Date.now(); let news = 0;
   try { news = await look(); fine++ } catch (e) { wrong++; console.log('::warning::' + e.message) }
+  if (!DRY && key) try { await welcome() } catch (e) { console.log('::warning::welcome: ' + String(e.message).slice(0, 200)) }
   if (!DRY) try { refresh(news) } catch (e) { console.log('::warning::refresh: ' + String(e.message).slice(0, 200)) }
   if (Date.now() + 3e5 > end) break;
   await sleep(Math.max(1000, 3e5 - (Date.now() - began)));

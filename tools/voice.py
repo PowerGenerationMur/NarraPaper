@@ -75,7 +75,7 @@ def arabic():
             print(f'{letters} letters, {pace:.0f} a second, {wrong:.0%} of the sounds differ, after {(time.time() - began) / len(a) * RATE:.0f} times its length', flush=True)
             if best is None or wrong < best[0]:
                 best = wrong, a
-            if wrong < .25:
+            if wrong < .3:
                 break
         return flowing(best[1], .3 if '،' in x else .13)
     def say(line):

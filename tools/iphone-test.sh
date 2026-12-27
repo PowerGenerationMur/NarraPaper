@@ -2,6 +2,7 @@
 # Starts the test build on an iPhone simulator, lets iphone-test.js use the app, and takes the screenshots it asks for.
 set -eu
 app=$1; mkdir -p shots
+lim() { perl -e 'alarm shift; exec @ARGV' "$@"; } # lim SECONDS COMMAND: simctl can hang for ever when the machine is short of memory
 # The job's machine is small and the simulator fills it; searching its disk for Spotlight is work nobody needs.
 [ -z "${CI:-}" ] || sudo mdutil -a -i off > /dev/null 2>&1 || true
 id=$(xcrun simctl list devices available -j | python3 -c "
@@ -18,13 +19,13 @@ use() { # use LOG: runs the app until the steps are done
   seen=0
   for _ in $(seq 360); do
     sleep 1; n=$(grep -c NP_SNAP "$1" || true)
-    if [ "$n" -gt "$seen" ]; then seen=$n; sleep 1; xcrun simctl io "$id" screenshot "shots/$(grep NP_SNAP "$1" | tail -1 | awk '{print $2}' | tr -d '\r').png" > /dev/null 2>&1; fi
+    if [ "$n" -gt "$seen" ]; then seen=$n; sleep 1; lim 30 xcrun simctl io "$id" screenshot "shots/$(grep NP_SNAP "$1" | tail -1 | awk '{print $2}' | tr -d '\r').png" > /dev/null 2>&1 || true; fi
     grep -q 'NP_TEST done' "$1" && break
   done
-  sleep 2; xcrun simctl terminate "$id" app.narrapaper || true; wait $pid || true
+  sleep 2; lim 60 xcrun simctl terminate "$id" app.narrapaper || pkill -x NarraPaper || true; sleep 1; kill $pid 2> /dev/null || true; wait $pid || true
 }
 use shots/log.txt; use shots/log2.txt
-xcrun simctl io "$id" screenshot shots/9-home.png > /dev/null 2>&1 || true
+lim 30 xcrun simctl io "$id" screenshot shots/9-home.png > /dev/null 2>&1 || true
 cat shots/log.txt shots/log2.txt | grep -E 'NP_|Uncaught' | cut -c1-300 || true
 pip3 install -q --break-system-packages pillow && python3 - <<'P'
 import base64, glob, io

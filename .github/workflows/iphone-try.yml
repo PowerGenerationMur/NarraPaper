@@ -4,7 +4,7 @@ on: { push: { branches: [claude/charming-ride-ct23h5], paths: [.github/workflows
 permissions: { contents: read, statuses: write }
 jobs:
   try:
-    strategy: { fail-fast: false, matrix: { kind: [now-1, now-2, now-3, now-4] } }
+    strategy: { fail-fast: false, matrix: { kind: [now-1, before-1, now-2, before-2] } }
     runs-on: macos-26
     timeout-minutes: 30
     steps:
@@ -26,11 +26,12 @@ jobs:
           note() { curl -s -m 10 -o /dev/null -X POST -H "Authorization: Bearer $GH_TOKEN" "https://api.github.com/repos/$GITHUB_REPOSITORY/statuses/$GITHUB_SHA" -d "$(python3 -c 'import json,sys;print(json.dumps(dict(state="success",context=sys.argv[1],description=sys.argv[2][:139])))' "try ${{ matrix.kind }}" "$1")"; }
           (while sleep 20; do
             load=$(sysctl -n vm.loadavg | awk '{print $2}'); swap=$(sysctl -n vm.swapusage | awk '{print $6}'); free=$(memory_pressure -Q | awk '/free/{print $5}')
-            top=$(ps -Aro pcpu=,rss=,comm= | head -3 | awk '{n=split($3,a,"/");printf "%s:%d%%:%dM ",substr(a[n],1,14),$1,$2/1024}')
-            last=$(cat shots/log.txt shots/log2.txt 2>/dev/null | grep -aE 'NP_(TEST|SNAP)' | tail -1 | LC_ALL=C tr -cd 'A-Za-z0-9_ -' | cut -c1-36)
-            m="$(($(date +%s)-t0))s L$load sw$swap fr$free $top| $last"; echo "$m" >> shots/load.txt; note "$m"
+            top=$(top -l 1 -o mem -n 60 -stats command,mem | grep -E 'NarraPap|WebKit|WebCont|com.apple.We' | awk '{printf "%s:%s ",substr($0,1,14),$NF}' | tr -s ' ' | cut -c1-60)
+            big=$(top -l 1 -o mem -n 3 -stats command,mem | tail -3 | awk '{printf "%s:%s ",substr($1,1,9),$NF}')
+            last=$(cat shots/log.txt shots/log2.txt 2>/dev/null | grep -aE 'NP_(TEST|SNAP)' | tail -1 | LC_ALL=C tr -cd 'A-Za-z0-9_ -' | cut -c1-26)
+            m="$(($(date +%s)-t0))s L$load sw$swap fr$free $top/ $big| $last"; echo "$m" >> shots/load.txt; note "$m"
           done) & w=$!
           bash tools/iphone-test.sh out/Debug-iphonesimulator/NarraPaper.app > shots/run.txt 2>&1 & p=$!
           (sleep 1080; kill $p) & k=$!
           wait $p; r=$?; kill $w $k; note "END exit $r after $(($(date +%s)-t0))s"
-          grep -av '^SHEET' shots/run.txt; cat shots/load.txt; exit $r
+          grep -av '^SHEET' shots/run.txt; cat shots/load.txt; ls -t ~/Library/Logs/DiagnosticReports 2>/dev/null | head -20 | sed 's/^/CRASH /'; exit $r

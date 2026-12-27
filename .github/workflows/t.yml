@@ -5,7 +5,7 @@ jobs:
   t:
     runs-on: ubuntu-latest
     timeout-minutes: 50
-    strategy: { fail-fast: false, matrix: { kind: [eq, eqc, eqh] } }
+    strategy: { fail-fast: false, matrix: { kind: [1, 2, 3, 4] } }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-python@v5
@@ -15,5 +15,4 @@ jobs:
       - run: pip install -q uv && sudo apt-get install -y -q espeak-ng ffmpeg > /dev/null; uv pip install --system -q 'torch==2.8.*' 'torchaudio==2.8.*' --index-url https://download.pytorch.org/whl/cpu && uv pip install --system -q voxcpm==2.0.3 'torchcodec==0.7.*' 'transformers<5' catt-tashkeel==1.0.2 soundfile librosa
       - run: mkdir -p out && python tools/seal.py open trial/eq.sealed out/ref.flac
         env: { SIGNING_KEY: "${{ secrets.SIGNING_KEY }}" }
-      - run: python trial/trial.py ${{ matrix.kind }}
-        env: { SIGNING_KEY: "${{ secrets.SIGNING_KEY }}" }
+      - run: for s in 1 2; do python trial/say.py ar $s ${{ matrix.kind }}; done; python trial/pick.py ${{ matrix.kind }}

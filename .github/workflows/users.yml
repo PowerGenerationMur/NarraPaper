@@ -68,7 +68,8 @@ jobs:
     runs-on: macos-26
     timeout-minutes: 150
     env: { EACH: "10" }
-    strategy: { fail-fast: false, matrix: { part: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] } }
+    # Two Macs at a time, so that the app's own checks and releases still get one.
+    strategy: { fail-fast: false, max-parallel: 2, matrix: { part: "${{ fromJSON(contains(github.event.head_commit.message, '[rest]') && '[3, 4, 7, 9]' || '[0, 1, 2, 3, 4, 5, 6, 7, 8, 9]') }}" } }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: |

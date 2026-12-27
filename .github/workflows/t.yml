@@ -1,0 +1,17 @@
+name: Voice trial
+on: { push: { branches: [claude/own-voice] } }
+permissions: { contents: read }
+jobs:
+  t:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    strategy: { fail-fast: false, matrix: { kind: [a, a0, b, now] } }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: actions/cache/restore@v4
+        with: { path: "~/.cache", key: "announcer-ar-4" }
+      - run: pip install -q uv && sudo apt-get install -y -q espeak-ng ffmpeg > /dev/null; uv pip install --system -q 'torch==2.8.*' 'torchaudio==2.8.*' --index-url https://download.pytorch.org/whl/cpu && uv pip install --system -q voxcpm==2.0.3 'torchcodec==0.7.*' 'transformers<5' catt-tashkeel==1.0.2 soundfile librosa
+      - run: python trial/trial.py ${{ matrix.kind }}
+        env: { SIGNING_KEY: "${{ secrets.SIGNING_KEY }}" }

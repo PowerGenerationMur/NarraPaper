@@ -1,6 +1,7 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="48" android:viewportHeight="48">
-    <group android:scaleX="0.118" android:scaleY="0.118" android:translateX="-6.208" android:translateY="-2.904">
-        <path android:fillColor="#ffffff" android:fillType="evenOdd" android:pathData="M245.0,90.0C233.0,109.3 203.7,127.3 165.9,153.5C107.4,192.1 73.0,236.3 73.0,291.5C73.0,324.6 79.0,349.4 90.2,366.0L245.0,366.0zM120,214H154.7L199,289.6V214H228V336H193.3L149,260.4V336H120z" />
-        <path android:fillColor="#ffffff" android:fillType="evenOdd" android:pathData="M267.0,90.0C279.0,109.3 308.3,127.3 346.1,153.5C404.6,192.1 439.0,236.3 439.0,291.5C439.0,324.6 433.0,349.4 421.8,366.0L267.0,366.0zM287,214H349.18a37.82,37.82 0 0 1 0,75.64H316V336H287zM316,241.3V262.4H349.2a10.6,10.6 0 0 0 0,-21.1z" />
+    <group android:scaleX="0.118" android:scaleY="0.118" android:translateX="-6.208" android:translateY="-0.308">
+        <path android:fillColor="#ffffff" android:fillType="evenOdd" android:pathData="M247.0,36.0C235.4,51.8 207.2,66.5 170.6,88.0C114.2,119.6 81.0,155.8 81.0,201.0C81.0,228.1 86.8,248.4 97.6,262.0L247.0,262.0zM130,136H162.3L203,200.5V136H230V240H197.7L157,175.5V240H130z" />
+        <path android:fillColor="#ffffff" android:fillType="evenOdd" android:pathData="M265.0,36.0C276.6,51.8 304.8,66.5 341.4,88.0C397.8,119.6 431.0,155.8 431.0,201.0C431.0,228.1 425.2,248.4 414.4,262.0L265.0,262.0zM284,136H345.76a32.24,32.24 0 0 1 0,64.48H311V240H284zM311,161.4V175.1H345.8a6.9,6.9 0 0 0 0,-13.7z" />
+        <path android:fillColor="#ffffff" android:fillType="evenOdd" android:pathData="M94,272H418a20,20 0 0 1 20,20V356a20,20 0 0 1 -20,20H94a20,20 0 0 1 -20,-20V292a20,20 0 0 1 20,-20zM85,324a37,37 0 1 1 74,0a37,37 0 1 1 -74,0zM353,324a37,37 0 1 1 74,0a37,37 0 1 1 -74,0zM188,292H324a12,12 0 0 1 12,12V344a12,12 0 0 1 -12,12H188a12,12 0 0 1 -12,-12V304a12,12 0 0 1 12,-12zM97.58,324a24.42,24.42 0 1 1 48.84,0a24.42,24.42 0 1 1 -48.84,0zM365.58,324a24.42,24.42 0 1 1 48.84,0a24.42,24.42 0 1 1 -48.84,0z" />
     </group>
 </vector>

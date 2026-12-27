@@ -19,7 +19,10 @@ const key = keys(process.env.SIGNING_KEY); console.log(key ? 'Notifications are 
 if (key) writeFileSync('dist/push.json', JSON.stringify({ push: key.push.public, phones: key.phones.public, repo: process.env.GITHUB_REPOSITORY || 'PowerGenerationMur/NarraPaper' }));
 const oldIndex = JSON.parse(await before('index.json') || '{}'), index = {}, bare = [], fails = [];
 const feeds = JSON.parse(readFileSync(A + 'feeds.json', 'utf8')), urls = [...new Set(feeds.map(f => f.url))], textOnly = new Set(feeds.filter(f => f.nophoto).map(f => f.url));
+// A feed marked more is made here: it keeps three days of an agency's main feed, which itself reaches back only a few hours.
+const mores = feeds.filter(f => f.more);
 await Promise.all(urls.map(async (url, i) => {
+  if (mores.some(f => f.url === url)) return;
   const name = `${i}.txt`; let t = null;
   try { t = await (await get(url)).text(); if (!/<(item|entry)[\s>]/.test(t)) throw Error('not a feed') }
   catch (e) { t = oldIndex[url] ? await before(oldIndex[url].slice(6)) : null; fails.push(`${url} ${e.message}${t ? ', kept the last copy' : ''}`); if (!t) return }
@@ -27,7 +30,20 @@ await Promise.all(urls.map(async (url, i) => {
   // The first stories of a feed without pictures: their own pages know the picture.
   if (!textOnly.has(url)) for (const x of (t.match(/<(item|entry)[\s>][\s\S]*?<\/\1>/g) || []).slice(0, 15)) if (!/<img|&lt;img|<media:|<enclosure/.test(x)) { const l = x.match(/<link>\s*(?:<!\[CDATA\[)?\s*(https?:[^<\]\s]+)/)?.[1] || x.match(/<link[^>]+href="([^"]+)"/)?.[1]; if (l) bare.push(new URL(l.replace(/&amp;/g, '&').replace(/^http:/, 'https:')).href) }
 }));
+for (const f of mores) {
+  const name = f.url.split('/').pop(), now = index[f.more] ? readFileSync('dist/' + index[f.more], 'utf8') : '', kept = new Map(), part = (x, n) => x.match(RegExp(`<${n}>([\\s\\S]*?)</${n}>`))?.[1] || '';
+  for (const x of (now + (await before(name) || '')).match(/<item>[\s\S]*?<\/item>/g) || []) { const l = part(x, 'link'), t = Date.parse(part(x, 'pubDate')); if (l && Date.now() - t < 3 * 864e5 && !kept.has(l)) kept.set(l, [t, x.replace(/&#(\d+);/g, (m, n) => +n > 159 ? String.fromCodePoint(+n) : m)]) }
+  const a = [...kept.values()].sort((a, b) => b[0] - a[0]).slice(0, 200); if (!a.length) { fails.push(f.url + ' has no stories yet'); continue }
+  writeFileSync('dist/feeds/' + name, `<?xml version="1.0" encoding="utf-8"?><rss version="2.0"><channel>${a.map(x => x[1]).join('\n')}</channel></rss>`); index[f.url] = 'feeds/' + name; console.log(`${f.name} ${f.lang}: ${a.length} stories of three days`);
+}
 writeFileSync('dist/feeds/index.json', JSON.stringify(index));
+// Which outlets let their pages stand inside another page: the web version opens those in its own frame (web/web.js).
+const frames = {}; await Promise.all(feeds.filter((f, i) => index[f.url] && feeds.findIndex(x => x.name === f.name) === i).map(async f => {
+  try {
+    const x = readFileSync('dist/' + index[f.url], 'utf8').match(/<(item|entry)[\s>][\s\S]*?<\/\1>/)[0], u = (x.match(/<link>\s*(?:<!\[CDATA\[)?\s*(https?:[^<\]\s]+)/) || x.match(/<link[^>]+href="([^"]+)"/))[1].replace(/&amp;/g, '&').replace(/^http:/, 'https:');
+    const r = await get(u), no = r.headers.has('x-frame-options') || /frame-ancestors/i.test(r.headers.get('content-security-policy') || ''); await r.body?.cancel(); frames[new URL(u).host] = !no; console.log(`${f.name} ${no ? 'refuses frames' : 'may stand in a frame'}`);
+  } catch (e) { console.log(`${f.name}: no page to try, ${e.message}`) }
+})); writeFileSync('dist/feeds/frames.json', JSON.stringify(Object.keys(frames).filter(h => frames[h])));
 
 const known = JSON.parse(await before('pictures.json') || '{}'), pics = {}, ask = [];
 for (const u of new Set(bare)) if (known[u]) pics[u] = known[u]; else ask.push(u);

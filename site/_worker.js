@@ -5,16 +5,23 @@ const PASS = ['content-type', 'content-range', 'accept-ranges', 'etag', 'last-mo
 const json = (x, status = 200) => new Response(JSON.stringify(x), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
 
 async function phones(q, box) {
+  // The free plan allows only a thousand listings a day, and the watch on the news asks every minute and a half. So all phones also stand
+  // together under one name, which may be read far more often. It is made anew every hour, in case two phones wrote it at the same moment.
+  const kept = JSON.parse(await box.get('all') || 'null'), write = codes => box.put('all', JSON.stringify({ at: kept?.at || 0, codes }));
   if (q.method === 'GET') {
-    const all = []; let cursor;
-    do { const p = await box.list({ prefix: 'phone ', cursor }); all.push(...p.keys.map(k => k.metadata?.code).filter(Boolean)); cursor = p.list_complete ? null : p.cursor } while (cursor && all.length < 5000);
-    return json(all);
+    if (kept && Date.now() - kept.at < 36e5) return json(Object.values(kept.codes));
+    const all = {}; let cursor;
+    try {
+      do { const p = await box.list({ prefix: 'phone ', cursor }); for (const k of p.keys) if (k.metadata?.code) all[k.name.slice(6)] = k.metadata.code; cursor = p.list_complete ? null : p.cursor } while (cursor && Object.keys(all).length < 5000);
+      await box.put('all', JSON.stringify({ at: Date.now(), codes: all }));
+    } catch (e) { if (!kept) throw e; return json(Object.values(kept.codes)) }
+    return json(Object.values(all));
   }
   const x = await q.json().catch(() => null);
   if (!/^[0-9a-f]{64}$/.test(x?.id)) return json({ error: 'id' }, 400);
-  if (q.method === 'DELETE') { await box.delete('phone ' + x.id); return json({ ok: true }) }
+  if (q.method === 'DELETE') { await box.delete('phone ' + x.id); if (kept) { delete kept.codes[x.id]; await write(kept.codes) } return json({ ok: true }) }
   if (q.method !== 'POST' || !/^NP1\.[\w-]{100,980}$/.test(x.code)) return json({ error: 'code' }, 400);
-  await box.put('phone ' + x.id, '', { metadata: { code: x.code } }); return json({ ok: true });
+  await box.put('phone ' + x.id, '', { metadata: { code: x.code } }); if (kept) await write({ ...kept.codes, [x.id]: x.code }); return json({ ok: true });
 }
 
 export default {

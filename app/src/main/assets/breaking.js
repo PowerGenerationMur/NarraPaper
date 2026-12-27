@@ -6,6 +6,8 @@ var NPBreaking = (() => {
   const SAYS = /^\s*(?:(?:breaking|urgent)(?:\s+news)?\s*(?:[:|]|\s[-–—]\s)|عاجل(?![\u0600-\u06ff]))\s*[:|.\-–—]*\s*/i;
   /* Explainers, live pages, opinion and sport are not breaking news, however many outlets carry them. */
   const NOT = /[?؟]|\blive\b|\bwatch\b|\banalysis\b|\bopinion\b|\bexplain|\bin pictures\b|\bpodcast\b|\bq&a\b|\brecap\b|what we know|\bcup\b|\bleague\b|\bhow\b|\bwhy\b|مباشر|مباريات|مباراة|دوري|كأس|تحليل|فيديو|بالصور|رأي|ماذا نعرف|كيف|لماذا|سعر |أسعار|\bprices? today\b/i;
+  /* "(video)" after a headline only says that there is one. */
+  const bare = h => h.replace(/\s*[(（\[]\s*(?:فيديو|بالفيديو|صور|بالصور|video|photos?|watch)[^)\]]*[)\]]\s*$/i, '');
   const SPORT = /\/(?:sports?|football|soccer|cricket|رياضة|entertainment|lifestyle|culture|travel|opinions?|features?)\//i;
   const GRAVE = /kill|dead|death|\bdies?\b|attack|strike|explo|blast|bomb|missile|drone|earthquake|quake|crash|flood|fire\b|shoot|assassin|coup|resign|ceasefire|truce|invasion|state of emergency|evacuat|hostage|قتل|قتيل|مقتل|وفاة|استشهاد|شهداء|هجوم|غارة|غارات|قصف|انفجار|تفجير|صاروخ|صواريخ|مسي[ّ]?ر|زلزال|تحطم|فيضان|حريق|اغتيال|انقلاب|استقال|هدنة|وقف إطلاق|طوارئ|إجلاء|رهائن/i;
   /* How much a headline from Iraq weighs. Alerts are for events that everybody there would want to know at once,
@@ -22,11 +24,14 @@ var NPBreaking = (() => {
     [2, /(?:\d{2,}|[3-9]|ثلاثه|عشرات) ?(?:شهداء|شهيد|قتلي|قتيل|ضحايا)|(?:مقتل|مصرع|استشهاد) (?:\d{2,}|[3-9]|عشرات)|(?:kills?|toll rises to) (?:\d+|three|four|five|six|seven|eight|nine|ten|dozens)|(?:\d+|dozens) (?:killed|dead)/i],
     [6, /(?:اعتقال|القبض علي|توقيف) (?:رييس|وزير|محافظ|قايد|زعيم)|(?:chairman|minister|governor|speaker|commander|chief) (?:arrested|detained)|arrests? .{0,12}(?:minister|governor|chairman)/i],
     [5, /(?:البرلمان|مجلس النواب|مجلس الوزراء|الحكومه|بغداد|النواب) .{0,12}(?:يقر|تقر|يصوت|تصوت|يوجل|توجل|يقيل|يحل) .{0,30}(?:موازنه|قانون|الحكومه|رييس|وزير|حل )|(?:تاجيل|اقرار) (?:التصويت علي )?(?:ال)?موازنه|(?:parliament|cabinet) (?:passes|approves|votes|dismisses|dissolve)|budget (?:vote (?:delayed|postponed)|passed|approved)|(?:المحكمه الاتحاديه) .{0,10}(?:تقضي|تلغي|تحكم)|تعطيل الدوام الرسمي|public holiday/i],
+    [5, /(?:اعتقال|القبض علي|توقيف|الاطاحه ب).{0,24}(?:مجزره|سبايكر|عضو مجلس|نايب|قيادي|قاضي|سفير|مدير عام|وكيل وزير)|arrests? .{0,30}(?:massacre|council member|lawmaker|ambassador|provincial official)|(?:lawmaker|provincial official|council member|suspect) (?:arrested|detained)/i],
+    [5, /(?:مجلس النواب|البرلمان|مجلس الوزراء|رييس الوزراء|القايد العام) .{0,24}(?:يعين|تعيين|يكلف|تكليف|يعفي|اعفاء|يقيل|اقاله)|(?:تكليف|تعيين|اعفاء|اقاله) (?:قايد|وزير|محافظ|رييس)|new .{0,30}(?:commanders?|minister|governor)s? appointed/i],
     [5, /(?:مسير|هجمات|صواريخ).{0,20}من العراق|attacks?.{0,12} from iraq/i],
     [4, /تعزيزات عسكريه|انتشار (?:امني|عسكري)|حاله استنفار|troops (?:deploy|surround)|reinforcements/i],
     [2, /ناقل|مينا|موان|مطار|سفاره|القصر|حقل|المنطقه الخضراء|مصفي|مصفاه|محطه كهرباء|قاعده|العاصمه|وسط بغداد|البنك المركزي|tanker|port\b|airport|embassy|palace|oil ?field|green zone|refinery|power plant|central bank|\bbase\b/i],
     [-4, /يدعو|تدعو|يحذر|تحذر|يبحث|تبحث|لبحث|يطالب|تطالب|طالبت|تدين|تدينان|يدين|يستنكر|يوكد|توكد|يشكك|يناقش|يهني|يعزي|نفي|ينفي|تنفي|بعد |تداعيات|خساير|خسار|حصيله|تفاصيل|كواليس|تتبني|تهديد|مخاوف|ضغوط|احباط|تحبط|يحبط|ضبط|تضبط|جهود|ذكري|\b(?:warns?|urges?|condemns?|denies|deny|mourns?|calls? for|rebukes?|threat\w*|claims?|foil\w*|seiz\w*|estimate|cost\w*|talks?|after|over|amid|unknown|cannot|links?)\b/i],
-    [-6, /انتحار|حادث سير|حوادث سير|نزاع عشايري|علي يد|غاز مدفاه|مدفي|مشاجره|مخدرات|الكتروني|مباريات|suicide|traffic|tribal|drug|heater|cyber/i],
+    [-12, /(?:مطالب|يطالب|تطالب|دعوات|دعوه).{0,24}(?:اقاله|استقاله|اعتقال|توقيف)|calls? for .{0,24}(?:resign|dismissal|arrest)/i],
+    [-6, /انتحار|حادث سير|بحادث (?:دهس|تصادم|مروري)|دهس واصطدام|حوادث سير|نزاع عشايري|علي يد|غاز مدفاه|مدفي|مشاجره|مخدرات|الكتروني|مباريات|suicide|traffic|tribal|drug|heater|cyber/i],
     [-3, /^(?!(?:مصدر|مصادر|الاعلام الامني|عاجل|خليه الاعلام|source|breaking|urgent)[^:]{0,14}:)[^:"]{3,45}: /i]
   ];
   /* An Iraqi outlet seldom names Iraq in its own news, but does name other countries. */
@@ -46,10 +51,11 @@ var NPBreaking = (() => {
   const HOUR = 36e5;
   /* What an alert must weigh. There is no limit on how many a day brings: a quiet day has none, a grave one has many.
      News from abroad must weigh more, because some wars would bring an alert every hour. */
-  const NEED = 6, NEED_ABROAD = 10;
+  const NEED = 4, NEED_ABROAD = 8;
 
   /* ---------- is it true? ----------
      An event is confirmed when an authority announced it, or when two outlets that do not belong together report it.
+     An agency that carries trust in feeds.json answers for its own reports: one is enough, and the alert names the agency.
      Until then it is no alert, and the page says that it is not confirmed yet. */
   /* Iraq's authorities: the name to show in both languages, and how reports name them (the Arabic as fold() leaves it). */
   const BODIES = [
@@ -104,6 +110,8 @@ var NPBreaking = (() => {
   const NOTICE = /عطله (?:رسميه|عامه)|تعطيل (?:ال)?(?:دوام|مدارس|دراسه|جامعات|موسسات)|(?:ال)?عطله .{0,20}(?:الخميس|الاحد|الاثنين|الثلاثاء|الاربعاء|العيد|عيد)|(?:تاجيل|موعد|مواعيد|نتايج|جدول) .{0,18}(?:امتحان|سادس|الثالث المتوسط|القبول|العام الدراسي)|(?:اطلاق|صرف|تمويل|موعد|توزيع) .{0,14}(?:رواتب|منحه|معاشات)|(?:ساعات|توقيتات|تغيير) (?:ال)?دوام|(?:انذار|تحذير) (?:اصفر|احمر|برتقالي|جوي)|\b(?:public|official|national) holiday|\bsuspend\w* (?:work|school|classes|official (?:working )?hours)|\bexam(?:ination)?s? (?:dates?|results?|postponed|schedule)|\b(?:salar(?:y|ies)|pensions?) (?:payments?|paid|released|disburse\w*)|\bdisburse\w* .{0,20}(?:salaries|pensions)|\bworking hours\b/i;
   const notice = h => NOTICE.test(fold(h));
   const DENY = /(?:^| )(?:[تي]?نفي|نفت|لا صحه|غير صحيح|شايع|[تي]كذب|مفبرك)|\b(?:den(?:y|ies|ied)|false|fake|rumou?rs?|not true)\b/i;
+  /* What even a trusted agency passes on without answering for it. */
+  const HEDGE = /(?:^| )(?:انباء|شايعات|تسريبات|مواقع التواصل|غير موكد)|\b(?:reportedly|unconfirmed|allegedly|rumou?rs?)\b/i;
   /* The same event told in two languages, or in other words: of the same kind, and at the same place when both name one. */
   const SPOTS = ['baghdad|بغداد', 'basra|بصره', 'erbil|اربيل', 'mosul|nineveh|موصل|نينوي', 'kirkuk|كركوك', 'najaf|نجف', 'karbala|كربلاء', 'sulaim|sulaym|سليمانيه', 'duhok|دهوك', 'anbar|انبار', 'diyala|ديالي', 'saladin|salah|صلاح الدين', 'maysan|ميسان', 'dhi qar|nasiri|ذي قار|ناصريه', 'babil|babylon|hillah|بابل|حله', 'wasit|واسط', 'muthanna|مثني', 'diwani|qadis|ديوانيه|قادسيه'].map(x => RegExp(x, 'i'));
   const kinds = h => { const f = fold(h); return POINTS.flatMap(([n, re], i) => n >= 4 && re.test(f) ? [i] : []) }, spots = h => { const f = fold(h); return SPOTS.flatMap((re, i) => re.test(f) ? [i] : []) };
@@ -115,21 +123,21 @@ var NPBreaking = (() => {
   function find(stories, now, all) {
     const a = stories.filter(s => s.time <= now + HOUR && now - s.time < 30 * HOUR && !SPORT.test(s.url)).map(s => ({ s, w: words(s.h), site: site(s) })), out = [];
     for (const x of a) {
-      const old = now - x.s.time; if (old > 3 * HOUR || NOT.test(x.s.h) || DENY.test(fold(x.s.h))) continue;
+      const old = now - x.s.time; if (old > 3 * HOUR || NOT.test(bare(x.s.h)) || DENY.test(fold(x.s.h))) continue;
       const iraq = IRAQ.test(x.s.h) || !!x.s.home, says = SAYS.test(x.s.h), tells = iraq && notice(x.s.h), weight = weigh(x.s.h);
       const near = a.filter(y => y !== x && y.s.lang === x.s.lang && akin(x.w, y.w, .45));
       const same = near.filter(y => Math.abs(y.s.time - x.s.time) < 5 * HOUR), sites = new Map([[x.site, x.s.name]]);
       for (const y of same) if (!sites.has(y.site)) sites.set(y.site, y.s.name);
       /* Reports of the same thing from many hours ago mean that this is a follow-up, not news. */
       if (near.filter(y => x.s.time - y.s.time > 8 * HOUR).length > 1) continue;
-      const n = sites.size, score = Math.max(tells ? NEED : -9, weight + (n - 1) * 2 + (says ? 5 : 0));
+      const n = sites.size, score = Math.max(tells ? NEED : -9, weight + (n - 1) * 2 + (says ? 3 : 0));
       if (!(iraq ? score >= NEED : says || n >= 4 || score >= NEED_ABROAD || (GRAVE.test(x.s.h) && n >= 3))) continue;
       /* Somebody says that it is not so: then it waits. */
       if (a.some(y => y !== x && y.s.time > x.s.time && DENY.test(fold(y.s.h)) && akin(x.w, y.w, .4))) continue;
       const by = [x, ...same].reduce((o, y) => o || official(y.s.h, y.s.lead, y.s.lang, iraq), null);
       /* An outlet of the other language confirms it too, but not the same newsroom twice. */
       const other = !tells && a.some(y => y.s.lang !== x.s.lang && y.site !== x.site && Math.abs(y.s.time - x.s.time) < 3 * HOUR && (!iraq || IRAQ.test(y.s.h) || y.s.home) && twin(x.s.h, y.s.h));
-      out.push({ ...x.s, iraq, outlets: [...sites.values()], score, notice: tells, by, sure: !!by || (!tells && (n > 1 || other)), w: x.w });
+      out.push({ ...x.s, iraq, outlets: [...sites.values()], score, notice: tells, by, sure: !!by || (x.s.trust && !HEDGE.test(fold(x.s.h))) || (!tells && (n > 1 || other)), w: x.w });
     }
     out.sort((x, y) => y.score - x.score || y.time - x.time);
     if (all) return out;
@@ -144,13 +152,13 @@ var NPBreaking = (() => {
       const one = n => { const m = new RegExp(`<(?:\\w+:)?${n}(?:\\s[^>]*)?>([\\s\\S]*?)</(?:\\w+:)?${n}>`).exec(e); return m ? plain(m[1]) : '' };
       let url = one('link') || (/<link[^>]+href=["']([^"']+)/.exec(e) || [])[1] || one('guid'); url = plain(url).replace(/^http:/, 'https:'); if (/[^\x00-\x7f]/.test(url)) url = encodeURI(url);
       const h = one('title'), lead = plain(one('description') || one('summary')).slice(0, 500), time = Date.parse(one('pubDate') || one('date') || one('published') || one('updated'));
-      return /^https:/.test(url) && h && !isNaN(time) ? { id: hash(url.split('?')[0]), h, lead, lang: f.lang, name: f.name, url, time, home: f.region === 'iraq' && local(h, (e.match(/<category[\s>][\s\S]*?<\/category>/g) || []).map(plain).join(' ')) } : null;
+      return /^https:/.test(url) && h && !isNaN(time) ? { id: hash(url.split('?')[0]), h, lead, lang: f.lang, name: f.name, show: f[f.lang], trust: !!f.agreed, url, time, home: f.region === 'iraq' && local(h, (e.match(/<category[\s>][\s\S]*?<\/category>/g) || []).map(plain).join(' ')) } : null;
     }).filter(Boolean);
   }
   /* What a notification says above the headline. */
   const title = (x, lang) => {
-    const ar = lang === 'ar', more = x.outlets.length > 1 ? ' +' + (x.outlets.length - 1) : '', who = x.by && x.iraq ? x.by[lang] : '';
-    return (x.notice ? (ar ? 'إعلان رسمي · ' : 'Official · ') + who : (ar ? 'عاجل · ' : 'Breaking · ') + (who || x.name + more)).slice(0, 90);
+    const ar = lang === 'ar', from = x.show || x.name, more = x.outlets.length > 1 ? ' +' + (x.outlets.length - 1) : '', who = x.by && x.iraq ? x.by[lang] : '';
+    return (x.notice ? (ar ? 'إعلان رسمي · ' : 'Official · ') + who : (ar ? 'عاجل · ' : 'Breaking · ') + (who || from + more)).slice(0, 90) + (who && x.trust ? ' · ' + from : '');
   };
   /* One background check. pages: [{feed, text}] of both languages, told: headlines already sent, [{h, at}].
      mode: off, world (Iraq and the world), anything else is Iraq alone. Answers with every new and confirmed event, the gravest first, at most three at once: the next check brings the rest. */
@@ -162,7 +170,7 @@ var NPBreaking = (() => {
       if (x.lang !== lang || !x.sure || !(x.iraq || mode === 'world')) continue;
       if (sent.some(y => y.h === x.h || akin(x.w, y.w, .4) || (now - y.at < 2 * HOUR && spots(x.h).length && twin(x.h, y.h) && [...x.w].filter(w => y.w.has(w)).length > 1))) continue;
       sent.push({ h: x.h, at: now, w: x.w }); const h = x.h.replace(SAYS, '');
-      alerts.push({ id: x.id, h, title: title(x, lang), url: x.url, source: x.name, outlets: x.outlets, time: x.time });
+      alerts.push({ id: x.id, h, title: title(x, lang), url: x.url, source: x.show || x.name, outlets: x.outlets, time: x.time });
       if (alerts.length === 3) break;
     }
     return { read, alerts };

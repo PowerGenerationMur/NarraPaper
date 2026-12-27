@@ -25,14 +25,14 @@ for (let i = first; i < first + count; i++) {
   const u = who(i), [size, density, font] = KINDS[i % 5], steps = [], ok = (n, x, more = '', ms = 0) => steps.push({ n, ok: x === null ? null : !!x, ms, more: String(more).slice(0, 200) }), began = Date.now();
   const go = async (n, ...a) => { try { steps.push(await js(`NP_U.run(${[n, ...a].map(x => JSON.stringify(x)).join()})`)) } catch (e) { ok(n, false, e.message) } };
   try {
-    sh('cmd statusbar collapse; input keyevent HOME'); sh(`pm clear ${APP}`); sh(`wm size ${size}; wm density ${density}; settings put system font_scale ${font}; cmd uimode night ${i % 3 ? 'no' : 'yes'}; settings put system accelerometer_rotation 0; settings put system user_rotation 0`);
+    sh('cmd statusbar collapse; input keyevent HOME'); sh(`pm clear ${APP}`); sh(`wm size ${size}; wm density ${density}; settings put system font_scale ${font}; cmd uimode night ${i % 3 ? 'no' : 'yes'}; cmd window user-rotation lock 0`);
     sh(`cmd locale set-app-locales ${APP} --user 0 --locales ${u.lang === 'ar' ? 'ar-IQ' : 'en-US'}`); sh('logcat -c');
     const cold = start(); await enter(u); ok('starts', cold > 0, cold + ' ms', cold); await go('news'); await go('language'); await go('noOverflow'); await go('alertsAsk');
     /* Turn alerts on, and answer Android's own question. */
     const on = js('NP_U.run("alertsOn")'); const asked = await tap(n => /permission_allow_button$/.test(n.id), 14000); ok('androidAsks', asked); steps.push(await on.catch(e => ({ n: 'alertsOn', ok: false, ms: 0, more: e.message }))); await go('alertsMode');
     ok('confirmation', await until(() => shown().some(n => n.text === (u.lang === 'ar' ? 'تنبيهات الأخبار العاجلة مفعّلة، وستظهر هنا.' : 'Breaking news alerts are on. They will appear here.')), 5000), JSON.stringify(shown()).slice(0, 150));
     /* The app is closed. Android runs its background check now instead of in 15 minutes, four times. */
-    sh('input keyevent HOME'); await sleep(700); sh(`am kill ${APP}`); await sleep(500); const alone = !sh(`pidof ${APP}`).trim(), checks = [], t0 = Date.now(); sh('logcat -c');
+    sh('input keyevent HOME'); await sleep(700); const was = sh(`pidof ${APP}`).trim(); sh(`am kill ${APP}`); await sleep(500); const alone = sh(`pidof ${APP}`).trim() !== was, checks = [], t0 = Date.now(); sh('logcat -c');
     for (let k = 1; k <= 4; k++) { sh(`cmd jobscheduler run -f ${APP} 1`); const n = await until(() => { const x = log().match(/NP_CHECK (?:read|failed).*/g); return x?.length >= k && x }, 25000); if (!n) break; checks.push(n[k - 1]) }
     ok('backgroundCheck', checks.length === 4 && checks.every(c => /read [1-9]/.test(c)), `closed: ${alone}; ` + checks.join(' | '), Math.round((Date.now() - t0) / 4));
     await sleep(600); const seen = shown(), H = heads(u.lang), n = x => seen.filter(s => x.h.includes(s.text)).length, miss = H.filter(x => x.want.includes(u.mode) && !n(x)), extra = H.filter(x => !x.want.includes(u.mode) && n(x));
@@ -41,15 +41,15 @@ for (let i = first; i < first + count; i++) {
     const want = seen.find(s => H.some(x => x.h.includes(s.text)));
     if (want) { sh('cmd statusbar expand-notifications'); await sleep(1000); if (i % 10 === 0) shot(`android-${i}-alerts`); const real = await tap(x => x.text === want.text, 4000), t1 = Date.now(); let top; if (!real) { sh('cmd statusbar collapse'); await js('1', 1).catch(() => { }) }
       top = real; if (real) { await sleep(500); if (!sh(`pidof ${APP}`).trim()) top = false } if (!top) ok('realTap', null, 'folded away by Android');
-      if (top) { await enter(u); steps.push(await js(`NP_U.run("news").then(()=>new Promise(r=>setTimeout(r,2500))).then(()=>NP_U.run("opened",${JSON.stringify(want.text)}))`)); steps.at(-1).ms = Date.now() - t1; } else { start(); await enter(u); await go('news') } await js('NP_U.home()') }
+      if (top) { await enter(u); steps.push(await js(`NP_U.run("news").then(()=>new Promise(r=>setTimeout(r,2500))).then(()=>NP_U.run("opened",${JSON.stringify(want.text)}))`)); steps.at(-1).ms = Date.now() - t1; if (i === first) { shot(`android-${i}-opened`); console.log(log().match(/NP_(OPENED|READY|SPEAKS|TOP).*/g)?.join(' ~ ')) } } else { start(); await enter(u); await go('news') } await js('NP_U.home()') }
     sh('cmd statusbar collapse');
     for (const s of await js('NP_U.CORE')) { await go(s); if (s === 'photo') ok('photoInGallery', /NarraPaper-/.test(sh('content query --uri content://media/external/images/media --projection _display_name')), '') }
     if (i % 10 === 0) shot(`android-${i}`);
-    sh('settings put system user_rotation 1'); await sleep(1800); await go('turned'); if (i % 10 === 0) shot(`android-${i}-side`); sh('settings put system user_rotation 0'); await sleep(1200);
+    sh('cmd window user-rotation lock 1'); await sleep(1800); await go('turned'); if (i % 10 === 0) shot(`android-${i}-side`); sh('cmd window user-rotation lock 0'); await sleep(1200);
     sh('svc wifi disable; svc data disable'); await sleep(1500); await go('offline'); sh('svc wifi enable; svc data enable');
     /* Closed by force and opened again: the news and the choices are still there. */
     sh(`am force-stop ${APP}`); const again = start(); await enter(u); await go('kept'); steps.at(-1).ms = again; await go('alertsOff'); ok('jobGone', !/JOB #\S+\/1:/.test(sh(`dumpsys jobscheduler ${APP}`).split('Registered').at(-1).split('\n').filter(l => l.includes('/.Alerts')).join('\n')), 'the background check is still planned');
-    const mem = +(sh(`dumpsys meminfo ${APP}`).match(/TOTAL PSS:\s+(\d+)/) || [])[1]; ok('memory', mem < 600000, Math.round(mem / 1024) + ' MB');
+    const mem = +(sh(`dumpsys meminfo ${APP}`).match(/TOTAL(?: PSS)?:?\s+(\d+)/) || [])[1]; ok('memory', mem < 600000, Math.round(mem / 1024) + ' MB');
   } catch (e) { ok('session', false, e.message); try { shot(`android-${i}-broken`) } catch { } sh('svc wifi enable; svc data enable') }
   const L = log(), bad = (L.match(/FATAL EXCEPTION.*|Uncaught.*|ANR in app\.narrapaper.*|NP_LOST.*/g) || []); ok('noCrash', !bad.some(b => !/NP_LOST/.test(b)), bad.join(' ').slice(0, 200));
   writeFileSync(`out/android-${i}.json`, JSON.stringify({ ...u, platform: 'android', kind: `${size}@${density}x${font}`, sec: Math.round((Date.now() - began) / 1000), steps }));

@@ -52,7 +52,7 @@ window.NP_U = (() => {
     async alertsOn() { $('want').hidden || $('wy').click(); need(await until(() => localStorage.getItem('np-alerts') === 'all', 15000), 'alerts are ' + localStorage.getItem('np-alerts') + ' ' + $('toast').textContent); need($('want').hidden, 'it still asks') },
     async alertsMode(m = me().mode) { $('cfg1').click(); await wait(300); need(document.querySelector(`[data-alerts="${m}"]`), 'no such choice').click(); need(await until(() => localStorage.getItem('np-alerts') === m, 10000), 'the choice was not kept'); await home() },
     alertsOff() { return S.alertsMode('off') },
-    opened(h) { need(document.body.classList.contains('full') && $('sh').textContent.replace(/\s/g, '') === h.replace(/\s/g, ''), 'the alert opened: ' + ($('sh')?.textContent || 'nothing')) },
+    opened(h) { need(document.body.classList.contains('full') && $('sh').textContent.replace(/\s/g, '') === h.replace(/\s/g, ''), `the alert opened: ${$('sh')?.textContent || 'nothing'}, full ${document.body.classList.contains('full')}, reader ${!$('reader').hidden}, wanted ${h}`) },
     async kept() { need(await until(() => dial() && $('pn').textContent, 5000), 'no news after opening again'); need(localStorage.getItem('np-alerts') === me().mode && localStorage.getItem('np-size') === String(me().size) && localStorage.getItem('np-rate') === String(me().rate), 'the choices are gone'); return Math.round(performance.now()) + ' ms' },
     async turned() { need(innerWidth > innerHeight, 'the screen did not turn'); await wait(500); return S.noOverflow() },
     async coverage() { const o = {}; for (const l of ['ar', 'en']) { const a = box().filter(s => s[l] && !mock(s)); o[l] = [(await recorded(l)).length, a.length] } return JSON.stringify(o) }

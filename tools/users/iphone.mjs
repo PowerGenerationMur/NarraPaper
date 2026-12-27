@@ -32,6 +32,6 @@ for (let i = first; i < first + count; i++) {
   } catch (e) { ok('session', false, e.message) }
   const bad = log.match(/Uncaught.*|NP_LOST.*|NP_CLOSED/g) || []; ok('noCrash', !bad.some(x => !/NP_LOST/.test(x)), bad.join(' ')); steps.push({ n: 'voice', ok: null, ms: 0, more: [...new Set((log.match(/NP_SPEAKS .*/g) || []).map(x => x.trim()))].join(' | ').slice(0, 300) });
   writeFileSync(`out/iphone-${i}.json`, JSON.stringify({ ...u, platform: 'iphone', kind: phone.name, sec: Math.round((Date.now() - began) / 1000), steps }));
-  console.log(`user ${i} ${u.lang} ${u.mode} ${Math.round((Date.now() - began) / 1000)}s: ${steps.filter(s => s.ok).length}/${steps.filter(s => s.ok !== null).length} ` + steps.filter(s => s.ok === false).map(s => `${s.n} (${s.more})`).join('; ')); if (i === first) console.log(JSON.stringify(steps));
+  console.log(`user ${i} ${u.lang} ${u.mode} ${Math.round((Date.now() - began) / 1000)}s: ${steps.filter(s => s.ok).length}/${steps.filter(s => s.ok !== null).length} ` + steps.filter(s => s.ok === false).map(s => `${s.n} (${s.more})`).join('; ')); console.log('DATA ' + JSON.stringify({ ...u, platform: 'iphone', kind: phone.name, sec: Math.round((Date.now() - began) / 1000), steps }));
 }
 process.exit(0);

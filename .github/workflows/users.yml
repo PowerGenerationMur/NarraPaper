@@ -6,9 +6,10 @@ on:
   workflow_dispatch:
 permissions: { contents: read, actions: read }
 concurrency: { group: "users-${{ github.sha }}" }
-env: { EACH: "2", BUILD_NO: "1" }
+env: { EACH: "25", BUILD_NO: "1" }
 jobs:
   apk:
+    if: github.event_name != 'push' || !contains(github.event.head_commit.message, '[only iphone]')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -46,10 +47,22 @@ jobs:
             adb install test.apk && adb shell settings put global hide_error_dialogs 1 && adb shell settings put secure immersive_mode_confirmations confirmed
             node tools/users/android.mjs $((${{ matrix.part }} * EACH)) $EACH
             cat feeds.log
+      # A small contact sheet in the log, so that the pictures can be seen without downloading anything.
+      - if: always()
+        run: |
+          pip3 install -q --break-system-packages pillow; python3 - <<'P'
+          import base64, glob, io
+          from PIL import Image
+          f = sorted(glob.glob('out/*.png'))[:14]; s = Image.new('RGB', (2170, 1340), 'grey')
+          for i, x in enumerate(f):
+              m = Image.open(x).convert('RGB'); m.thumbnail((300, 665)); s.paste(m, (i % 7 * 310, i // 7 * 670))
+          b = io.BytesIO(); s.save(b, 'JPEG', quality=62); print('SHEET ' + base64.b64encode(b.getvalue()).decode())
+          P
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with: { name: "out-android-${{ matrix.part }}", path: out }
   iphone:
+    if: github.event_name != 'push' || !contains(github.event.head_commit.message, '[not iphone]')
     runs-on: macos-26
     timeout-minutes: 150
     strategy: { fail-fast: false, matrix: { part: [0, 1, 2, 3] } }
@@ -61,10 +74,22 @@ jobs:
       - run: |
           node tools/users/feeds.mjs > feeds.log 2>&1 &
           sleep 1; node tools/users/iphone.mjs build/Debug-iphonesimulator/NarraPaper.app $((${{ matrix.part }} * EACH)) $EACH; cat feeds.log
+      # A small contact sheet in the log, so that the pictures can be seen without downloading anything.
+      - if: always()
+        run: |
+          pip3 install -q --break-system-packages pillow; python3 - <<'P'
+          import base64, glob, io
+          from PIL import Image
+          f = sorted(glob.glob('out/*.png'))[:14]; s = Image.new('RGB', (2170, 1340), 'grey')
+          for i, x in enumerate(f):
+              m = Image.open(x).convert('RGB'); m.thumbnail((300, 665)); s.paste(m, (i % 7 * 310, i // 7 * 670))
+          b = io.BytesIO(); s.save(b, 'JPEG', quality=62); print('SHEET ' + base64.b64encode(b.getvalue()).decode())
+          P
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with: { name: "out-iphone-${{ matrix.part }}", path: out }
   web:
+    if: github.event_name != 'push' || !contains(github.event.head_commit.message, '[only iphone]')
     runs-on: ubuntu-latest
     timeout-minutes: 120
     strategy: { fail-fast: false, matrix: { kind: [ui, push] } }
@@ -78,6 +103,17 @@ jobs:
           node tools/users/patch.mjs iphone
           node tools/users/feeds.mjs > feeds.log 2>&1 &
           sleep 1; node tools/build-web.mjs; node tools/users/web.mjs ${{ matrix.kind }} $((EACH * 4)); cat feeds.log
+      # A small contact sheet in the log, so that the pictures can be seen without downloading anything.
+      - if: always()
+        run: |
+          pip3 install -q --break-system-packages pillow; python3 - <<'P'
+          import base64, glob, io
+          from PIL import Image
+          f = sorted(glob.glob('out/*.png'))[:14]; s = Image.new('RGB', (2170, 1340), 'grey')
+          for i, x in enumerate(f):
+              m = Image.open(x).convert('RGB'); m.thumbnail((300, 665)); s.paste(m, (i % 7 * 310, i // 7 * 670))
+          b = io.BytesIO(); s.save(b, 'JPEG', quality=62); print('SHEET ' + base64.b64encode(b.getvalue()).decode())
+          P
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with: { name: "out-${{ matrix.kind }}", path: out }

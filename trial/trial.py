@@ -23,8 +23,7 @@ def about(name, a, text=None):
 def load(n):
     seal.run('open', f'trial/{n}.sealed', f'out/{n}.flac'); a, _ = sf.read(f'out/{n}.flac', dtype='float32'); return a
 refs = {n: load(n) for n in ('a', 'a0', 'b')}
-OWN = who(refs['a0']); a = refs.get(K)
-if a is None: a, _ = sf.read('tools/announcer.wav', dtype='float32'); sf.write(f'out/{K}.flac', a, 48000)
+OWN = who(refs['a0']); a, _ = sf.read('out/ref.flac', dtype='float32'); sf.write(f'out/{K}.flac', a, 48000); seal.run('close', f'out/{K}.flac', f'out/{K}.sealed'); print('FILE', f'{K}.flac.sealed', base64.b64encode(open(f'out/{K}.sealed', 'rb').read()).decode(), flush=True)
 about(f'recording {K}', a)
 for seed in (1, 2):
     out = []

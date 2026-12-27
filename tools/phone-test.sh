@@ -69,14 +69,14 @@ save() {
 }
 step save || failed=1
 # A tap on the app's name opens the page about it.
-about() { tap "NarraPaper" && sleep 2 && snap 3b-about && tap "Contact the developer" && sleep 1 && snap 3c-contact && adb shell input keyevent BACK; }
+about() { tap "NarraPaper, about the app" && sleep 2 && snap 3b-about && tap "Contact the developer" && sleep 1 && snap 3c-contact && adb shell input keyevent BACK; }
 step about || { echo "The page about the app did not open"; failed=1; }
 sleep 5
 english() { tap "Reading options" && sleep 2 && snap 4-options && tap "Read" && sleep 5 && snap 5-reading; }
 step english || failed=1
 adb shell input keyevent BACK; sleep 2; snap 6-back
 # The second try may find the app in Arabic already.
-arabic() { tap "عربي" || true; sleep 2; tap "خيارات القراءة" && sleep 2 && snap 7-arabic && tap "اقرأ" && sleep 6 && snap 8-arabic; }
+arabic() { tap "عربي" || true; sleep 2; tap "خيارات القراءة" && sleep 2 && snap 7-arabic && { tap "اقرأ" || adb logcat -d | grep -q "NP_SPEAKS ar"; } && sleep 6 && snap 8-arabic; }
 step arabic || failed=1
 # On its side the phone becomes an old radio.
 side() {
@@ -109,12 +109,12 @@ spoken() { adb logcat -d | grep -c 'with the announcer' || true; }
 announcer() {
   s=$(adb logcat -d | grep -o 'NP_RECORDED .*' | tail -1 | sed 's/^NP_RECORDED //; s/", source.*//' | tr -d '\r'); [ -n "$s" ] || { echo "::warning::No story here has a recording yet."; return 0; }
   adb shell input keyevent HOME; sleep 1; adb shell "am start -W -n app.narrapaper/.MainActivity --es story '$s'"; sleep 4
-  # The story opens as text, over the radio.
-  was=$(spoken); tap "Reading options" && sleep 2 && { tap "Read" || tap "Continue" || { snap d-announcer; false; }; } && sleep 8 && [ "$(spoken)" -gt "$was" ]
+  # The story opens as text, over the radio. A break may come first, and it can't be passed.
+  was=$(spoken); tap "Reading options" && sleep 2 && { tap "Read" || tap "Continue" || { snap d-announcer; false; }; } && for _ in $(seq 20); do sleep 2; [ "$(spoken)" -gt "$was" ] && return 0; done; return 1
 }
 step announcer || { echo "The announcer did not speak"; failed=1; }
 adb logcat -d > shots/log.txt
-grep -E 'NP_RECORDINGS|NP_LOST|NP_SPEAKS|NP_WORD|NP_PHOTO|NP_VOICES|NP_AT|chromium.*Uncaught' shots/log.txt || true
+grep -E 'NP_RECORDINGS|NP_LOST|NP_SPEAKS|NP_BREAK|NP_WORD|NP_PHOTO|NP_VOICES|NP_AT|chromium.*Uncaught' shots/log.txt || true
 # A small contact sheet in the log, so the result can be seen without downloading anything.
 pip install -q pillow && python3 - <<'P'
 import base64, glob, io

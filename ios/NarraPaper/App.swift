@@ -13,7 +13,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate, UNUserNotificationC
         UNUserNotificationCenter.current().delegate = self
         BGTaskScheduler.shared.register(forTaskWithIdentifier: Alerts.task, using: nil) { task in
             Alerts.schedule()
-            let work = Task { await Alerts.check(); task.setTaskCompleted(success: true) }
+            let work = Task { await Alerts.check(); if !Task.isCancelled { task.setTaskCompleted(success: true) } }
             task.expirationHandler = { work.cancel(); task.setTaskCompleted(success: false) }
         }
         return true
@@ -180,7 +180,8 @@ final class PageController: UIViewController, WKNavigationDelegate, WKScriptMess
     }
 
     func userContentController(_ c: WKUserContentController, didReceive m: WKScriptMessage) {
-        guard let a = m.body as? [Any], let f = a.first as? String else { return }
+        // Only the app's own page may ask the phone for anything.
+        guard m.frameInfo.isMainFrame, m.frameInfo.request.url?.scheme == "np", let a = m.body as? [Any], let f = a.first as? String else { return }
         let s = a.dropFirst().map { $0 as? String ?? "" }
         switch f {
         case "log": print(s[0]); fflush(stdout)

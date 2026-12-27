@@ -16,12 +16,12 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # What was sent before, so that nothing is sent twice.
-      - uses: actions/cache/restore@v4
+      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with: { path: told.json, key: told-none, restore-keys: told- }
       - run: node tools/watch.mjs 1
       # Only a machine that works asks for the next one. web.yml starts this again if the chain ever breaks.
       - run: gh workflow run alerts.yml -R "$GITHUB_REPOSITORY"
       - run: node tools/watch.mjs 300
       - if: always()
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with: { path: told.json, key: "told-${{ github.run_id }}-${{ github.run_attempt }}" }

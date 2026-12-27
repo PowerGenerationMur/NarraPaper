@@ -8,7 +8,21 @@ A talking newspaper for Android and iPhone, in Arabic and English. Iraq first, t
 
 ## Updates
 
-Every release is an update that people must take. The Android app looks at `version.json` when it is opened, and shows nothing else until the newer version is installed; Android asks once whether it may. From Android 12 on, a closed app also updates itself every few hours without a tap. The web version starts itself again when the page has changed. A push to `main` makes a release only when something in `app` or `ios` changed.
+Every release is an update that people must take. The Android app looks at `version.json` when it is opened, and shows nothing else until the newer version is installed; Android asks once whether it may. From Android 12 on, a closed app also updates itself every few hours without a tap. The web version starts itself again when the page has changed. Phones with notifications turned on are told: Android when a new version waits or has been installed, the web version when the page has changed (`tools/watch.mjs`, at most once in six hours). A push to `main` makes a release only when something in `app` or `ios` changed.
+
+## The test copy
+
+`beta.yml` puts every change on the branch named in it on an address of its own, https://narrapaper-beta.pages.dev/get, with an Android app called NarraPaper Test that sits beside the real one. It has its own list of phones, and nothing there reaches the people who use the real app. Merging into `main` is what makes a change real.
+
+## Security
+
+- Android installs an update only when it is signed with the same key as the app (`SIGNING_KEY`). Whoever has that key can make updates: keep a copy offline, and never put it in the repository.
+- The page runs only its own scripts and talks only to the addresses it needs. After a change to `index.html` run `node tools/csp.mjs`; the build stops if this was forgotten.
+- The addresses of phones are encrypted, and only the watch on the news can fetch the list: it signs its question (`site/_worker.js`, `tools/phones.mjs`).
+- Another app on the phone can't make NarraPaper open an address (`MainActivity.story`).
+- `tools/test-site.mjs` tries all this from the outside.
+
+Android warns about every app from outside the Play Store, and no app can switch that off. Fewer warnings come from [verifying the developer and registering the app](https://developer.android.com/developer-verification) with Google, which Android will require worldwide in steps from January 2027, and from the Play Store itself.
 
 ## Install or update it on Android
 
@@ -19,7 +33,7 @@ The app then updates itself. Version 1.55 and older can't: install over them onc
 
 ## Install it on an iPhone
 
-Open https://powergenerationmur.github.io/NarraPaper/ in Safari, tap **Share**, then **Add to Home Screen**. It needs no computer and no Apple signature, and it updates itself. Open it from the Home Screen and tap **Turn on** once, then **Create** on the GitHub page that opens: breaking news then appears on the lock screen (iOS 16.4 or later). Only saving a story as a photo is missing.
+Open https://powergenerationmur.github.io/NarraPaper/ in Safari, tap **Share**, then **Add to Home Screen**. It needs no computer and no Apple signature, and it updates itself. Open it from the Home Screen and tap **Turn on** once, then **Create** on the GitHub page that opens: breaking news then appears on the lock screen (iOS 16.4 or later). The save button opens the share sheet: tap **Save Image** there.
 
 This address works once GitHub Pages is on: Settings › Pages › Source › **GitHub Actions**.
 

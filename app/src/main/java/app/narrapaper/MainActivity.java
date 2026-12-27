@@ -102,6 +102,8 @@ public class MainActivity extends Activity {
         s.setDomStorageEnabled(true);
         s.setAllowFileAccess(false);
         s.setAllowContentAccess(false);
+        s.setGeolocationEnabled(false);
+        s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         s.setTextZoom(100);
         s.setMediaPlaybackRequiresUserGesture(false);
         web.setWebViewClient(new Client());
@@ -160,7 +162,6 @@ public class MainActivity extends Activity {
     private void start() {
         installing = true;
         failed = null;
-        Alerts.prefs(this).edit().putBoolean("back", true).apply();
         say("جارٍ التحديث…", "يُغلق التطبيق لحظة. افتحه من جديد، وتبقى أخبارك وإعداداتك كما هي.", "Updating. The app closes for a moment. Open it again: your news and settings stay.", null, null, false);
         pool.execute(() -> {
             try { Update.install(this, newest); } catch (Exception e) { failed = String.valueOf(e.getMessage()); Log.i("NarraPaper", "NP_UPDATE failed: " + failed); runOnUiThread(this::updateFailed); }
@@ -173,7 +174,6 @@ public class MainActivity extends Activity {
         boolean refused = failed.isEmpty();
         installing = false;
         failed = null;
-        Alerts.prefs(this).edit().remove("back").apply();
         if (refused) say("نسخة جديدة من NarraPaper", "حدّث التطبيق حتى تستمر.", "Update the app to go on.", "تحديث  Update", this::start, false);
         else say("تعذّر التحديث", "تحقق من الاتصال وحاول من جديد.", "The update did not work. Check your connection and try again.", "حاول من جديد  Try again", this::start, true);
     }
@@ -233,8 +233,14 @@ public class MainActivity extends Activity {
 
     /** The story of an alert that was tapped. It waits here until the page is ready. */
     private void story(Intent i) {
-        String s = i.getStringExtra("story");
-        if (s != null) try { story = new JSONObject(s).toString(); } catch (JSONException ignored) { }
+        // Any app may start this screen, and may send it rubbish. Only our own notifications may name an address to open; others can only point at a story that is already here.
+        try {
+            String s = i.getStringExtra("story");
+            if (s == null) return;
+            JSONObject x = new JSONObject(s);
+            if (!Alerts.secret(this).equals(i.getStringExtra("secret"))) x = new JSONObject().put("id", x.optString("id")).put("lang", x.optString("lang"));
+            story = x.toString();
+        } catch (JSONException | RuntimeException ignored) { }
     }
 
     private void openStory() {

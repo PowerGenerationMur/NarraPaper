@@ -1,5 +1,5 @@
 // The keys for notifications. All are worked out from the repository's secret SIGNING_KEY by a one-way function: nothing about that secret can be learned from them.
-// "push" proves to Apple, Google and Mozilla that a notification comes from this repository. "phones" opens what a phone writes in its issue (tools/phones.mjs).
+// "push" proves to Apple, Google and Mozilla that a notification comes from this repository. "push" also proves to the site's own address that it is the watch that asks for the phones (site/_worker.js). "phones" opens what a phone writes in its issue (tools/phones.mjs).
 import { createECDH, createHmac } from 'node:crypto';
 export function keys(secret) {
   if (!secret) return null;

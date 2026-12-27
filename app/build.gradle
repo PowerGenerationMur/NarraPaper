@@ -3,14 +3,15 @@ android {
     namespace 'app.narrapaper'
     compileSdk 35
     defaultConfig {
-        applicationId 'app.narrapaper'
+        // The test copy (.github/workflows/beta.yml) is an app of its own and sits beside the real one.
+        applicationId System.getenv('BETA') ? 'app.narrapaper.beta' : 'app.narrapaper'
         minSdk 26
-        targetSdk 34
+        targetSdk 35
         versionCode((System.getenv('BUILD_NO') ?: '1').toInteger())
         versionName "1.${System.getenv('BUILD_NO') ?: '0'}"
         // Where updates come from. Only the test of updates (tools/update-test.sh) uses another address, on the virtual phone's own computer.
-        resValue 'string', 'site', System.getenv('TEST_SITE') ?: 'https://narrapaper.pages.dev/'
-        manifestPlaceholders = [plain: System.getenv('TEST_SITE') ? 'true' : 'false']
+        resValue 'string', 'site', System.getenv('TEST_SITE') ?: System.getenv('BETA') ?: 'https://narrapaper.pages.dev/'
+        manifestPlaceholders = [plain: System.getenv('TEST_SITE') ? 'true' : 'false', name: System.getenv('BETA') ? 'NarraPaper Test' : 'NarraPaper']
     }
     signingConfigs {
         if (System.getenv('KEYSTORE_FILE')) {

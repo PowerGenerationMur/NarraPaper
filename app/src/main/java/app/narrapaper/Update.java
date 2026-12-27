@@ -1,5 +1,7 @@
 package app.narrapaper;
 
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.job.JobInfo;
 import android.app.job.JobParameters;
@@ -29,6 +31,7 @@ import org.json.JSONObject;
  */
 public class Update extends JobService {
     private static final int JOB = 2;
+    private static final String CHANNEL = "updates";
     private static final String TAG = "NarraPaper";
     private Thread work;
 
@@ -79,6 +82,23 @@ public class Update extends JobService {
         }
     }
 
+    /** Says something about updates in a notification, in the person's language. */
+    private static void say(Context c, String ar, String en) {
+        if (!Alerts.allowed(c)) return;
+        boolean arabic = Alerts.prefs(c).getString("lang", java.util.Locale.getDefault().getLanguage()).equals("ar");
+        NotificationChannel n = new NotificationChannel(CHANNEL, arabic ? "تحديثات التطبيق" : "App updates", NotificationManager.IMPORTANCE_DEFAULT);
+        c.getSystemService(NotificationManager.class).createNotificationChannel(n);
+        Alerts.show(c, CHANNEL, "NarraPaper", arabic ? ar : en, null, 2, System.currentTimeMillis());
+    }
+
+    /** A version that can't install itself quietly is announced once. A tap opens the app, which then asks for the update. */
+    private static void tell(Context c, int code) {
+        if (code <= mine(c) || code == Alerts.prefs(c).getInt("toldVersion", 0) || !Alerts.allowed(c)) return;
+        Alerts.prefs(c).edit().putInt("toldVersion", code).apply();
+        Log.i(TAG, "NP_UPDATE told about " + code);
+        say(c, "نسخة جديدة من التطبيق جاهزة. اضغط للتحديث.", "A new version is ready. Tap to update.");
+    }
+
     /** Looks for a new version every six hours, also when the app is closed. */
     static void watch(Context c) {
         JobScheduler jobs = c.getSystemService(JobScheduler.class);
@@ -91,9 +111,11 @@ public class Update extends JobService {
         work = new Thread(() -> {
             try {
                 int code = newest(this);
-                boolean go = code > mine(this) && Build.VERSION.SDK_INT >= 31 && allowed(this) && MainActivity.now == null;
+                boolean closed = MainActivity.now == null, go = code > mine(this) && Build.VERSION.SDK_INT >= 31 && allowed(this) && closed;
                 Log.i(TAG, "NP_UPDATE newest " + code + ", this " + mine(this) + (go ? ", installing" : ""));
+                Alerts.prefs(this).edit().putInt("newest", code).apply();
                 if (go) install(this, code);
+                else if (closed) tell(this, code);
             } catch (Exception e) { Log.i(TAG, "NP_UPDATE " + e.getMessage()); }
             jobFinished(p, false);
         });
@@ -111,10 +133,8 @@ public class Update extends JobService {
             if (Intent.ACTION_MY_PACKAGE_REPLACED.equals(i.getAction())) {
                 Log.i(TAG, "NP_UPDATE done, this is " + mine(c));
                 watch(c);
-                android.content.SharedPreferences a = Alerts.prefs(c);
-                // The person was looking at the app when it closed: offer the way back.
-                if (a.getBoolean("back", false) && Alerts.allowed(c)) { Alerts.channel(c, a.getString("lang", "ar")); Alerts.show(c, "NarraPaper", a.getString("lang", "ar").equals("ar") ? "تم التحديث. اضغط لفتح التطبيق." : "Updated. Tap to open the app.", null, 2, System.currentTimeMillis()); }
-                a.edit().remove("back").apply();
+                // After every update, also a quiet one. If the person was looking at the app when it closed, this is the way back.
+                say(c, "تم تحديث التطبيق إلى النسخة 1." + mine(c) + ". اضغط لفتحه.", "Updated to version 1." + mine(c) + ". Tap to open it.");
                 return;
             }
             int status = i.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE);
@@ -122,7 +142,10 @@ public class Update extends JobService {
             if (status == PackageInstaller.STATUS_PENDING_USER_ACTION) {
                 Intent ask = i.getParcelableExtra(Intent.EXTRA_INTENT);
                 if (open != null && ask != null) open.startActivity(ask);
-                else try { c.getPackageManager().getPackageInstaller().abandonSession(i.getIntExtra(PackageInstaller.EXTRA_SESSION_ID, -1)); } catch (RuntimeException ignored) { }
+                else {
+                    tell(c, Alerts.prefs(c).getInt("newest", 0));
+                    try { c.getPackageManager().getPackageInstaller().abandonSession(i.getIntExtra(PackageInstaller.EXTRA_SESSION_ID, -1)); } catch (RuntimeException ignored) { }
+                }
             } else if (status != PackageInstaller.STATUS_SUCCESS) {
                 String why = String.valueOf(i.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE));
                 Log.i(TAG, "NP_UPDATE failed: " + status + " " + why);

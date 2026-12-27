@@ -59,10 +59,19 @@ public class Alerts extends JobService {
 
     static boolean allowed(Context c) { return c.getSystemService(NotificationManager.class).areNotificationsEnabled(); }
 
-    static void show(Context c, String title, String text, String story, int id, long time) {
+    /** Known only to this app: it tells the app's own notifications from what another app on the phone may send to its screen. */
+    static synchronized String secret(Context c) {
+        String s = prefs(c).getString("secret", null);
+        if (s == null) prefs(c).edit().putString("secret", s = java.util.UUID.randomUUID().toString()).apply();
+        return s;
+    }
+
+    static void show(Context c, String title, String text, String story, int id, long time) { show(c, CHANNEL, title, text, story, id, time); }
+
+    static void show(Context c, String channel, String title, String text, String story, int id, long time) {
         Intent open = new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).setAction("story" + id);
-        if (story != null) open.putExtra("story", story);
-        Notification n = new Notification.Builder(c, CHANNEL).setSmallIcon(R.drawable.ic_note).setColor(0xffc4170c)
+        if (story != null) open.putExtra("story", story).putExtra("secret", secret(c));
+        Notification n = new Notification.Builder(c, channel).setSmallIcon(R.drawable.ic_note).setColor(0xffc4170c)
             .setContentTitle(title).setContentText(text).setStyle(new Notification.BigTextStyle().bigText(text))
             .setCategory(Notification.CATEGORY_RECOMMENDATION).setWhen(time).setShowWhen(true).setAutoCancel(true)
             .setContentIntent(PendingIntent.getActivity(c, id, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE)).build();

@@ -1,0 +1,10 @@
+<resources>
+    <!-- As the older styles, and Android 15 leaves the page between its bars instead of under them. -->
+    <style name="App" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:statusBarColor">@color/page</item>
+        <item name="android:navigationBarColor">@color/page</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowBackground">@color/page</item>
+        <item name="android:windowOptOutEdgeToEdgeEnforcement">true</item>
+    </style>
+</resources>

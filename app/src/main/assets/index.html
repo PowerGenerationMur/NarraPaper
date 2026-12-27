@@ -132,8 +132,8 @@ h1{font:700 21px/1 var(--f);letter-spacing:-.02em;color:#3d2308;padding:9px 13px
 .ctl{display:flex;justify-content:space-between;gap:12px}.keys{display:flex;flex:1;max-width:440px}.keys>div{flex:3;border-radius:8px 0 0 8px;order:0;padding-inline-end:0}.keys>.kb{order:1;border-radius:0 8px 8px 0;padding-inline:3px 4px}}
 @media(min-aspect-ratio:6/5) and (max-width:700px){#radio{grid-template-columns:minmax(0,28fr) minmax(0,72fr)}h1{padding:7px 8px}}
 @media(min-aspect-ratio:6/5) and (min-height:600px){#radio{padding:max(24px,calc(50vh - 330px)) max(32px,calc(50vw - 640px))}#rh{font-size:32px;-webkit-line-clamp:4}#rl,[lang=ar] #rl{--n:5;font-size:21px}.knob{width:104px}}
-/* sheets and buttons of frosted glass; a browser that can't blur keeps the solid colour */
-@supports((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){#sheet,#rates,#want{background:color-mix(in srgb,var(--bg) 88%,#0000);-webkit-backdrop-filter:blur(22px) saturate(1.5);backdrop-filter:blur(22px) saturate(1.5);box-shadow:0 -10px 40px #2a15083d,inset 0 1px 0 #ffffff8c}.over button{background:#ffffff2e;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:inset 0 0 0 1px #ffffff73,0 1px 6px #2a15084d}.scr .over button{-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none}}
+/* sheets and buttons of glass, drawn with light only: a live blur of what is behind (backdrop-filter) froze the iPhone simulator every time */
+#sheet,#rates,#want{box-shadow:0 -10px 40px #2a15083d,inset 0 1px 0 #ffffff8c}.over button{box-shadow:inset 0 0 0 1px #ffffff73,inset 0 10px 12px -8px #ffffff59,0 1px 6px #2a15084d}.scr .over button{box-shadow:none}
 /* soft movement between screens */
 @keyframes vi{from{opacity:0}}#list:not([hidden]),.full #reader{animation:vi .28s}
 #page{transition:transform .26s var(--ease),opacity .22s}#page.drag{transition:none}

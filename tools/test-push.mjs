@@ -30,7 +30,7 @@ ok(open(new URL(card[2]).searchParams.get('body'), keys('another')) === null, 'a
 ok(!await page.evaluate(() => caches.open('narrapaper-alerts').then(c => c.match('joined')).then(Boolean)), 'not joined before the first notification');
 let n = await send({ welcome: true, lang: 'ar' }); ok(n.length === 1 && n[0][1].includes('تعمل'), 'the first notification says that it works', JSON.stringify(n));
 ok(await page.evaluate(() => caches.open('narrapaper-alerts').then(c => c.match('joined')).then(Boolean)), 'joined after it');
-n = await send(a); ok(n.some(x => x[0] === 'خبر عاجل' && x[1].includes(a.h) && x[1].includes('قبل 15 دقيقة') && x[1].includes('شفق نيوز')), 'breaking news is shown with its age and source', JSON.stringify(n));
+n = await send(a); ok(n.some(x => x[0] === 'خبر عاجل' && x[1].includes(a.h) && x[1].includes('قبل 15 دقيقة') && !x[1].includes('شفق نيوز')), 'breaking news is shown with its age; its source stands with the story', JSON.stringify(n));
 n = await send({ ...a, id: 'enx1', lang: 'en', h: 'Old', time: Date.now() - 20 * 36e5 }); ok(n.length === 1 && !n[0][1].includes('Old') && n[0][3], 'yesterday\'s news is not', JSON.stringify(n));
 const s = await page.evaluate(async () => { const x = (NP_LIVE.cached()?.stories || []).find(s => s.ar); return x && { id: x.id, h: x.ar.h } });
 if (s) { await send({ ...a, id: s.id, h: s.h }); const p = await ctx.newPage(); p.on('console', m => { if (/NP_OPENED/.test(m.text())) p.done = m.text() }); await p.goto(base + '#alert=' + s.id); await p.waitForTimeout(4000); ok(p.done?.includes(s.id), 'a tap opens the story', p.done);

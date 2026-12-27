@@ -52,8 +52,8 @@ const story = raw => { const ps = text(raw).split('\n'); if (/^(Shafaq News|شف
 const sentences = s => { const out = []; let size = 0; for (const x of s.match(/[^.!?؟]+(?:[.!?؟]+(?=\s|$)["”»’)]*|$)|[^\s]+/g) || []) { const y = x.trim(); if (!y) continue; const last = out.length - 1; if (last >= 0 && (y.length < 25 || out[last].length < 25)) out[last] += ' ' + y; else out.push(y); size += y.length; if (size > 2600) break } return out.slice(0, 24).map(x => x.length > 900 ? x.slice(0, 900).replace(/\s+\S*$/, '') + '…' : x) };
 /* Only outlets that openly license their text (open in feeds.json), or that agreed in writing (agreed), are shown at length. Of the others: the headline, a short quotation with the outlet's name, and the way to the full report. */
 const SHORT = 280, brief = a => { const out = []; let n = 0; for (const x of a) { if (n && n + x.length > SHORT) break; out.push(x.length > SHORT ? x.slice(0, SHORT).replace(/\s+\S*$/, '') + '…' : x); n += x.length } return out };
-/* A long report of an agency that agreed ends after a full sentence; the rest is one tap away on its own page. */
-const LONG = 1500, most = a => { let n = 0; return a.filter(x => (n += x.length) <= LONG || n === x.length) };
+/* A story is told in brief: about one page of a phone, up to the end of a sentence. The rest is one tap away, at the outlet. */
+const LONG = 650, most = a => { let n = 0; return a.filter(x => (n += x.length) <= LONG || n === x.length) };
 const https = u => { try { const x = new URL(String(u).replace(/^http:/, 'https:')); return x.protocol === 'https:' ? x.href : '' } catch { return '' } };
 
 function parse(xml, f) {
@@ -71,14 +71,14 @@ function parse(xml, f) {
     if ((f.only && !RegExp(f.only).test(by)) || (f.skip && RegExp(f.skip).test(h))) return null;
     const media = [...e.getElementsByTagName('*')].filter(x => ['thumbnail', 'content', 'enclosure'].includes(x.localName) && x.getAttribute('url') && (!x.getAttribute('type') || /image/.test(x.getAttribute('type')))).sort((a, b) => (+b.getAttribute('width') || 0) - (+a.getAttribute('width') || 0))[0]?.getAttribute('url');
     const img = https(media || (raw + full).match(/<img[^>]+src=["']([^"']+)/i)?.[1] || '').replace(/&amp;/g, '&').replace(/(ichef\.bbci\.co\.uk\/ace\/(?:standard|ws))\/\d+\//, '$1/800/');
-    const known = plain(h), lead = story(raw), all0 = sentences((lead.startsWith(h) && !/^[,،]/.test(lead.slice(h.length)) ? lead.slice(h.length).replace(/^[\s.:|–-]+/, '') : lead).replace(/\s*(Read more:|The post |Continue reading|اقرأ أيضا).*$/s, '')).filter(x => !known.includes(plain(x))), body = f.open ? all0 : f.agreed ? most(all0) : brief(all0);
+    const known = plain(h), lead = story(raw), all0 = sentences((lead.startsWith(h) && !/^[,،]/.test(lead.slice(h.length)) ? lead.slice(h.length).replace(/^[\s.:|–-]+/, '') : lead).replace(/\s*(Read more:|The post |Continue reading|اقرأ أيضا).*$/s, '')).filter(x => !known.includes(plain(x))), body = f.open || f.agreed ? most(all0) : brief(all0);
     const all = h + ' ' + (body[0] || ''), region = IRAQ.test(h) || (f.region !== 'small' && IRAQ.test(all)) || ((f.home || f.alert) && NPBreaking.local(all, kids(e, 'category').map(c => c.textContent).join(' '))) ? 'iraq' : f.region === 'iraq' || f.region === 'world' ? (MIDEAST.test(all) ? 'mideast' : 'world') : f.region;
-    return { id: hash(link.split('?')[0]), region, breaking: false, time: new Date(Math.min(time, Date.now())).toISOString(), photo: img && !f.nophoto ? { url: img, credit: f.name } : null, sources: [{ name: f.name, url: link, ...(f.nophoto && { bare: true }), ...(f.agreed && { agreed: true, ...(body.length === all0.length && { whole: true }) }), ...(f.open && { open: f.open, ...(by && !/@/.test(by) && { by }) }) }], lines: body.map(() => [0]), [f.lang]: { h, body } };
+    return { id: hash(link.split('?')[0]), region, breaking: false, time: new Date(Math.min(time, Date.now())).toISOString(), photo: img && !f.nophoto ? { url: img, credit: f.name } : null, sources: [{ name: f.name, url: link, ...(f.nophoto && { bare: true }), ...(f.agreed && { agreed: true }), ...((f.agreed || f.open) && body.length === all0.length && { whole: true }), ...(f.open && { open: f.open, ...(by && !/@/.test(by) && { by }) }) }], lines: body.map(() => [0]), [f.lang]: { h, body } };
   }).filter(Boolean);
 }
 const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || { at: 0, stories: [] } } catch { return { at: 0, stories: [] } } };
-const store = x => { for (let k = x.stories.length; k > 0; k = k / 2 | 0) { try { localStorage.setItem(KEY, JSON.stringify({ at: x.at, watch: x.watch, stories: x.stories.slice(0, k) })); return } catch { } } };
-let box = load();
+const store = x => { for (let k = x.stories.length; k > 0; k = k / 2 | 0) { try { localStorage.setItem(KEY, JSON.stringify({ at: x.at, watch: x.watch, seen: x.seen, small: x.small, stories: x.stories.slice(0, k) })); return } catch { } } };
+let box = load(), little = new Set(box.small);
 const edition = extra => ({ date: 'live', updated: new Date(box.at || Date.now()).toISOString(), stories: box.stories, ...extra });
 window.NP_LIVE = {
   got(id, ok, body) { const w = waiting[id]; delete waiting[id]; if (w) ok ? w[0](body) : w[1](Error(body)) },
@@ -91,6 +91,8 @@ window.NP_LIVE = {
   clipUrl: (key, at) => VOICES + key + '.mp3?' + at,
   /* The name of a story's recording, from its exact words (tools/voice-list.mjs). */
   clip: (lang, lines) => { const s = lines.join('\n'); return lang + hash(s) + s.length.toString(36) },
+  /* A picture made small for a phone (tools/build-web.mjs), or nothing if there is none. */
+  small: url => { const h = hash(url); return little.has(h) ? SITE + 'pics/' + h + '.webp' : '' },
   cached: () => edition({}),
   /* A picture as data, so that the page may draw on it. */
   image: url => new Promise((ok, no) => { const id = 'i' + ++n; waiting[id] = [ok, no]; N.image(id, url) }),
@@ -99,24 +101,29 @@ window.NP_LIVE = {
   get canAlert() { return !!N.alerts && !!box.watch },
   alerts: (mode, lang) => new Promise(ok => { const id = 'b' + ++n; waiting[id] = [ok, () => ok('denied')]; N.alerts(id, mode, lang) }),
   stale: (minutes = 30) => Date.now() - box.at > minutes * 60e3,
-  async refresh(progress) {
-    const feeds = await (await fetch('feeds.json')).json(), old = new Map(box.stories.map(s => [s.id, s])), titles = new Set(), lists = [];
+  /* quiet: the app looks by itself. Then the outlets with breaking news are asked, and the others only every half hour. */
+  async refresh(progress, quiet) {
+    const every = await (await fetch('feeds.json')).json(), seen = box.seen || {}, feeds = every.filter(f => !quiet || f.alert || Date.now() - (seen[f.url] || 0) > 30 * 6e4), old = new Map(box.stories.map(s => [s.id, s])), titles = new Set(), lists = [];
     let done = 0, failed = 0; const failures = [];
     progress(0, feeds.length);
-    await Promise.all(feeds.map(async (f, i) => { try { lists[i] = parse(await get(f.url), f) } catch (e) { failed++; failures.push(f.url + ' ' + e.message) } progress(++done, feeds.length) }));
+    const tiny = fetch(SITE + 'pics/index.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null);
+    await Promise.all(feeds.map(async (f, i) => { try { lists[i] = parse(await get(f.url), f); seen[f.url] = Date.now() } catch (e) { failed++; failures.push(f.url + ' ' + e.message) } progress(++done, feeds.length) }));
     /* A story that two feeds carry is taken from the first one in feeds.json, so that its words, and with them its recording, are the same everywhere. */
     const fresh = [...new Map(lists.flat().filter(Boolean).reverse().map(s => [s.id, s])).values()];
     window.NP_FAILED = failures;
     if (failed === feeds.length) return edition({ ok: false });
     const before = new Set(old.keys());
     for (const s of fresh) { const o = old.get(s.id); if (o && !s.photo && o.photo) s.photo = o.photo; if (!o || o.region !== 'iraq') old.set(s.id, s); else old.set(s.id, { ...s, region: o.region }) }
-    const cut = s => Date.now() - (s.region === 'iraq' ? KEEP_IRAQ : KEEP_DAYS) * 864e5, names = new Set(feeds.map(f => f.name)), home = new Set(feeds.filter(f => f.alert).map(f => f.name));
+    const cut = s => Date.now() - (s.region === 'iraq' ? KEEP_IRAQ : KEEP_DAYS) * 864e5, names = new Set(every.map(f => f.name)), agreed = new Set(every.filter(f => f.agreed).map(f => f.name)), home = new Set(every.filter(f => f.alert).map(f => f.name));
     const all = [...old.values()].filter(s => Date.parse(s.time) > cut(s) && names.has(s.sources[0].name)).sort((a, b) => b.time.localeCompare(a.time)).filter(s => { const k = (s.en ? 'e' : 'a') + (s.en || s.ar).h.toLowerCase().replace(/[^\p{L}\p{N}]/gu, ''); return !titles.has(k) && titles.add(k) }).slice(0, MAX);
     /* The same rule that sends the alerts decides what the page marks as breaking, who announced it, and what is not confirmed yet. */
     { const now = Date.now(), one = s => s.ar ? 'ar' : 'en', m = new Map(NPBreaking.find(all.map(s => { const lang = one(s); return { id: s.id, h: s[lang].h, lead: s[lang].body.join(' '), lang, name: s.sources[0].name, trust: !!s.sources[0].agreed, url: s.sources[0].url, time: Date.parse(s.time), home: s.region === 'iraq' && home.has(s.sources[0].name) } }), now, true).map(x => [x.id, x]));
       for (const s of all) { const x = m.get(s.id), young = now - Date.parse(s.time) < 6 * 36e5; if (x) { s.breaking = x.sure; s.unsure = !x.sure; s.by = x.iraq && x.by || null; s.notice = x.notice } else { s.breaking = !!s.breaking && young; s.unsure = !!s.unsure && young } } }
+    /* Stories kept from before the agency agreed may show their picture now. */
+    for (const s of all) { const o = s.sources[0]; if (agreed.has(o.name)) { o.agreed = true; if (o.bare) { delete o.bare; looked.delete(s.id) } } }
+    { const x = await tiny; if (Array.isArray(x)) little = new Set(x) }
     const added = all.filter(s => !before.has(s.id)).length;
-    box = { at: Date.now(), stories: all, watch: feeds.some(f => f.alert) }; store(box);
+    box = { at: Date.now(), stories: all, watch: every.some(f => f.alert), seen, small: [...little] }; store(box);
     console.log(`NP_READY ${all.length} stories, ${added} new, ${all.filter(s => s.breaking).length} breaking, ${failed} of ${feeds.length} feeds failed, ${list.length} voices`); failures.forEach(x => console.log('NP_FAILED ' + x));
     { const b = all.find(s => s.en); if (b) console.log('NP_TOP ' + JSON.stringify({ id: b.id, lang: 'en' })) }
     return edition({ ok: true, added, failed });

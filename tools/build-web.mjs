@@ -1,6 +1,7 @@
 // Makes the web version in dist: the app's page, the files in web, and fresh copies of the feeds and picture links.
 import { createHash } from 'node:crypto';
-import { cpSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { keys } from './alert-keys.mjs';
 const A = 'app/src/main/assets/', live = process.env.LIVE || '';
 rmSync('dist', { recursive: true, force: true }); cpSync(A, 'dist', { recursive: true }); cpSync('web', 'dist', { recursive: true }); mkdirSync('dist/feeds');
@@ -45,9 +46,27 @@ const frames = {}; await Promise.all(feeds.filter((f, i) => index[f.url] && feed
   } catch (e) { console.log(`${f.name}: no page to try, ${e.message}`) }
 })); writeFileSync('dist/feeds/frames.json', JSON.stringify(Object.keys(frames).filter(h => frames[h])));
 
+// An agency's section feeds reach further back than its main one. Their text is not used, only which story has which picture.
+const pictures = {}, media = x => (x.match(/<(?:media:content|media:thumbnail|enclosure)[^>]+url="([^"]+)"/) || x.match(/(?:<|&lt;)img[^>]+src=(?:"|'|&quot;)([^"'&]+)/))?.[1], links = x => x.match(/<link>\s*(?:<!\[CDATA\[)?\s*(https?:[^<\]\s]+)/)?.[1];
+for (const f of mores) {
+  const main = index[f.more] ? readFileSync('dist/' + index[f.more], 'utf8') : '', own = index[f.url] ? readFileSync('dist/' + index[f.url], 'utf8') : '', names = [...new Set([...(main + own).matchAll(/<category>\s*(?:<!\[CDATA\[)?\s*([^<\]]+)/g)].map(m => m[1].trim()))].slice(0, 14);
+  const texts = await Promise.all(names.map(n => get(f.more + '/' + encodeURIComponent(n)).then(r => r.text(), () => ''))); let n = 0;
+  for (const x of [main, own, ...texts].join('\n').match(/<item>[\s\S]*?<\/item>/g) || []) { const l = links(x), p = media(x); if (l && p) { pictures[new URL(l.replace(/^http:/, 'https:')).href] = p.replace(/&amp;/g, '&'); n++ } }
+  console.log(`${f.name} ${f.lang}: ${n} pictures from ${names.length} sections`);
+}
+// Outlets' pictures weigh up to three megabytes. The app takes a copy made for a phone; pics/ is kept from one run to the next.
+mkdirSync('pics', { recursive: true }); let sharp = null; try { sharp = createRequire(import.meta.url)('sharp') } catch { console.log('Pictures stay as they are: sharp is not installed') }
+if (sharp) {
+  const { hash } = createRequire(import.meta.url)('../' + A + 'breaking.js'), todo = [...new Set(Object.values(pictures))].filter(u => { const f = `pics/${hash(u)}.webp`; if (!existsSync(f)) return true; utimesSync(f, new Date(), new Date()) }), until = Date.now() + 15e4; let was = 0, is = 0, bad = 0;
+  await Promise.all([...Array(8)].map(async () => { for (let u; Date.now() < until && (u = todo.shift());) try { const b = Buffer.from(await (await get(u, 15000)).arrayBuffer()), s = await sharp(b).rotate().resize({ width: 720, withoutEnlargement: true }).flatten({ background: '#ffffff' }).webp({ quality: 58 }).toBuffer(); was += b.length; is += s.length; writeFileSync(`pics/${hash(u)}.webp`, s) } catch { bad++ } }));
+  for (const f of readdirSync('pics')) if (Date.now() - statSync('pics/' + f).mtimeMs > 8 * 864e5) rmSync('pics/' + f);
+  console.log(`Pictures: ${(was / 1e6).toFixed(1)} MB made into ${(is / 1e6).toFixed(1)} MB, ${bad} failed, ${todo.length} left for the next run`);
+}
+cpSync('pics', 'dist/pics', { recursive: true }); writeFileSync('dist/pics/index.json', JSON.stringify(readdirSync('pics').filter(f => f.endsWith('.webp')).map(f => f.slice(0, -5))));
+
 const known = JSON.parse(await before('pictures.json') || '{}'), pics = {}, ask = [];
 for (const u of new Set(bare)) if (known[u]) pics[u] = known[u]; else ask.push(u);
 await Promise.all([...Array(12)].map(async () => { for (let u; u = ask.pop();) try { const h = (await (await get(u, 8000)).text()).slice(0, 2e5), m = h.match(/<meta[^>]+property=["']og:image["'][^>]*content=["']([^"']+)/i) || h.match(/<meta[^>]+content=["']([^"']+)["'][^>]*property=["']og:image["']/i); if (m) pics[u] = m[1].replace(/&amp;/g, '&') } catch { } }));
-writeFileSync('dist/feeds/pictures.json', JSON.stringify(pics));
+writeFileSync('dist/feeds/pictures.json', JSON.stringify({ ...pictures, ...pics }));
 fails.forEach(x => console.log('FAIL ' + x)); console.log(`${Object.keys(index).length} of ${urls.length} files, ${Object.keys(pics).length} pictures looked up`);
 if (Object.keys(index).length * 3 < urls.length * 2) process.exit(1);

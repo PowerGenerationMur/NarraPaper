@@ -46,7 +46,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
 /// Gives the page the app's own files.
 final class Files: NSObject, WKURLSchemeHandler {
-    static let types = ["html": "text/html", "js": "text/javascript", "json": "application/json", "css": "text/css", "woff2": "font/woff2"]
+    static let types = ["html": "text/html", "js": "text/javascript", "json": "application/json", "css": "text/css", "woff2": "font/woff2", "svg": "image/svg+xml", "webp": "image/webp"]
     nonisolated static func asset(_ name: String) -> URL? { Bundle.main.resourceURL?.appendingPathComponent("assets").appendingPathComponent(name) }
 
     func webView(_ v: WKWebView, start t: WKURLSchemeTask) {
@@ -175,7 +175,7 @@ final class PageController: UIViewController, WKNavigationDelegate, WKScriptMess
     func webView(_ v: WKWebView, decidePolicyFor a: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
         guard let u = a.request.url, u.scheme != "np" else { return decisionHandler(.allow) }
         if u.scheme == "https" { present(SFSafariViewController(url: u), animated: true) }  // The outlet's own page, inside the app.
-        else if u.scheme == "mailto" { UIApplication.shared.open(u) }
+        else if u.scheme == "mailto" || u.scheme == "tel" { UIApplication.shared.open(u) }
         decisionHandler(.cancel)
     }
 

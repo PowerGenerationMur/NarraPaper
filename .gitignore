@@ -4,6 +4,7 @@ local.properties
 *.jks
 *.p12
 dist/
+pics/
 voice/
 out/
 new/

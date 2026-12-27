@@ -21,15 +21,21 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/cache/restore@v4
         with: { path: voice, key: "voice-none", restore-keys: "voice-" }
-      - run: node tools/voice-merge.mjs && node tools/build-web.mjs && mv voice dist/voice && du -sh dist dist/feeds
+      # Small copies of the outlets' pictures, made once and kept.
+      - uses: actions/cache/restore@v4
+        with: { path: pics, key: "pics-none", restore-keys: "pics-" }
+      - run: npm install --no-save --silent sharp@0.35 jsdom@26 && node tools/voice-merge.mjs && node tools/build-web.mjs
         env: { LIVE: "${{ steps.on.outputs.live }}", SIGNING_KEY: "${{ secrets.SIGNING_KEY }}" }
+      - uses: actions/cache/save@v4
+        with: { path: pics, key: "pics-${{ github.run_id }}-${{ github.run_attempt }}" }
+      - run: pip install -q --break-system-packages imageio-ffmpeg==0.6.0 && sudo ln -sf "$(python3 -c 'import imageio_ffmpeg as f; print(f.get_ffmpeg_exe())')" /usr/local/bin/ffmpeg; node tools/voice-shorten.mjs || echo "::warning::The old recordings were not made shorter"; mv voice dist/voice && du -sh dist dist/feeds dist/pics
       - if: github.event_name == 'pull_request'
         run: DRY=1 node tools/watch.mjs 1 && node tools/test-site.mjs
         env: { SIGNING_KEY: "${{ secrets.SIGNING_KEY || 'a test' }}" }
       - uses: actions/upload-pages-artifact@v4
         with: { path: dist }
       - id: list
-        run: ln -s dist/voice voice && npm install --no-save --silent jsdom@26 && node tools/voice-list.mjs
+        run: ln -s dist/voice voice && node tools/voice-list.mjs
       - uses: actions/upload-artifact@v4
         with: { name: todo, path: "voice-*.json" }
   publish:

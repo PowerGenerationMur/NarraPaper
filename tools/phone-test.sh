@@ -60,11 +60,17 @@ for ms in 200 400 800; do was=$(moved); adb shell input swipe 900 800 150 800 $m
 snap 2-swiped
 [ "$(moved)" -gt 0 ] || { echo "Swiping did not move the news"; failed=1; }
 save() {
-  tap "Save this story as a photo" && sleep 6 && snap 3-saved || return 1
+  tap "Read the full story" && sleep 2 && snap 2b-story || return 1
+  # The button stands at the end of the story.
+  tap "Save this story as a photo" || { for _ in $(seq 6); do adb shell input swipe 540 1700 540 400 120; done; sleep 2; tap "Save this story as a photo"; } || return 1
+  sleep 6; snap 3-saved; adb shell input keyevent BACK; sleep 1; adb shell input keyevent BACK; sleep 1
   adb shell content query --uri content://media/external/images/media --projection _display_name:relative_path | tee shots/photos.txt
   grep -q 'NarraPaper-' shots/photos.txt || { echo "No photo was saved"; return 1; }
 }
 step save || failed=1
+# A tap on the app's name opens the page about it.
+about() { tap "NarraPaper" && sleep 2 && snap 3b-about && tap "Contact the developer" && sleep 1 && snap 3c-contact && adb shell input keyevent BACK; }
+step about || { echo "The page about the app did not open"; failed=1; }
 sleep 5
 english() { tap "Reading options" && sleep 2 && snap 4-options && tap "Read" && sleep 5 && snap 5-reading; }
 step english || failed=1

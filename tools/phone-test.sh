@@ -94,9 +94,8 @@ reader() {
   # An openly licensed story has the link under its first line too; the others only at the very end, below the row of buttons.
   tap "Read the full report at*" || { for _ in $(seq 25); do adb shell input swipe 540 1700 540 400 120; done; sleep 2; tap "Read the full report at*"; } || return 1; sleep 10; snap c-reader
   adb logcat -d | grep -q NP_READER || return 1
-  adb shell dumpsys activity activities | grep -m1 -A25 'app.narrapaper' | grep -E 'Task\{|Hist|topResumed' | head -8
-  adb shell dumpsys activity activities | grep -m1 -E 'topResumedActivity|mResumedActivity' | tee shots/top.txt; ! grep -q 'app.narrapaper/' shots/top.txt || return 1
-  adb shell input keyevent BACK; sleep 3; adb shell dumpsys activity activities | grep -m1 -E 'topResumedActivity|mResumedActivity' | grep -q 'app.narrapaper/'
+  adb shell dumpsys activity activities | grep -m1 -E 'topResumedActivity|mResumedActivity' | grep -q 'app.narrapaper/' || return 1
+  tap "Back to NarraPaper*"; sleep 3; adb logcat -d | grep -q NP_SHUT
 }
 step reader || { echo "The full report did not open inside the app"; failed=1; }
 # A story that has a recording is read by the announcer.
@@ -127,7 +126,8 @@ adb shell pidof app.narrapaper || {
   exit 1
 }
 ! grep -q 'FATAL EXCEPTION' shots/log.txt || { echo "The app crashed"; exit 1; }
-! grep -q 'chromium.*Uncaught' shots/log.txt || { echo "The page has an error"; exit 1; }
+# An outlet's own page may have errors of its own; ours may not.
+! grep 'chromium.*Uncaught' shots/log.txt | grep -vE 'source: https?://' > /dev/null && ! grep -q 'chromium.*Uncaught.*source: https://appassets' shots/log.txt || { echo "The page has an error"; exit 1; }
 grep -q 'NP_SPEAKS en' shots/log.txt || { echo "No English was spoken"; failed=1; }
 ! grep -q 'NP_LOST' shots/log.txt || { echo "A recording did not play"; failed=1; }
 grep -q 'NP_SPEAKS ar' shots/log.txt || echo "::warning::No Arabic was spoken. The emulator may have no Arabic voice."

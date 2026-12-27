@@ -22,7 +22,7 @@ const have = existsSync('voice/index.json') ? JSON.parse(readFileSync('voice/ind
 writeFileSync('voice-todo.json', JSON.stringify(todo)); writeFileSync('voice-want.json', JSON.stringify(want.map(x => x.key)));
 // As many machines as there is work for: Arabic is shared out by the line, English by the story. A pull request only tries one of each.
 const test = process.env.GITHUB_EVENT_NAME === 'pull_request', of = l => todo.filter(x => x.lang === l), jobs = [];
-for (const [lang, work, each, most] of [['ar', of('ar').reduce((n, x) => n + x.lines.length, 0), 3, 12], ['en', of('en').length, 4, 4]]) {
+for (const [lang, work, each, most] of [['ar', of('ar').reduce((n, x) => n + x.lines.length, 0), 3, 15], ['en', of('en').length, 4, 4]]) {
   const parts = Math.min(test ? 1 : most, Math.ceil(work / each)); for (let part = 0; part < parts; part++) jobs.push({ lang, part, parts });
 }
 if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `todo=${todo.length}\njobs=${JSON.stringify(jobs)}\n`);

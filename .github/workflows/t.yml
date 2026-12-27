@@ -5,7 +5,7 @@ jobs:
   t:
     runs-on: ubuntu-latest
     timeout-minutes: 50
-    strategy: { fail-fast: false, matrix: { kind: [moss, sr, res, resd] } }
+    strategy: { fail-fast: false, matrix: { kind: [eq, eqc, eqh] } }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-python@v5
@@ -13,12 +13,7 @@ jobs:
       - uses: actions/cache/restore@v4
         with: { path: "~/.cache", key: "announcer-ar-4" }
       - run: pip install -q uv && sudo apt-get install -y -q espeak-ng ffmpeg > /dev/null; uv pip install --system -q 'torch==2.8.*' 'torchaudio==2.8.*' --index-url https://download.pytorch.org/whl/cpu && uv pip install --system -q voxcpm==2.0.3 'torchcodec==0.7.*' 'transformers<5' catt-tashkeel==1.0.2 soundfile librosa
-      - run: mkdir -p out && python tools/seal.py open trial/a0.sealed out/in.flac
+      - run: mkdir -p out && python tools/seal.py open trial/eq.sealed out/ref.flac
         env: { SIGNING_KEY: "${{ secrets.SIGNING_KEY }}" }
-      - run: |
-          uv venv -q --python 3.11 /tmp/v && export VIRTUAL_ENV=/tmp/v
-          uv pip install -q 'torch==2.4.*' 'torchaudio==2.4.*' 'torchvision==0.19.*' --index-url https://download.pytorch.org/whl/cpu
-          if [[ ${{ matrix.kind }} = res* ]]; then uv pip install -q --no-deps resemble-enhance==0.0.1 && uv pip install -q 'numpy<2' omegaconf pandas rich scipy soundfile tqdm resampy tabulate matplotlib librosa celluloid ptflops huggingface-hub; else uv pip install -q clearvoice==0.1.2 'setuptools<80'; fi
-          /tmp/v/bin/python trial/restore.py ${{ matrix.kind }}
       - run: python trial/trial.py ${{ matrix.kind }}
         env: { SIGNING_KEY: "${{ secrets.SIGNING_KEY }}" }

@@ -13,6 +13,7 @@ if 'avx512_bf16' not in open('/proc/cpuinfo').read(): v2.pick_runtime_dtype = la
 vox = VoxCPM.from_pretrained('openbmb/VoxCPM2', load_denoiser=False, optimize=False, device='cpu'); ear = Listener()
 mos = torch.hub.load('tarepan/SpeechMOS:v1.2.0', 'utmos22_strong', trust_repo=True, skip_validation=True)
 M = 'microsoft/wavlm-base-plus-sv'; sv, fe = WavLMForXVector.from_pretrained(M).eval(), Wav2Vec2FeatureExtractor.from_pretrained(M)
+STYLE = '(clear open voice, relaxed, smooth long phrases without pauses)' if K == 'eqc' else ''; MORE = {'cfg_value': 2.6, 'inference_timesteps': 20} if K == 'eqh' else {}
 def who(a):
     with torch.no_grad(): return torch.nn.functional.normalize(sv(**fe(librosa.resample(a, orig_sr=48000, target_sr=16000), sampling_rate=16000, return_tensors='pt')).embeddings, dim=-1)[0]
 def about(name, a, text=None):
@@ -27,6 +28,6 @@ OWN = who(refs['a0']); a, _ = sf.read('out/ref.flac', dtype='float32'); sf.write
 about(f'recording {K}', a)
 for seed in (1, 2):
     out = []
-    for x in L: torch.manual_seed(seed); out += [voice.tidy(vox.generate(text=x, reference_wav_path=f'out/{K}.flac')), np.zeros(24000, dtype=np.float32)]
+    for x in L: torch.manual_seed(seed); out += [voice.tidy(vox.generate(text=STYLE + x, **MORE, reference_wav_path=f'out/{K}.flac')), np.zeros(24000, dtype=np.float32)]
     a = np.concatenate(out[:-1]); about(f'reads {K}-{seed}', a, ' '.join(L)); f = f'out/{K}-{seed}.mp3'; voice.ffmpeg(a, f, '-ar', '32000', '-b:a', '56k'); seal.run('close', f, f + '.sealed')
     print('FILE', f'{K}-{seed}.mp3.sealed', base64.b64encode(open(f + '.sealed', 'rb').read()).decode(), flush=True)

@@ -1,8 +1,8 @@
 [
-{"name":"Shafaq News","lang":"en","region":"iraq","url":"https://shafaq.com/rss/en","alert":true,"nophoto":true},
-{"name":"Shafaq News","lang":"ar","region":"iraq","url":"https://shafaq.com/rss/ar","alert":true,"nophoto":true},
-{"name":"Al Mada","lang":"ar","region":"iraq","url":"https://almadapaper.net/feed/","alert":true,"nophoto":true},
-{"name":"Baghdad Today","lang":"ar","region":"iraq","url":"https://baghdadtoday.news/rss","alert":true,"nophoto":true},
+{"name":"Shafaq News","ar":"وكالة شفق نيوز","lang":"ar","region":"iraq","url":"https://shafaq.com/rss/ar","home":true,"agreed":true,"alert":true},
+{"name":"Shafaq News","lang":"en","region":"iraq","url":"https://shafaq.com/rss/en","home":true,"agreed":true,"alert":true},
+{"name":"Shafaq News","ar":"وكالة شفق نيوز","lang":"ar","region":"iraq","url":"https://powergenerationmur.github.io/NarraPaper/feeds/more-ar.txt","home":true,"agreed":true,"more":"https://shafaq.com/rss/ar"},
+{"name":"Shafaq News","lang":"en","region":"iraq","url":"https://powergenerationmur.github.io/NarraPaper/feeds/more-en.txt","home":true,"agreed":true,"more":"https://shafaq.com/rss/en"},
 {"name":"Global Voices","lang":"en","region":"small","url":"https://globalvoices.org/feed/","open":"CC BY 3.0","nophoto":true},
 {"name":"Global Voices","lang":"en","region":"iraq","url":"https://globalvoices.org/-/world/middle-east-north-africa/iraq/feed/","open":"CC BY 3.0","nophoto":true},
 {"name":"Global Voices","lang":"ar","region":"small","url":"https://ar.globalvoices.org/feed/","open":"CC BY 3.0","nophoto":true},

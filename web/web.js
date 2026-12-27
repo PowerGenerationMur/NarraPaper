@@ -13,10 +13,29 @@
     /* True in an iPhone's browser, false once the page is opened from the Home Screen. */
     browser: () => iphone && !navigator.standalone && !matchMedia('(display-mode: standalone)').matches
   };
+  /* An outlet's own page opens inside the app, under a wooden bar like the Android app's (MainActivity.read). Outlets that refuse this open in a page of their own. */
+  let frames = []; const learn = () => file('feeds/frames.json', 'json').then(x => { frames = x }, () => { }); learn(); setInterval(learn, 36e5);
+  let site = null, leaving = false; const shut = () => { site?.remove(); site = null; document.getElementById('radio')?.removeAttribute('inert') };
+  /* Whatever the reader opened in there, one tap on the bar comes back to the news. */
+  const leave = () => { shut(); if (history.state?.site) { leaving = true; history.back() } };
+  const read = url => {
+    shut(); const ar = document.documentElement.lang === 'ar'; site = document.createElement('div'); site.id = 'site'; site.setAttribute('role', 'dialog'); site.setAttribute('aria-label', url.host);
+    site.style.cssText = 'position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;background:#2c1408';
+    const bar = document.createElement('div'), back = document.createElement('button'), where = document.createElement('span'), page = document.createElement('iframe');
+    bar.dir = 'ltr'; bar.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:12px;padding:env(safe-area-inset-top) max(16px,env(safe-area-inset-right)) 0 max(8px,env(safe-area-inset-left));background:linear-gradient(#8a5230,#61331a);color:#fff0d0;font:15px system-ui,sans-serif';
+    back.type = 'button'; back.textContent = '‹  NarraPaper'; back.setAttribute('aria-label', ar ? 'العودة إلى NarraPaper' : 'Back to NarraPaper'); back.style.cssText = 'all:unset;cursor:pointer;font:700 18px system-ui,sans-serif;padding:13px 10px;white-space:pre'; back.onclick = leave;
+    where.textContent = url.host.replace(/^www\./, ''); where.style.cssText = 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:.85';
+    /* It may not move the app itself to another address. */
+    page.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox'); page.setAttribute('allow', 'fullscreen; autoplay'); page.referrerPolicy = 'strict-origin-when-cross-origin'; page.title = url.host; page.src = url.href; page.style.cssText = 'flex:1;width:100%;border:0;background:#fff';
+    bar.append(back, where); site.append(bar, page); document.body.append(site); document.getElementById('radio')?.setAttribute('inert', ''); history.pushState({ ...history.state, site: 1 }, ''); back.focus({ preventScroll: true }); console.log('NP_SITE ' + url.host);
+  };
+  addEventListener('popstate', e => { if (leaving) { leaving = false; e.stopImmediatePropagation() } else if (site) { e.stopImmediatePropagation(); shut() } }, true);
+  document.addEventListener('keydown', e => { if (site && e.key === 'Escape') { e.stopImmediatePropagation(); leave() } }, true);
+  document.addEventListener('click', e => { const a = e.target.closest?.('a[target=_blank]'); if (!a || e.ctrlKey || e.metaKey) return; const u = new URL(a.href); if (!frames.includes(u.host)) return; e.preventDefault(); read(u) }, true);
   /* A new version of the page takes the place of an open one, as soon as nothing is being read aloud. */
   const newer = async () => {
     const mine = document.querySelector('meta[name=np-build]')?.content, { id } = await file('build.json', 'json'), tried = JSON.parse(sessionStorage.getItem('np-tried') || '[]');
-    if (!mine || id === mine || document.getElementById('radio')?.classList.contains('live') || (tried[0] === id && Date.now() - tried[1] < 3e5)) return;
+    if (!mine || id === mine || document.getElementById('radio')?.classList.contains('live') || site || (tried[0] === id && Date.now() - tried[1] < 3e5)) return;
     sessionStorage.setItem('np-tried', JSON.stringify([id, Date.now()]));
     await Promise.all(['./', ...[...document.scripts].map(s => s.src).filter(Boolean)].map(u => fetch(u, { cache: 'reload' }))); console.log('NP_NEWER ' + id); location.reload();
   };

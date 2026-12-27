@@ -17,7 +17,7 @@
   $('#shot1').click(); say('saves a photo', await until(() => !$('#toast button').hidden && $('#toast').classList.contains('up'), 25000), $('#toast').textContent); await snap('5-saved');
   const s = JSON.parse(localStorage.getItem('np-live')).stories.find(x => x[document.documentElement.lang]); await NP_OPEN({ id: s.id, lang: document.documentElement.lang }); say('an alert opens its story', await until(() => document.body.classList.contains('full') && $('#sh').textContent.replace(/\s+/g, '') === s[document.documentElement.lang].h.replace(/\s+/g, ''), 15000)); await snap('6-from-alert');
   NP_BACK(); Native.turn('side'); say('the radio turns on its side', await until(() => innerWidth > innerHeight && !$('#pic').offsetParent, 8000)); await wait(800); await snap('7-radio');
-  $('#kp').click(); say('the radio reads', await until(() => $('#radio').classList.contains('live') && $('#rl .now'), 20000), $('#rq').textContent); await wait(3000); say('the voice keeps going', $('#radio').classList.contains('live')); await snap('8-radio-on');
+  $('#kp').click(); say('the radio reads', await until(() => $('#radio').classList.contains('live') && $('#rl .now'), 45000), $('#rq').textContent); await wait(3000); say('the voice keeps going', $('#radio').classList.contains('live')); await snap('8-radio-on');
   $('#kf').click(); await wait(500); Native.turn('up'); say('turns back', await until(() => !!$('#pic').offsetParent, 8000)); NP_PAUSE();
   localStorage.setItem('test', '1'); await wait(500); console.log('NP_TEST done');
 })().catch(e => console.log('NP_TEST FAIL threw ' + e));

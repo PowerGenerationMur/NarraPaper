@@ -4,7 +4,7 @@ on: { push: { branches: [claude/charming-ride-ct23h5], paths: [.github/workflows
 permissions: { contents: read, statuses: write }
 jobs:
   try:
-    strategy: { fail-fast: false, matrix: { kind: [now-1, before-1, now-2, before-2] } }
+    strategy: { fail-fast: false, matrix: { kind: [now-1, filter-1, now-2, filter-2, now-3] } }
     runs-on: macos-26
     timeout-minutes: 30
     steps:
@@ -13,7 +13,7 @@ jobs:
       - name: Choose the version
         run: |
           case ${{ matrix.kind }} in
-            plain*) sed -i '' '/^#sheet,#rates,#want{box-shadow/d' app/src/main/assets/index.html;;
+            filter*) sed -i '' 's/^\.top{grid-area:top/.top .i svg{filter:drop-shadow(0 1px 2px #3a1c0b)}&/' app/src/main/assets/index.html; grep -c 'svg{filter:drop' app/src/main/assets/index.html;;
             before*) git checkout 7de83f4 -- app/src/main/assets/index.html ios;;
           esac
           git diff HEAD --stat

@@ -1,0 +1,36 @@
+# For a while only: finds out why the iPhone test loses its machine. Notes go out as commit statuses while it runs, because a lost machine leaves no log.
+name: iPhone try
+on: { push: { branches: [claude/charming-ride-ct23h5], paths: [.github/workflows/iphone-try.yml] } }
+permissions: { contents: read, statuses: write }
+jobs:
+  try:
+    strategy: { fail-fast: false, matrix: { kind: [now-1, now-2, plain-1, plain-2, before-1] } }
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { fetch-depth: 0, persist-credentials: false }
+      - name: Choose the version
+        run: |
+          case ${{ matrix.kind }} in
+            plain*) sed -i '' '/^#sheet,#rates,#want{box-shadow/d' app/src/main/assets/index.html;;
+            before*) git checkout 7de83f4 -- app/src/main/assets/index.html ios;;
+          esac
+          git diff HEAD --stat
+      - name: Build
+        run: xcodebuild -quiet -project ios/NarraPaper.xcodeproj -target NarraPaper -sdk iphonesimulator -configuration Debug SYMROOT="$PWD/out" CURRENT_PROJECT_VERSION=1 MARKETING_VERSION=1.1 CODE_SIGNING_ALLOWED=NO build
+      - name: Test
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          set +e; mkdir -p shots; t0=$(date +%s)
+          note() { curl -s -m 10 -o /dev/null -X POST -H "Authorization: Bearer $GH_TOKEN" "https://api.github.com/repos/$GITHUB_REPOSITORY/statuses/$GITHUB_SHA" -d "$(python3 -c 'import json,sys;print(json.dumps(dict(state="success",context=sys.argv[1],description=sys.argv[2][:139])))' "try ${{ matrix.kind }}" "$1")"; }
+          (while sleep 20; do
+            load=$(sysctl -n vm.loadavg | awk '{print $2}'); swap=$(sysctl -n vm.swapusage | awk '{print $6}'); free=$(memory_pressure -Q | awk '/free/{print $5}')
+            top=$(ps -Aro pcpu=,rss=,comm= | head -3 | awk '{n=split($3,a,"/");printf "%s:%d%%:%dM ",substr(a[n],1,14),$1,$2/1024}')
+            last=$(cat shots/log.txt shots/log2.txt 2>/dev/null | grep -aE 'NP_(TEST|SNAP)' | tail -1 | LC_ALL=C tr -cd 'A-Za-z0-9_ -' | cut -c1-36)
+            m="$(($(date +%s)-t0))s L$load sw$swap fr$free $top| $last"; echo "$m" >> shots/load.txt; note "$m"
+          done) & w=$!
+          bash tools/iphone-test.sh out/Debug-iphonesimulator/NarraPaper.app > shots/run.txt 2>&1 & p=$!
+          (sleep 1080; kill $p) & k=$!
+          wait $p; r=$?; kill $w $k; note "END exit $r after $(($(date +%s)-t0))s"
+          grep -av '^SHEET' shots/run.txt; cat shots/load.txt; exit $r

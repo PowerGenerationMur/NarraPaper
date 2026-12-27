@@ -22,6 +22,7 @@ jobs:
         with: { name: test-apk, path: test.apk }
   android:
     needs: apk
+    env: { STEPS: "${{ contains(github.event.head_commit.message, '[alerts]') && 'alerts' || 'all' }}", EACH: "${{ contains(github.event.head_commit.message, '[few]') && '3' || '25' }}" }
     runs-on: ubuntu-latest
     timeout-minutes: 120
     strategy: { fail-fast: false, matrix: { part: [0, 1, 2, 3] } }
@@ -91,7 +92,7 @@ jobs:
         if: always()
         with: { name: "out-iphone-${{ matrix.part }}", path: out }
   web:
-    if: github.event_name != 'push' || !contains(github.event.head_commit.message, '[only iphone]')
+    if: github.event_name != 'push' || !(contains(github.event.head_commit.message, '[only iphone]') || contains(github.event.head_commit.message, '[alerts]'))
     runs-on: ubuntu-latest
     timeout-minutes: 120
     strategy: { fail-fast: false, matrix: { kind: [ui, push] } }

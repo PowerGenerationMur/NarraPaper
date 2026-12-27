@@ -1,12 +1,13 @@
 """Reads stories aloud. English: out/<key>.mp3, and out/en-<part>.json with the second at which every line starts.
 Arabic is slow to make, so its parts share out the lines, not the stories: out/<name>.flac. "join" then puts every story together whose lines are all there,
 and leaves the lines of the others in lines/ for the next run.
-Arabic: VoxCPM2 (Apache 2.0) in the voice of announcer.wav, which the same model made from a description (nobody's real voice).
+Arabic: VoxCPM2 (Apache 2.0) in the voice of the app's owner, who recorded it for this. The recording is sealed in announcer.sealed (seal.py) and opens with the secret SIGNING_KEY.
 He gets the vowel marks that two models agree on (arabic.py), reads every line up to three times, and the reading with the fewest wrong sounds stays (listen.py).
 American English: Kokoro, am_michael (Apache 2.0).
 Usage: voice.py LANG PART PARTS MINUTES, or voice.py join"""
-import glob, hashlib, json, os, re, shutil, subprocess, sys, time
+import glob, hashlib, json, os, re, shutil, subprocess, sys, tempfile, time
 import numpy as np
+import seal
 
 JOIN = sys.argv[1] == 'join'
 LANG = 'ar' if JOIN else sys.argv[1]
@@ -15,7 +16,6 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 # Raise a language's number to have its stories recorded again.
 VERSION = json.load(open(os.path.join(HERE, 'voice-version.json')))[LANG]
 AFTER_HEADLINE, AFTER_LINE = .7, .32
-PACE = 1.08
 
 def words(text):
     """What the voice should say. The Arabic voice misreads long figures, so it gets them as words."""
@@ -60,13 +60,15 @@ def arabic():
     from catt_tashkeel import CATTEncoderDecoder, CATTEncoderOnly
     from arabic import vowels
     from listen import Listener
+    voice = os.path.join(tempfile.mkdtemp(), 'announcer.flac')
+    seal.run('open', os.path.join(HERE, 'announcer.sealed'), voice)
     first, second, ear = CATTEncoderDecoder(), CATTEncoderOnly(), Listener()
     def one(x):
         letters, best, began = len(x), None, time.time()
         x = vowels(x, first.do_tashkeel(x, verbose=False), second.do_tashkeel(x, verbose=False))
         for seed in (1, 2, 3):
             torch.manual_seed(seed)
-            a = tidy(vox.generate(text=x, reference_wav_path=os.path.join(HERE, 'announcer.wav')))
+            a = tidy(vox.generate(text=x, reference_wav_path=voice))
             pace = letters / (len(a) / RATE)
             # A pace no announcer has means that words were lost or repeated.
             wrong = ear.wrong(x, a, RATE) + (0 if letters < 20 or 7 < pace < 19 else 1)
@@ -75,7 +77,7 @@ def arabic():
                 best = wrong, a
             if wrong < .16:
                 break
-        return quicker(best[1])
+        return flowing(best[1], .3 if '،' in x else .13)
     def say(line):
         out = []
         for x in pieces(words(line)):
@@ -88,10 +90,23 @@ def english():
     pipe = KPipeline(lang_code='a', repo_id='hexgrad/Kokoro-82M')
     return lambda x: np.concatenate([np.asarray(a) for _, _, a in pipe(x, voice='am_michael')])
 
-def quicker(a):
-    """A livelier pace at the same pitch."""
-    raw = subprocess.run(['ffmpeg', '-loglevel', 'error', '-f', 'f32le', '-ar', str(RATE), '-ac', '1', '-i', '-', '-af', f'atempo={PACE}', '-f', 'f32le', '-'], input=a.astype('<f4').tobytes(), capture_output=True, check=True).stdout
-    return np.frombuffer(raw, dtype='<f4')
+def flowing(a, longest):
+    """Long breath: a pause inside a sentence is no longer than this many seconds."""
+    n, keep, parts, start, i = RATE // 100, int(longest * 100), [], 0, 0
+    level = np.sqrt(np.mean(a[:len(a) // n * n].reshape(-1, n) ** 2, axis=1))
+    quiet, fade = level < max(.004, .07 * np.percentile(level, 90)), np.linspace(0, 1, n, dtype=np.float32)
+    while i < len(quiet):
+        j = i
+        while j < len(quiet) and quiet[j]:
+            j += 1
+        if j - i > keep and 0 < i and j < len(quiet):
+            parts.append(a[start * n:(i + keep // 2) * n])
+            start = j - (keep - keep // 2)
+        i = max(j, i + 1)
+    out = a[start * n:].copy()
+    for x in reversed(parts):  # The cut lies in silence, and is blended over a hundredth of a second.
+        out = np.concatenate([x[:-n], x[-n:] * (1 - fade) + out[:n] * fade, out[n:]])
+    return out
 
 def tidy(a):
     """One loudness for every line, and no silence at its ends."""

@@ -15,7 +15,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 # Raise a language's number to have its stories recorded again.
 VERSION = json.load(open(os.path.join(HERE, 'voice-version.json')))[LANG]
 AFTER_HEADLINE, AFTER_LINE = .7, .32
-PACE = 1.1
+PACE = 1.08
 
 def words(text):
     """What the voice should say. The Arabic voice misreads long figures, so it gets them as words."""
@@ -73,7 +73,7 @@ def arabic():
             print(f'{letters} letters, {pace:.0f} a second, {wrong:.0%} of the sounds differ, after {(time.time() - began) / len(a) * RATE:.0f} times its length', flush=True)
             if best is None or wrong < best[0]:
                 best = wrong, a
-            if wrong < .12:
+            if wrong < .16:
                 break
         return quicker(best[1])
     def say(line):

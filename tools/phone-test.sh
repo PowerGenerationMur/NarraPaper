@@ -126,7 +126,8 @@ adb shell pidof app.narrapaper || {
   exit 1
 }
 ! grep -q 'FATAL EXCEPTION' shots/log.txt || { echo "The app crashed"; exit 1; }
-! grep -q 'chromium.*Uncaught' shots/log.txt || { echo "The page has an error"; exit 1; }
+# An outlet's own page may have errors of its own; ours may not.
+! grep 'chromium.*Uncaught' shots/log.txt | grep -vE 'source: https?://' > /dev/null && ! grep -q 'chromium.*Uncaught.*source: https://appassets' shots/log.txt || { echo "The page has an error"; exit 1; }
 grep -q 'NP_SPEAKS en' shots/log.txt || { echo "No English was spoken"; failed=1; }
 ! grep -q 'NP_LOST' shots/log.txt || { echo "A recording did not play"; failed=1; }
 grep -q 'NP_SPEAKS ar' shots/log.txt || echo "::warning::No Arabic was spoken. The emulator may have no Arabic voice."

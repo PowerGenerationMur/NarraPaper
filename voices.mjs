@@ -4,3 +4,4 @@ const b=await fetch(U+'breaks/breaks.json').then(r=>r.json());console.log('LINK 
 console.log('LINK app',await fetch(U+'version.json').then(r=>r.text()))
 // again
 // again
+// again

@@ -2,6 +2,8 @@
 # Starts the test build on an iPhone simulator, lets iphone-test.js use the app, and takes the screenshots it asks for.
 set -eu
 app=$1; mkdir -p shots
+# The job's machine is small and the simulator fills it; searching its disk for Spotlight is work nobody needs.
+[ -z "${CI:-}" ] || sudo mdutil -a -i off > /dev/null 2>&1 || true
 id=$(xcrun simctl list devices available -j | python3 -c "
 import json,sys
 d=[(k,x) for k,v in json.load(sys.stdin)['devices'].items() if 'iOS' in k for x in v if x['name'].startswith('iPhone')]

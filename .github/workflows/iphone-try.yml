@@ -4,7 +4,7 @@ on: { push: { branches: [claude/charming-ride-ct23h5], paths: [.github/workflows
 permissions: { contents: read, statuses: write }
 jobs:
   try:
-    strategy: { fail-fast: false, matrix: { kind: [now-1, now-2, plain-1, plain-2, before-1] } }
+    strategy: { fail-fast: false, matrix: { kind: [now-1, now-2, now-3, now-4] } }
     runs-on: macos-26
     timeout-minutes: 30
     steps:

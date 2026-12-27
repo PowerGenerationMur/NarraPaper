@@ -5,12 +5,12 @@ import { heads } from './feeds.mjs'; import { who } from './who.mjs';
 const [app, a, b] = process.argv.slice(2), first = +a, count = +b, ID = 'app.narrapaper', PAGE = readFileSync('tools/users/page.js', 'utf8'), sleep = ms => new Promise(r => setTimeout(r, ms)); mkdirSync('out', { recursive: true });
 const sim = (...x) => execFileSync('xcrun', ['simctl', ...x], { encoding: 'utf8', timeout: 300000, stdio: ['ignore', 'pipe', 'pipe'] });
 const all = Object.entries(JSON.parse(sim('list', 'devices', 'available', '-j')).devices).filter(([k]) => /iOS/.test(k)).sort(([x], [y]) => y.localeCompare(x, 'en', { numeric: true }))[0][1];
-const KINDS = [/Pro Max/, /^iPhone (SE|\d+e)|mini/, /^iPhone \d+$|Air/, /^iPad/], phone = all.find(d => KINDS[Math.floor(first / count) % 4].test(d.name)) || all.find(d => /^iPhone/.test(d.name)); console.log('On ' + phone.name);
+const KINDS = [/Pro Max/, /^iPhone \d+$/, /Air/, /Pro$/], phone = all.find(d => KINDS[Math.floor(first / count) % 4].test(d.name)) || all.find(d => /^iPhone/.test(d.name)); console.log('On ' + phone.name);
 sim('boot', phone.udid); execFileSync('xcrun', ['simctl', 'bootstatus', phone.udid, '-b'], { stdio: 'ignore', timeout: 1500000 }); // The first start of a simulator can take ten minutes.
 const script = u => `(async()=>{if(window.NP_ME)return;window.NP_ME=${JSON.stringify(u)};${PAGE};const say=r=>console.log('NP_STEP '+JSON.stringify(r)),go=async(n,...a)=>say(await NP_U.run(n,...a));
  if(localStorage.getItem('test')){await go('news');await go('kept');await go('alertsOff');console.log('NP_DONE');return}
  for(const n of['news','language','noOverflow','alertsAsk','alertsOn','alertsMode'])await go(n);
- for(let i=0;i<4;i++){Native.check();await new Promise(r=>setTimeout(r,2500))}
+ for(let i=0;i<4;i++){Native.check();await new Promise(r=>setTimeout(r,5000))}
  await NP_U.run('related');console.log('NP_PICTURE a');await new Promise(r=>setTimeout(r,1500));
  for(const n of NP_U.CORE){await go(n);if(n==='photo')console.log('NP_PICTURE b')}
  Native.turn('side');await new Promise(r=>setTimeout(r,2500));await go('turned');console.log('NP_PICTURE c');await new Promise(r=>setTimeout(r,1500));Native.turn('up');await new Promise(r=>setTimeout(r,1500));

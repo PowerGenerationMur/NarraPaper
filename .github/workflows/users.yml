@@ -44,6 +44,7 @@ jobs:
           emulator-options: -no-window -gpu swangle_indirect -no-snapshot -noaudio -no-boot-anim
           script: |
             node tools/users/feeds.mjs > feeds.log 2>&1 &
+            for i in $(seq 120); do grep -q 'feeds ready' feeds.log && break; sleep 1; done
             adb install test.apk && adb shell settings put global hide_error_dialogs 1 && adb shell settings put secure immersive_mode_confirmations confirmed
             node tools/users/android.mjs $((${{ matrix.part }} * EACH)) $EACH
             cat feeds.log
@@ -65,7 +66,8 @@ jobs:
     if: github.event_name != 'push' || !contains(github.event.head_commit.message, '[not iphone]')
     runs-on: macos-26
     timeout-minutes: 150
-    strategy: { fail-fast: false, matrix: { part: [0, 1, 2, 3] } }
+    env: { EACH: "10" }
+    strategy: { fail-fast: false, matrix: { part: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] } }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: |
@@ -73,7 +75,7 @@ jobs:
           xcodebuild -quiet -project ios/NarraPaper.xcodeproj -target NarraPaper -sdk iphonesimulator -configuration Debug SYMROOT="$PWD/build" CODE_SIGNING_ALLOWED=NO build
       - run: |
           node tools/users/feeds.mjs > feeds.log 2>&1 &
-          sleep 1; node tools/users/iphone.mjs build/Debug-iphonesimulator/NarraPaper.app $((${{ matrix.part }} * EACH)) $EACH; cat feeds.log
+          for _ in $(seq 120); do grep -q 'feeds ready' feeds.log && break; sleep 1; done; cat feeds.log; node tools/users/iphone.mjs build/Debug-iphonesimulator/NarraPaper.app $((${{ matrix.part }} * EACH)) $EACH; cat feeds.log
       # A small contact sheet in the log, so that the pictures can be seen without downloading anything.
       - if: always()
         run: |
@@ -102,7 +104,7 @@ jobs:
       - run: |
           node tools/users/patch.mjs iphone
           node tools/users/feeds.mjs > feeds.log 2>&1 &
-          sleep 1; node tools/build-web.mjs; node tools/users/web.mjs ${{ matrix.kind }} $((EACH * 4)); cat feeds.log
+          for _ in $(seq 120); do grep -q 'feeds ready' feeds.log && break; sleep 1; done; node tools/build-web.mjs; node tools/users/web.mjs ${{ matrix.kind }} $((EACH * 4)); cat feeds.log
       # A small contact sheet in the log, so that the pictures can be seen without downloading anything.
       - if: always()
         run: |

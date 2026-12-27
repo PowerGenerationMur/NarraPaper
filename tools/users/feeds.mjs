@@ -24,10 +24,12 @@ export const add = (url, text, now) => { const x = fake(url, now); if (!x) retur
 const kept = new Map();
 export async function feed(url) {
   let k = kept.get(url);
-  if (!k || Date.now() - k.at > 10 * min) kept.set(url, k = { at: Date.now(), text: (async () => { for (let i = 0; ; i++) try { const r = await fetch(url, { headers: { 'user-agent': 'Mozilla/5.0 (Android) NarraPaper/1.0' }, signal: AbortSignal.timeout(12000) }); if (!r.ok) throw Error('HTTP ' + r.status); return await r.text() } catch (e) { if (i) { console.log('OUTLET FAILED ' + url + ' ' + (e.cause?.code || e.message)); return null } } })() });
+  if (!k || Date.now() - k.at > 10 * min) kept.set(url, k = { at: Date.now(), text: (async () => { for (let i = 0; ; i++) try { const r = await fetch(url, { headers: { 'user-agent': 'Mozilla/5.0 (Android) NarraPaper/1.0' }, signal: AbortSignal.timeout(12000) }); if (!r.ok) throw Error('HTTP ' + r.status); return await r.text() } catch (e) { if (i) { console.log('OUTLET FAILED ' + url + ' ' + (e.cause?.code || e.message)); kept.delete(url); return null } } })() });
   return add(url, await k.text, Date.now());
 }
-if (import.meta.url === pathToFileURL(process.argv[1]).href) createServer(async (q, r) => {
+/* The test computer's own connection is slow at first, so every outlet is asked before the first user comes. */
+const warm = async () => { const { readFileSync } = await import('node:fs'), all = JSON.parse(readFileSync('app/src/main/assets/feeds.json', 'utf8')).map(f => new URL(f.url).searchParams.get('u') || f.url); for (let i = 0; i < 5; i++) { await Promise.all(all.map(feed)); if (all.every(u => kept.has(u))) break; await new Promise(r => setTimeout(r, 5000)) } console.log(`${all.filter(u => kept.has(u)).length} of ${all.length} outlets answer`) };
+if (import.meta.url === pathToFileURL(process.argv[1]).href) await warm(), createServer(async (q, r) => {
   const u = new URL(q.url, 'http://x'), send = (s, t, b) => { r.writeHead(s, { 'content-type': t }); r.end(b) };
   if (u.pathname === '/version.json') return send(200, 'application/json', '{"code":1}');
   if (u.pathname !== '/f') return send(404, 'text/plain', '');

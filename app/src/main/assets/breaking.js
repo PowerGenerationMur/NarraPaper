@@ -155,10 +155,10 @@ var NPBreaking = (() => {
       return /^https:/.test(url) && h && !isNaN(time) ? { id: hash(url.split('?')[0]), h, lead, lang: f.lang, name: f.name, show: f[f.lang], trust: !!f.agreed, url, time, home: f.region === 'iraq' && local(h, (e.match(/<category[\s>][\s\S]*?<\/category>/g) || []).map(plain).join(' ')) } : null;
     }).filter(Boolean);
   }
-  /* What a notification says above the headline. */
+  /* What a notification says above the headline: the authority that announced it, if one did. The outlet is named at the end of the story itself. */
   const title = (x, lang) => {
-    const ar = lang === 'ar', from = x.show || x.name, more = x.outlets.length > 1 ? ' +' + (x.outlets.length - 1) : '', who = x.by && x.iraq ? x.by[lang] : '';
-    return (x.notice ? (ar ? 'إعلان رسمي · ' : 'Official · ') + who : (ar ? 'عاجل · ' : 'Breaking · ') + (who || from + more)).slice(0, 90) + (who && x.trust ? ' · ' + from : '');
+    const ar = lang === 'ar', who = x.by && x.iraq ? ' · ' + x.by[lang] : '';
+    return ((x.notice ? (ar ? 'إعلان رسمي' : 'Official') : ar ? 'خبر عاجل' : 'Breaking news') + who).slice(0, 90);
   };
   /* One background check. pages: [{feed, text}] of both languages, told: headlines already sent, [{h, at}].
      mode: off, world (Iraq and the world), anything else is Iraq alone. Answers with every new and confirmed event, the gravest first, at most three at once: the next check brings the rest. */

@@ -60,17 +60,23 @@ for ms in 200 400 800; do was=$(moved); adb shell input swipe 900 800 150 800 $m
 snap 2-swiped
 [ "$(moved)" -gt 0 ] || { echo "Swiping did not move the news"; failed=1; }
 save() {
-  tap "Save this story as a photo" && sleep 6 && snap 3-saved || return 1
+  tap "Read the full story" && sleep 2 && snap 2b-story || return 1
+  # The button stands at the end of the story.
+  tap "Save this story as a photo" || { for _ in $(seq 6); do adb shell input swipe 540 1700 540 400 120; done; sleep 2; tap "Save this story as a photo"; } || return 1
+  sleep 6; snap 3-saved; adb shell input keyevent BACK; sleep 1; adb shell input keyevent BACK; sleep 1
   adb shell content query --uri content://media/external/images/media --projection _display_name:relative_path | tee shots/photos.txt
   grep -q 'NarraPaper-' shots/photos.txt || { echo "No photo was saved"; return 1; }
 }
 step save || failed=1
+# A tap on the app's name opens the page about it.
+about() { tap "NarraPaper, about the app" && sleep 2 && snap 3b-about && tap "Contact the developer" && sleep 1 && snap 3c-contact && adb shell input keyevent BACK; }
+step about || { echo "The page about the app did not open"; failed=1; }
 sleep 5
 english() { tap "Reading options" && sleep 2 && snap 4-options && tap "Read" && sleep 5 && snap 5-reading; }
 step english || failed=1
 adb shell input keyevent BACK; sleep 2; snap 6-back
 # The second try may find the app in Arabic already.
-arabic() { tap "عربي" || true; sleep 2; tap "خيارات القراءة" && sleep 2 && snap 7-arabic && tap "اقرأ" && sleep 6 && snap 8-arabic; }
+arabic() { tap "عربي" || true; sleep 2; tap "خيارات القراءة" && sleep 2 && snap 7-arabic && { tap "اقرأ" || adb logcat -d | grep -q "NP_SPEAKS ar"; } && sleep 6 && snap 8-arabic; }
 step arabic || failed=1
 # On its side the phone becomes an old radio.
 side() {
@@ -103,12 +109,12 @@ spoken() { adb logcat -d | grep -c 'with the announcer' || true; }
 announcer() {
   s=$(adb logcat -d | grep -o 'NP_RECORDED .*' | tail -1 | sed 's/^NP_RECORDED //; s/", source.*//' | tr -d '\r'); [ -n "$s" ] || { echo "::warning::No story here has a recording yet."; return 0; }
   adb shell input keyevent HOME; sleep 1; adb shell "am start -W -n app.narrapaper/.MainActivity --es story '$s'"; sleep 4
-  # The story opens as text, over the radio.
-  was=$(spoken); tap "Reading options" && sleep 2 && { tap "Read" || tap "Continue" || { snap d-announcer; false; }; } && sleep 8 && [ "$(spoken)" -gt "$was" ]
+  # The story opens as text, over the radio. A break may come first, and it can't be passed.
+  was=$(spoken); tap "Reading options" && sleep 2 && { tap "Read" || tap "Continue" || { snap d-announcer; false; }; } && for _ in $(seq 20); do sleep 2; [ "$(spoken)" -gt "$was" ] && return 0; done; return 1
 }
 step announcer || { echo "The announcer did not speak"; failed=1; }
 adb logcat -d > shots/log.txt
-grep -E 'NP_RECORDINGS|NP_LOST|NP_SPEAKS|NP_WORD|NP_PHOTO|NP_VOICES|NP_AT|chromium.*Uncaught' shots/log.txt || true
+grep -E 'NP_RECORDINGS|NP_LOST|NP_SPEAKS|NP_BREAK|NP_WORD|NP_PHOTO|NP_VOICES|NP_AT|chromium.*Uncaught' shots/log.txt || true
 # A small contact sheet in the log, so the result can be seen without downloading anything.
 pip install -q pillow && python3 - <<'P'
 import base64, glob, io

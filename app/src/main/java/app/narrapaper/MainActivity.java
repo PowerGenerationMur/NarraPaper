@@ -15,6 +15,7 @@ import android.media.AudioAttributes;
 import android.media.AudioFocusRequest;
 import android.media.AudioManager;
 import android.net.Uri;
+import android.net.http.HttpResponseCache;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
@@ -45,6 +46,7 @@ import android.widget.ProgressBar;
 import android.widget.TextView;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
+import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -100,6 +102,8 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        // A feed that has not changed since the last look is not sent again.
+        try { HttpResponseCache.install(new File(getCacheDir(), "http"), 24_000_000); } catch (IOException ignored) { }
         web = new WebView(this);
         root = new FrameLayout(this);
         root.addView(web);
@@ -397,7 +401,7 @@ public class MainActivity extends Activity {
         public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
             if (!HOST.equals(r.getUrl().getHost())) return null;
             String p = String.valueOf(r.getUrl().getPath()).substring(1);
-            String type = p.endsWith(".html") ? "text/html" : p.endsWith(".js") ? "text/javascript" : p.endsWith(".json") ? "application/json" : p.endsWith(".css") ? "text/css" : p.endsWith(".woff2") ? "font/woff2" : "application/octet-stream";
+            String type = p.endsWith(".html") ? "text/html" : p.endsWith(".js") ? "text/javascript" : p.endsWith(".json") ? "application/json" : p.endsWith(".css") ? "text/css" : p.endsWith(".woff2") ? "font/woff2" : p.endsWith(".svg") ? "image/svg+xml" : p.endsWith(".webp") ? "image/webp" : "application/octet-stream";
             try {
                 return new WebResourceResponse(type, "utf-8", getAssets().open(p));
             } catch (IOException e) {
@@ -411,6 +415,7 @@ public class MainActivity extends Activity {
             if (HOST.equals(u.getHost())) return false;
             if ("https".equals(u.getScheme())) read(u);
             else if ("mailto".equals(u.getScheme())) open(new Intent(Intent.ACTION_SENDTO, u));
+            else if ("tel".equals(u.getScheme())) open(new Intent(Intent.ACTION_DIAL, u));
             return true;
         }
     }

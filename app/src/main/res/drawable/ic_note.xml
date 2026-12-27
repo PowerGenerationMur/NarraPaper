@@ -1,9 +1,7 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="48" android:viewportHeight="48">
-    <group android:scaleX="0.76" android:scaleY="0.76" android:translateX="-17.040" android:translateY="-16.584">
-        <path android:fillColor="#ffffff" android:pathData="M52.60,23.30C51.29,25.85 49.32,27.38 45.71,29.93C39.48,34.27 36.20,38.09 36.20,41.91C36.20,44.72 37.02,47.02 38.50,48.80L52.60,48.80zM55.40,23.30C56.71,25.85 58.68,27.38 62.29,29.93C68.52,34.27 71.80,38.09 71.80,41.91C71.80,44.72 70.98,47.02 69.50,48.80L55.40,48.80z" />
-        <path android:fillColor="#ffffff" android:pathData="M32.2,50.6h43.6v2.1h-43.6z" />
-        <path android:fillColor="#ffffff" android:pathData="M32.2,55.2h8.6L52.6,71.4V55.2H61.2V82.2H52.6L40.800000000000004,66.0V82.2H32.2z" />
-        <path android:fillColor="#ffffff" android:fillType="evenOdd" android:pathData="M60.2,55.2H64.91a10.6,10.6 0 0 1 0,21.2H60.2zM60.21,65.80a5,5 0 1 1 10,0a5,5 0 1 1 -10,0z" />
-        <path android:strokeColor="#ffffff" android:strokeWidth="1.9" android:strokeLineCap="round" android:pathData="M65.21,65.80l2.4,-2.9" />
+    <group android:scaleX="0.118" android:scaleY="0.118" android:translateX="-6.208" android:translateY="-0.308">
+        <path android:fillColor="#ffffff" android:fillType="evenOdd" android:pathData="M247.0,36.0C235.4,51.8 207.2,66.5 170.6,88.0C114.2,119.6 81.0,155.8 81.0,201.0C81.0,228.1 86.8,248.4 97.6,262.0L247.0,262.0zM130,136H162.3L203,200.5V136H230V240H197.7L157,175.5V240H130z" />
+        <path android:fillColor="#ffffff" android:fillType="evenOdd" android:pathData="M265.0,36.0C276.6,51.8 304.8,66.5 341.4,88.0C397.8,119.6 431.0,155.8 431.0,201.0C431.0,228.1 425.2,248.4 414.4,262.0L265.0,262.0zM284,136H345.76a32.24,32.24 0 0 1 0,64.48H311V240H284zM311,161.4V175.1H345.8a6.9,6.9 0 0 0 0,-13.7z" />
+        <path android:fillColor="#ffffff" android:fillType="evenOdd" android:pathData="M94,272H418a20,20 0 0 1 20,20V356a20,20 0 0 1 -20,20H94a20,20 0 0 1 -20,-20V292a20,20 0 0 1 20,-20zM85,324a37,37 0 1 1 74,0a37,37 0 1 1 -74,0zM353,324a37,37 0 1 1 74,0a37,37 0 1 1 -74,0zM188,292H324a12,12 0 0 1 12,12V344a12,12 0 0 1 -12,12H188a12,12 0 0 1 -12,-12V304a12,12 0 0 1 12,-12zM97.58,324a24.42,24.42 0 1 1 48.84,0a24.42,24.42 0 1 1 -48.84,0zM365.58,324a24.42,24.42 0 1 1 48.84,0a24.42,24.42 0 1 1 -48.84,0z" />
     </group>
 </vector>

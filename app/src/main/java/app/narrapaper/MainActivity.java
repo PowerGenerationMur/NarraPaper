@@ -7,7 +7,9 @@ import android.content.ContentValues;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
+import android.content.res.ColorStateList;
 import android.content.res.Configuration;
+import android.graphics.Bitmap;
 import android.graphics.drawable.GradientDrawable;
 import android.media.AudioAttributes;
 import android.media.AudioFocusRequest;
@@ -29,6 +31,7 @@ import android.view.View;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.RenderProcessGoneDetail;
+import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
@@ -38,6 +41,7 @@ import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.ProgressBar;
 import android.widget.TextView;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -75,6 +79,9 @@ public class MainActivity extends Activity {
     static volatile String failed;
     private FrameLayout root;
     private LinearLayout update;
+    /** The screen with an outlet's own page, and that page. */
+    private LinearLayout site;
+    private WebView page;
     private int newest;
     private long asked;
     private boolean installing, later;
@@ -147,6 +154,7 @@ public class MainActivity extends Activity {
     private void demand() {
         if (update == null) {
             pause();
+            shut();
             web.setVisibility(View.INVISIBLE);
             update = new LinearLayout(this);
             update.setOrientation(LinearLayout.VERTICAL);
@@ -228,6 +236,7 @@ public class MainActivity extends Activity {
     protected void onNewIntent(Intent i) {
         super.onNewIntent(i);
         story(i);
+        if (story != null) shut();
         if (loaded) openStory();
     }
 
@@ -323,6 +332,7 @@ public class MainActivity extends Activity {
     @Override
     public void onBackPressed() {
         if (update != null) { super.onBackPressed(); return; }
+        if (site != null) { if (page.canGoBack()) page.goBack(); else shut(); return; }
         // The page closes its top screen, or answers false when there is nothing left to close.
         web.evaluateJavascript("!!(window.NP_BACK&&NP_BACK())", r -> { if (!"true".equals(r)) super.onBackPressed(); });
     }
@@ -368,6 +378,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        shut();
         tts.shutdown();
         audio.abandonAudioFocusRequest(focus);
         pool.shutdownNow();
@@ -410,14 +421,81 @@ public class MainActivity extends Activity {
         }
     }
 
-    /** The outlet's own page, in the phone's browser but inside this app (a "custom tab"): one tap on the cross comes back to the story. */
+    /** The outlet's own page, on a screen of the app itself, never in another app. That screen shares nothing with ours: it can't reach the phone or the news. */
     private void read(Uri u) {
-        Bundle none = new Bundle();
-        none.putBinder("android.support.customtabs.extra.SESSION", null);
-        open(new Intent(Intent.ACTION_VIEW, u).putExtras(none)
-            .putExtra("android.support.customtabs.extra.TOOLBAR_COLOR", 0xFF3A2114)
-            .putExtra("android.support.customtabs.extra.TITLE_VISIBILITY", 1));
-        Log.i("NarraPaper", "NP_READER");
+        shut();
+        float d = getResources().getDisplayMetrics().density;
+        site = new LinearLayout(this);
+        site.setOrientation(LinearLayout.VERTICAL);
+        site.setBackgroundColor(0xff2c1408);
+        site.setClickable(true);
+        LinearLayout bar = new LinearLayout(this);
+        bar.setGravity(Gravity.CENTER_VERTICAL);
+        bar.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+        bar.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[] {0xff8a5230, 0xff61331a}));
+        TextView back = new TextView(this), where = new TextView(this);
+        back.setText("‹  NarraPaper");
+        back.setTextSize(18);
+        back.setTypeface(null, android.graphics.Typeface.BOLD);
+        back.setTextColor(0xffecca93);
+        back.setGravity(Gravity.CENTER_VERTICAL);
+        back.setPadding((int) (18 * d), 0, (int) (18 * d), 0);
+        back.setContentDescription("Back to NarraPaper  العودة إلى الأخبار");
+        back.setOnClickListener(v -> shut());
+        where.setText(u.getHost());
+        where.setTextSize(14);
+        where.setTextColor(0xfff3dfc0);
+        where.setSingleLine(true);
+        where.setGravity(Gravity.CENTER_VERTICAL | Gravity.RIGHT);
+        where.setPadding(0, 0, (int) (18 * d), 0);
+        bar.addView(back, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, (int) (54 * d)));
+        bar.addView(where, new LinearLayout.LayoutParams(0, (int) (54 * d), 1));
+        site.addView(bar);
+        ProgressBar line = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+        line.setProgressTintList(ColorStateList.valueOf(0xffecca93));
+        site.addView(line, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, (int) (3 * d)));
+        page = new WebView(this);
+        WebSettings s = page.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
+        s.setAllowFileAccess(false);
+        s.setAllowContentAccess(false);
+        s.setLoadWithOverviewMode(true);
+        s.setUseWideViewPort(true);
+        s.setBuiltInZoomControls(true);
+        s.setDisplayZoomControls(false);
+        page.setWebChromeClient(new WebChromeClient() {
+            @Override public void onProgressChanged(WebView v, int n) { line.setProgress(n); line.setVisibility(n < 100 ? View.VISIBLE : View.INVISIBLE); }
+        });
+        page.setWebViewClient(new WebViewClient() {
+            @Override public void onPageStarted(WebView v, String url, Bitmap icon) { where.setText(Uri.parse(url).getHost()); }
+            @Override public void onPageFinished(WebView v, String url) { Log.i("NarraPaper", "NP_READER " + Uri.parse(url).getHost()); }
+            @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail gone) { shut(); return true; }
+            @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
+                Uri to = r.getUrl();
+                if ("https".equals(to.getScheme())) return false;
+                // An old address is asked for safely; what would open another app stays closed.
+                if ("http".equals(to.getScheme()) && r.isForMainFrame()) v.loadUrl(to.buildUpon().scheme("https").build().toString());
+                return true;
+            }
+        });
+        site.addView(page, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1));
+        web.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+        root.addView(site);
+        page.requestFocus();
+        page.loadUrl(u.toString());
+    }
+
+    /** Back to the story. */
+    private void shut() {
+        if (site == null) return;
+        root.removeView(site);
+        page.destroy();
+        site = null;
+        page = null;
+        web.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);
+        web.requestFocus();
+        Log.i("NarraPaper", "NP_SHUT");
     }
 
     private void open(Intent i) {

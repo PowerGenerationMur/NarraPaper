@@ -13,9 +13,9 @@
 :root[data-theme=dark]{color-scheme:dark;--bg:#1f1108;--ink:#f8e6bd;--mute:#cbae80;--soft:#341d0f;--line:#54341c;--acc:#f0a93c;--onacc:#231004;--hot:#ff7a55;--shade:#000000a0}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
-html,body{height:100%;margin:0;overflow:hidden}
+html,body{height:100%;margin:0;overflow:hidden}body{position:fixed;inset:0;width:100%;height:auto}
 body{background:#1a0d06;color:var(--ink);font:400 16px/1.5 var(--f)}
-button,select,input{font:500 15px/1.2 var(--f);color:inherit}
+button,select,input{font:500 16px/1.2 var(--f);color:inherit}
 button{min-height:44px;border:0;background:none;padding:8px 14px;border-radius:10px;cursor:pointer}
 button:disabled{opacity:.32;cursor:default}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
@@ -508,6 +508,15 @@ function loud(v){v=Math.max(0,Math.min(1,v));if(v===vol)return;if(Math.floor(v*1
  if(window.Native?.volume)Native.volume(vol);else{mem.set('vol',vol);if(mode==='play'&&au&&!au.paused)level();else if(mode==='play'){clearTimeout(volT);volT=setTimeout(()=>{if(mode==='play'){hush();play()}},250)}}}
 knob($('kp'),d=>loud(vol+d/270),power,null,realVol);$('kp').onkeydown=$('kt').onkeydown=e=>{const d={ArrowUp:1,ArrowRight:1,ArrowDown:-1,ArrowLeft:-1}[e.key];if(!d)return;e.preventDefault();e.stopPropagation();if(e.currentTarget.id==='kp'){realVol();loud(vol+d/15)}else dial(d)};
 addEventListener('resize',()=>{lay();setTimeout(lay,200)});
+/* An iPhone turned on its side and back can leave the whole page some 59 pixels off: it looks right, but every tap lands beside its button. So the page goes back to its place
+   after every turn, and at the first touch if it still is not there. */
+{const V=window.visualViewport,D=document.documentElement,P=document.body,view=document.querySelector('meta[name=viewport]'),cover=view.content,typing=()=>/^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName);
+const astray=()=>Math.abs(scrollX)+Math.abs(scrollY)+D.scrollTop+P.scrollTop>0||Math.abs(D.getBoundingClientRect().top)>.5||!!V&&Math.abs(V.scale-1)<.01&&Math.abs(V.offsetTop)+Math.abs(V.offsetLeft)>.5;
+function home(must){if(typing()||!must&&!astray())return;D.style.overflow='visible';D.style.height='calc(100% + 2px)';scrollTo(0,1);scrollTo(0,0);D.style.overflow=D.style.height='';D.scrollTop=P.scrollTop=0;
+ if(must&&astray()){view.content=cover.replace(',viewport-fit=cover','');requestAnimationFrame(()=>{view.content=cover;scrollTo(0,0)});console.log('NP_ASTRAY '+scrollY+' '+(V?V.offsetTop:0))}}
+if(!window.Native){let turns=[],till=0,size='';const turn=must=>{if(must)till=Date.now()+2500;turns.forEach(clearTimeout);turns=[60,350,900,1800].map(t=>setTimeout(()=>{home(Date.now()<till);const z=innerWidth+'x'+innerHeight;if(z!==size){size=z;lay()}},t))};let was=innerWidth>innerHeight;
+ addEventListener('orientationchange',()=>turn(true));addEventListener('resize',()=>{const x=innerWidth>innerHeight;if(x!==was){was=x;turn(true)}else turn()});V?.addEventListener('resize',()=>turn());addEventListener('pageshow',()=>turn());addEventListener('focusout',()=>turn());
+ addEventListener('touchstart',()=>home(),{capture:true,passive:true})}}
 /* A swipe over the photo or the words turns to another story. */
 for(const e of[$('pic'),$('said')]){let a=null;e.addEventListener('touchstart',x=>{a=x.touches.length===1?[x.touches[0].clientX,x.touches[0].clientY]:null},{passive:true});e.addEventListener('touchend',x=>{if(!a)return;const dx=x.changedTouches[0].clientX-a[0],dy=x.changedTouches[0].clientY-a[1];a=null;if(Math.abs(dx)>40&&Math.abs(dx)>1.4*Math.abs(dy)){if(x.cancelable)x.preventDefault();dial((dx<0?1:-1)*(L==='ar'?-1:1))}})}
 

@@ -499,7 +499,7 @@ public class Car extends MediaBrowserService {
     /* ---------- the phone keeps it alive while it speaks ---------- */
 
     private void raise() {
-        if (front) return;
+        if (front || !want) return;
         try {
             startForegroundService(new Intent(this, Car.class));
             if (Build.VERSION.SDK_INT >= 29) startForeground(7, note(), ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK); else startForeground(7, note());

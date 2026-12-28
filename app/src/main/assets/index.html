@@ -168,7 +168,7 @@ h1{position:relative;flex:none;font-size:21px;line-height:1}h1 button{display:bl
 </style>
 </head>
 <body>
-<section id="hello" role="dialog" aria-modal="true" aria-label="NarraPaper" dir="ltr" hidden><canvas aria-hidden="true"></canvas><div id="hr"></div><p id="hp"></p></section><script>/* before anything is drawn */if(window.Native||window.NP_WEB)try{if(!sessionStorage.getItem('np-hi')&&!/alert=/.test(location.hash))document.getElementById('hello').hidden=false}catch(e){}</script>
+<section id="hello" role="dialog" aria-modal="true" aria-label="NarraPaper" dir="ltr" hidden><canvas aria-hidden="true"></canvas><div id="hr"></div><p id="hp"></p></section><script>/* before anything is drawn *//* nor while the car's radio is speaking */if((window.Native&&!window.Native.carSpeaks?.())||window.NP_WEB)try{if(!sessionStorage.getItem('np-hi')&&!/alert=/.test(location.hash))document.getElementById('hello').hidden=false}catch(e){}</script>
 <main id="radio" dir="ltr"><button id="tick" class="brass" hidden><span></span><i id="clock"></i></button><p class="gad g1" dir="ltr" lang="en" aria-hidden="true">Ads. Will be here...</p><header class="top"><h1><button id="name">NarraPaper</button><svg class="cap" viewBox="0 0 120 22" preserveAspectRatio="none" aria-hidden="true"><path d="M3 9C2 4 9 2 14 4 20-1 30 0 36 3 44-1 54 0 60 3 68-1 80 0 86 3 93-1 104 0 108 4 114 2 119 5 117 10 116 14 111 12 109 12 107 18 102 17 100 12 95 11 92 13 88 12 86 21 79 20 77 12 70 11 66 14 60 12 57 17 52 16 50 12 44 11 41 13 37 12 35 19 28 19 26 12 21 11 19 14 14 13 11 15 4 14 3 9z"/></svg><svg id="hat" viewBox="0 0 34 31" aria-hidden="true"><path fill="#c4241a" d="M6 22C7 10 14 3 22 4c6 1 9 6 9 12l-4 1c-1-3-3-5-5-5 2 3 4 7 5 10z"/><rect x="3" y="20" width="26" height="8" rx="4" fill="#fff"/><circle cx="29" cy="18" r="4" fill="#fff"/></svg></h1><p id="day"></p><select id="edition" hidden></select><button id="fresh" class="i" hidden><svg viewBox="0 0 24 24"><path d="M20 11.500A8 8 0 1 0 18 17.500M20.500 5.500v6h-6"/></svg></button><button id="look" class="i"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.500"/><path d="M16 16l4.500 4.500"/></svg></button><i id="load" aria-hidden="true"></i><svg id="lamps" viewBox="0 0 360 20" preserveAspectRatio="none" aria-hidden="true"></svg></header>
 <button id="pic" class="brass"><div></div></button>
 <p class="gad g2" dir="ltr" lang="en" aria-hidden="true">Ads. Will be here...</p>
@@ -310,7 +310,8 @@ function level(){if(!au||window.Native)return;const v=heardAs(vol);if(!FIXED){au
  if(!gain&&v<1)try{ac??=new(window.AudioContext||window.webkitAudioContext)();if(ac.state!=='running')return void ac.resume?.().then(()=>{if(ac.state==='running')level()},()=>{});try{navigator.audioSession.type='playback'}catch{}const g=ac.createGain();ac.createMediaElementSource(au).connect(g);g.connect(ac.destination);gain=g;ac.onstatechange=()=>{if(ac.state!=='running'&&!document.hidden&&!au.paused)awaken()}}catch{}
  if(gain){if(ac.state!=='running')ac.resume?.();gain.gain.value=v}}
 /* Plays the recording from line a, word w0, to the start of line b. The time each line starts is known; the words in it are counted out. */
-function announce(a,w0,b,c,my){return new Promise((ok,no)=>{const cost=x=>x.n+1+(x.stop?5:0),fs=lines.map((_,i)=>{const f=flow(i,0,i+1);let n=0;for(const x of f){x.at=n;n+=cost(x)}const len=c.t[i+1]-c.t[i]-(i?.32:.7);f.forEach(x=>x.at=c.t[i]+x.at/n*len);return f});
+const times=c=>lines.map((_,i)=>{const f=flow(i,0,i+1),cost=x=>x.n+1+(x.stop?5:0);let n=0;for(const x of f){x.at=n;n+=cost(x)}const len=c.t[i+1]-c.t[i]-(i?.32:.7);f.forEach(x=>x.at=c.t[i]+x.at/n*len);return f});
+function announce(a,w0,b,c,my){return new Promise((ok,no)=>{const fs=times(c);
  const src=LIVE.clipUrl(c.k,c.at),from=fs[a][w0]?.at??c.t[a];let begun=false,seen=performance.now(),last=-1,over=false;
  const stop=(f,x)=>{if(over)return;over=true;clearInterval(timer);au.onended=au.onerror=au.onpause=au.onloadedmetadata=null;f(x)};
  au.onpause=()=>{if(my===run&&begun&&au.paused&&!au.ended)stop(no,Error('paused'))};au.onended=()=>stop(ok);au.onerror=()=>stop(no,Error('no recording'));
@@ -346,7 +347,7 @@ function piece(p,my,from,all,main){return new Promise(ok=>{let last=-1,seen=perf
  level();au.src=LIVE.breakUrl(p.src);au.defaultPlaybackRate=au.playbackRate=1;au.play().catch(e=>{if(my!==run||e.name==='AbortError')return;if(e.name==='NotAllowedError')hold();else lost()})})}
 /* False when the break was cut short, for example because the app was closed. */
 async function interlude(){const x=br[L];hush();const my=run,n=+mem.get('breaks',0)||0,b=x[n%x.length],ads=(br.ads||[]).filter(a=>(!a.lang||a.lang===L)&&!(Date.parse(a.until)<Date.now())),ad=ads[n%(ads.length||1)],main=ad||br.music,parts=[b.open,main,b.back].filter(Boolean),sum=parts.reduce((s,p)=>s+(p.sec||5),0),e=$('ad');
- brk={go(){}};awake(true,true);set('play');toast();e.dir=L==='ar'?'rtl':'ltr';e.lang=L;e.style.setProperty('--p',0);
+ brk={go(){},say:b.open.say};awake(true,true);set('play');toast();e.dir=L==='ar'?'rtl':'ltr';e.lang=L;e.style.setProperty('--p',0);
  const see=ad?.video?`<video src="${esc(LIVE.breakUrl(ad.video))}" muted autoplay loop playsinline></video>`:ad?.image?`<img src="${esc(LIVE.breakUrl(ad.image))}" alt="${esc(ad.name)}">`:ad?`<div class="adx"><span>${esc(ad.name)}</span></div>`:AD('');
  e.innerHTML=`<div id="adv">${okUrl(ad?.url)?`<a href="${esc(ad.url)}" target="_blank" rel="noopener sponsored">${see}</a>`:see}</div><div id="adt"><p class="rq"><span>${t.brk}</span><span id="left"></span></p><h2>${b.open.say.split(/\s+/).map(w=>`<span>${esc(w)}</span>`).join(' ')}</h2><i></i><button class="go" hidden>${t.cont}</button></div>`;e.querySelector('.go').onclick=()=>brk?.go();
  onAir(null);e.hidden=false;if(full)$('page').scrollTop=0;seat();shield(true);console.log('NP_BREAK '+(ad?.name||'music'));
@@ -363,7 +364,7 @@ function openInfo(){if(!$('info').hidden)return;infoAt='app';drawInfo();$('info'
 
 /* ---------- reader ---------- */
 let q=[],at=0,mode='idle',run=0,sent=0,word=0,spans=[],lines=[],timer=0,all=false,lock=null,cps={en:14.5,ar:12};
-const story=()=>byId(q[at]),reading=()=>mode==='play',free=()=>all||ask==='off',opened=()=>!$('reader').hidden;
+const story=()=>byId(q[at]),reading=()=>mode==='play',free=()=>all||ask==='off'||car%2===1,opened=()=>!$('reader').hidden;
 function paint(){const s=story();lines=[s[L].h,...s[L].body].map(x=>({text:x,w:[...x.matchAll(/\S+/g)].map(m=>[m.index,m[0]])}));
  $('top').dataset.id=s.id;$('top').innerHTML=ph(s)+`<div class="info">${meta(s)}</div>`;
  $('words').innerHTML=lines.map((l,i)=>{const b=l.w.map(([,m],j)=>`<span class="w" data-s="${i}" data-w="${j}">${esc(m)}</span>`).join(' ');return i?`<p>${b}</p>`:`<h2 id="sh">${b}</h2>`}).join('');
@@ -431,6 +432,44 @@ function onAir(s){if(!MS)return;try{const pic=s?.photo&&(LIVE?.small?.(s.photo.u
  MS.metadata=new MediaMetadata({title:s?s[L].h:t.brk,artist:s?t.tabs[sec(s)]||'NarraPaper':'NarraPaper',album:'NarraPaper',artwork:pic&&okUrl(new URL(pic,location.href).href)?[{src:new URL(pic,location.href).href}]:[ic(512),ic(192)]});
  const on=(k,f)=>{try{MS.setActionHandler(k,f)}catch{}},step=d=>()=>{const n=at+d;if(n>=0&&n<q.length)turn(d).then(()=>play(d>0))};
  on('play',()=>{if(brk)brk.go();else if(mode!=='play')$('yes').onclick()});on('pause',()=>{if(brk)au.pause();else if(mode==='play')$('yes').onclick()});on('nexttrack',s?step(1):null);on('previoustrack',s?step(-1):null);on('seekforward',null);on('seekbackward',null)}catch(e){console.log('NP_AIR '+e.message)}}
+/* The radio in the car (Car.java) and this page are one: while the app is on the screen the page plays, the car shows the same story at the same second, and its keys arrive here. */
+let car=0,carN=0,carSig='',carQ=null,carOld={},carHeld=false,carBusy=false;
+/* The stories around this one that have a recording, for the car's own list. */
+function carQueue(a,i){if(!carQ||carQ.a!==a||carQ.c!==clips||carQ.L!==L||i<carQ.lo||i>carQ.hi){const list=[];let lo=Math.max(0,i-5),hi=lo;for(;hi<a.length&&list.length<50;hi++){const s=byId(a[hi]),c=s?.[L]&&clips[nameOf(s,L)];if(c)list.push([hi,{...carCard(s),sec:c.t.at(-1),audio:LIVE.clipUrl(nameOf(s,L),c.at)}])}carQ={a,c:clips,L,lo,hi:hi<a.length?hi-10:hi,list,n:(carQ?.n||0)+1}}return carQ}
+const carCard=s=>({id:s.id,h:s[L].h,region:sec(s),time:+new Date(s.time),pic:s.photo?LIVE.small?.(s.photo.url)||s.photo.url:null});
+function carState(){if(brk)return{h:brk.say,brk:true,play:!au.paused,pos:au.currentTime,sec:au.duration||5,rate,n:since};
+ const s=now();if(!s?.[L])return null;const o=opened(),k=nameOf(s,L),c=clips[k],a=o?q:ids,i=o?at:ix,Q=carQueue(a,i),on=reading(),here=on&&c&&au.src.includes(k);
+ let j=Q.list.findIndex(x=>x[0]>=i);if(j<0)j=Q.list.length-1;
+ return{...carCard(s),in:(L==='en'?'en-':'')+sec(s),play:on,wait:!!(on&&c&&(!here||au.readyState<3)),pos:!o||!c||mode==='done'?0:here&&au.currentTime?au.currentTime:times(c)[sent]?.[word]?.at||0,sec:c?c.t.at(-1):0,rate,n:since,at:Math.max(0,j)}}
+function carTell(){if(document.hidden||carBusy||!ed||hi||!car&&carN++%7)return;if(!car){carSig='';carOld={};car=Native.car('');if(!car)return}
+ const x=carState();if(!x)return;
+ /* Between two stories the page is silent for a moment. The car need not show that. */
+ if(!x.play&&carOld.play&&!carHeld){carHeld=true;return}carHeld=false;
+ const T=performance.now(),y=carOld,due=y.pos+(y.play&&!y.wait?(T-y.T)/1000*(y.brk?1:rate):0),sig=[x.id,x.h,x.play,x.wait,rate,x.at,carQ?.n].join();
+ if(sig===carSig&&T-y.T<4000&&(!x.sec||Math.abs(x.pos-due)<.5))return;
+ if(!x.brk&&y.qn!==carQ.n)x.q=carQ.list.map(a=>a[1]);
+ const was=car;car=Native.car(JSON.stringify(x));carSig=sig;carOld={...x,q:0,T,qn:x.brk?y.qn:carQ.n};if(car>>1!==was>>1){car=0;carN=0}}
+if(window.Native?.car)setInterval(()=>{try{carTell()}catch(e){console.log('NP_KEY '+e)}},300);
+/* Puts the voice at a second of the recording. */
+function place(T){const c=clip();if(!c)return;const x=times(c).flat().findLast(x=>x.at<=T+.05);if(x)lit(x.s,x.w,false)}
+/* Opens the car's story here. False when this page does not have it. */
+function carOpen(x){const f=()=>ed.stories.find(s=>s[x.lang]&&(s.id===x.id||s[x.lang].h===x.h));if(!f())return false;carBusy=true;(async()=>{try{
+ while(stack.length)pop();for(let i=0;i<60&&(opened()||stack.length);i++)await new Promise(r=>setTimeout(r,25));if(x.lang!==L)swap();
+ const s=f();if(!s)return;tab=sec(s);cat='';cur[key()]=s.id;draw();const i=ids.indexOf(s.id);openStory(i<0?[s.id,...ids]:ids,Math.max(0,i),'still');all=true;
+ if(x.pos!==undefined){since=x.n;told=s.id;rate=near(x.rate,[.8,1,1.2,1.4],1);mem.set('rate',rate);place(x.pos)}
+ console.log(`NP_KEY opened ${s.id} at ${x.pos||0}`);if(x.play!==false)play(true);else set('pause')}finally{carBusy=false}})();return true}
+window.NP_KEY=(k,x)=>{if(!ed||!ids)return false;hi?.(true);unmusic();console.log('NP_KEY '+k);
+ /* Nobody passes the break, in the car neither. */
+ if(brk){if(k==='play')brk.go();else if(k==='pause')au.pause();return true}
+ if(k==='take'||k==='story')return carOpen(x);
+ const begun=()=>{if(!opened()){if(!ids.length)return false;openStory(ids,ix,'still')}return true},p=reading();
+ if(k==='pause'){if(p){hush();set('pause')}return true}
+ if(k==='speed'){$('spd').onclick();return true}
+ if(!begun())return false;all=true;
+ if(k==='play'){if(!p){if(mode==='done')begin();play(true);unsheet()}}
+ else if(k==='seek'||k==='prev'&&(sent||word)&&(times(clip()||{t:[0]})[sent]?.[word]?.at||0)>5){hush();place(k==='seek'?x:0);if(p)play();else set('pause')}
+ else{const n=at+(k==='prev'?-1:1);if(n>=0&&n<q.length)turn(n-at).then(()=>play(k!=='prev'))}
+ return true};
 const go=d=>turn(d).then(m=>{if(m==='play')play(d>0)});
 /* Starts a session on one story. The radio plays it; how says if the full text or the options open as well. */
 function openStory(a,i,how){q=a.filter(x=>byId(x)?.[L]);if(!q.length)return;hush();still();all=false;moved=true;at=Math.max(0,Math.min(i,q.length-1));mode='idle';

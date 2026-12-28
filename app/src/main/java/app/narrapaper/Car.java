@@ -33,6 +33,7 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.PowerManager;
+import android.os.SystemClock;
 import android.service.media.MediaBrowserService;
 import android.text.format.DateUtils;
 import android.util.Log;
@@ -57,6 +58,8 @@ import org.json.JSONObject;
 /**
  * The radio on the screen of a car (Android Auto). The car draws the lists and the keys itself; this gives it the stories that the announcers have read,
  * plays them one after the other, and hangs the story's picture in a wooden radio. It works without the app being open. The stories come from car/ar.json and car/en.json (tools/car.mjs).
+ * There is only one radio: while the app is on the phone's screen its page plays, the car shows the same story at the same second, and the car's keys work the page (follow, key).
+ * When the app leaves the screen this goes on from there (left), and when it comes back the page takes over again (offer).
  * What it hands out is public news, so any app that asks may browse it.
  */
 public class Car extends MediaBrowserService {
@@ -65,6 +68,11 @@ public class Car extends MediaBrowserService {
     private static final int BREAK_AFTER = 5;
     /** True while it speaks: an update then waits (Update). */
     static volatile boolean playing;
+    /** For the page: 0 when there is no radio, otherwise a number for this one, which is odd while a car listens. */
+    static volatile int link;
+    private static int made;
+    /** Only for the main thread. */
+    static Car me;
 
     /** One thing to play: a story, or a part of the break. */
     private static class Item { String id, key, title, region, audio, picture; long time; double seconds; }
@@ -83,6 +91,13 @@ public class Car extends MediaBrowserService {
     private int at, since, breaks, lost, turn;
     private boolean prepared, want, again, brk, front, noisy;
     private Bitmap cover;
+    /** The page leads: what it plays, and where it was at a moment. */
+    private boolean led, asked, opening, onPlay, onWait;
+    private Item shown;
+    private double onSpot;
+    private long onTime;
+    /** Where in the story to begin, in milliseconds. */
+    private int from;
 
     private final BroadcastReceiver unplugged = new BroadcastReceiver() {
         @Override public void onReceive(Context c, Intent i) { hold(); }
@@ -91,6 +106,8 @@ public class Car extends MediaBrowserService {
     @Override
     public void onCreate() {
         super.onCreate();
+        me = this;
+        link = ++made * 2;
         section = prefs().getString("section", ar() ? "iraq" : "en");
         session = new MediaSession(this, "NarraPaper");
         session.setSessionActivity(PendingIntent.getActivity(this, 0, new Intent(this, MainActivity.class), PendingIntent.FLAG_IMMUTABLE));
@@ -114,6 +131,7 @@ public class Car extends MediaBrowserService {
 
     @Override
     public BrowserRoot onGetRoot(String app, int uid, Bundle hints) {
+        if (app.equals("com.google.android.projection.gearhead") || app.endsWith(".cartest")) link |= 1;
         Bundle b = new Bundle();
         b.putBoolean("android.media.browse.CONTENT_STYLE_SUPPORTED", true);
         b.putInt("android.media.browse.CONTENT_STYLE_PLAYABLE_HINT", 1);
@@ -196,7 +214,7 @@ public class Car extends MediaBrowserService {
         }
     }
 
-    private String address(String path) { return path.startsWith("https://") ? path : getString(R.string.site) + path; }
+    private String address(String path) { return path.startsWith("http") ? path : getString(R.string.site) + path; }
 
     static byte[] get(String address, int most) throws IOException {
         HttpURLConnection c = (HttpURLConnection) new URL(address).openConnection();
@@ -211,45 +229,151 @@ public class Car extends MediaBrowserService {
         } finally { c.disconnect(); }
     }
 
+    /* ---------- one radio with the page ---------- */
+
+    /** Gives a key to the page when it is the one that plays, or has the screen while this is silent. */
+    private void key(String k, Object v, Runnable own) {
+        if (!led && want) { own.run(); return; }
+        if (!MainActivity.key(k, v, ok -> { if (!ok) { alone(); own.run(); } })) { alone(); own.run(); }
+    }
+
+    /** What the page shows and plays now, several times a second when something changes. */
+    void follow(JSONObject x) {
+        if (opening) return;
+        if (!led) {
+            if (!asked && !queue.isEmpty()) { offer(); return; }
+            if (want && !x.optBoolean("play")) return;
+            lead();
+        }
+        try {
+            if (x.has("q")) {
+                section = x.getString("in");
+                prefs().edit().putString("section", section).apply();
+                JSONArray a = x.getJSONArray("q");
+                List<Item> all = new ArrayList<>();
+                for (int i = 0; i < a.length(); i++) all.add(item(a.getJSONObject(i)));
+                fill(all);
+            }
+            at = Math.max(0, Math.min(queue.size() - 1, x.optInt("at")));
+            since = x.optInt("n", since);
+            float r = (float) x.optDouble("rate", 1);
+            if (r != rate()) prefs().edit().putFloat("rate", r).apply();
+            if (onPlay != x.optBoolean("play")) Log.i(TAG, "NP_CAR the app " + (onPlay ? "holds" : "plays"));
+            onPlay = x.optBoolean("play"); onWait = x.optBoolean("wait"); onSpot = x.optDouble("pos", 0); onTime = SystemClock.elapsedRealtime();
+            Item i = item(x);
+            boolean rest = x.optBoolean("brk");
+            if (shown == null || rest != brk || !rest && !i.id.equals(shown.id)) {
+                brk = rest;
+                shown = i;
+                if (!rest) heard = i.id;
+                turn++;
+                show(i);
+                Log.i(TAG, "NP_CAR follows the app: " + i.title);
+            }
+            if (onPlay) session.setActive(true);
+            state();
+        } catch (JSONException e) { Log.w(TAG, "NP_CAR " + e); }
+    }
+
+    private static Item item(JSONObject s) throws JSONException {
+        Item x = new Item();
+        x.id = s.optString("id"); x.title = s.getString("h"); x.region = s.optString("region"); x.time = s.optLong("time"); x.seconds = s.optDouble("sec", 0);
+        x.audio = s.optString("audio"); x.picture = s.isNull("pic") || s.optString("pic").isEmpty() ? null : s.optString("pic");
+        return x;
+    }
+
+    /** The app came to the screen while this holds a story: the page goes on with it. */
+    private void offer() {
+        asked = true;
+        try {
+            Item x = queue.get(at);
+            JSONObject o = new JSONObject().put("id", x.id).put("h", x.title).put("lang", lang(section)).put("region", section.endsWith("world") ? "world" : "iraq").put("n", brk ? BREAK_AFTER + 1 : since)
+                .put("pos", brk ? 0 : spot() / 1000.0).put("play", want).put("rate", Double.parseDouble(Float.toString(rate())));
+            MainActivity.key("take", o, ok -> { Log.i(TAG, "NP_CAR gives " + x.title + (ok ? " to the app" : ", which the app does not have")); if (ok) lead(); });
+        } catch (JSONException | RuntimeException e) { Log.w(TAG, "NP_CAR " + e); }
+    }
+
+    private void lead() {
+        led = true;
+        shown = null;
+        want = again = playing = brk = false;
+        from = 0;
+        pause.clear();
+        drop();
+        quiet();
+        getSystemService(AudioManager.class).abandonAudioFocusRequest(focus);
+        if (front) { stopForeground(STOP_FOREGROUND_REMOVE); front = false; }
+        stopSelf();
+    }
+
+    /** This plays again; it knows the page's stories and where the page was. */
+    private void alone() {
+        if (!led) return;
+        from = brk || queue.isEmpty() || shown == null || !queue.get(at).id.equals(shown.id) ? 0 : (int) spot();
+        led = asked = brk = false;
+    }
+
+    /** The app leaves the screen. In a car the news goes on. */
+    void left() {
+        asked = false;
+        if (!led) return;
+        boolean go = onPlay && (link & 1) == 1;
+        alone();
+        if (queue.isEmpty()) return;
+        Log.i(TAG, "NP_CAR " + (go ? "goes on at " : "holds at ") + from / 1000 + " s");
+        if (go) start(); else state();
+    }
+
+    /** Where the story is, in milliseconds. */
+    private long spot() {
+        if (led) return (long) (1000 * onSpot + (onPlay && !onWait ? (SystemClock.elapsedRealtime() - onTime) * (brk ? 1f : rate()) : 0));
+        return prepared ? player.getCurrentPosition() : from;
+    }
+
+    @Override
+    public boolean onUnbind(Intent i) { link &= ~1; return super.onUnbind(i); }
+
     /* ---------- the keys ---------- */
 
     private class Keys extends MediaSession.Callback {
-        @Override public void onPlay() { if (queue.isEmpty()) open(section, null); else go(); }
-        @Override public void onPause() { hold(); }
-        @Override public void onStop() { hold(); leave(); }
-        @Override public void onSkipToNext() { move(1); }
+        @Override public void onPlay() { key("play", null, () -> { if (queue.isEmpty()) open(section, null); else go(); }); }
+        @Override public void onPause() { key("pause", null, Car.this::hold); }
+        @Override public void onStop() { key("pause", null, () -> { hold(); leave(); }); }
+        @Override public void onSkipToNext() { key("next", null, () -> move(1)); }
         /** As on every player: first back to the beginning of the story, then to the one before. */
-        @Override public void onSkipToPrevious() { if (!brk && prepared && player.getCurrentPosition() > 5000) { player.seekTo(0); state(); } else move(-1); }
-        @Override public void onSkipToQueueItem(long id) { if (!brk && id >= 0 && id < queue.size()) { at = (int) id; start(); } }
-        @Override public void onSeekTo(long to) { if (!brk && prepared) { player.seekTo((int) to); state(); } }
+        @Override public void onSkipToPrevious() { key("prev", null, () -> { if (!brk && prepared && player.getCurrentPosition() > 5000) { player.seekTo(0); state(); } else move(-1); }); }
+        @Override public void onSkipToQueueItem(long id) { if (!brk && id >= 0 && id < queue.size()) { Item x = queue.get((int) id); key("story", pick(section, x), () -> { at = (int) id; from = 0; start(); }); } }
+        @Override public void onSeekTo(long to) { key("seek", to / 1000.0, () -> { if (!brk && prepared) { player.seekTo((int) to); state(); } }); }
         @Override public void onFastForward() { jump(10_000); }
         @Override public void onRewind() { jump(-10_000); }
         @Override public void onPlayFromMediaId(String id, Bundle extras) { int i = id.indexOf('/'); if (i < 0) open(id, null); else open(id.substring(0, i), id.substring(i + 1)); }
         @Override public void onPlayFromSearch(String query, Bundle extras) { seek(query == null ? "" : query); }
         @Override public void onCustomAction(String action, Bundle extras) {
-            if (action.equals(SPEED)) {
+            if (action.equals(SPEED)) key("speed", null, () -> {
                 int i = 0; while (i < RATES.length && RATES[i] != rate()) i++;
                 prefs().edit().putFloat("rate", RATES[(i + 1) % RATES.length]).apply();
                 speed(); state();
-            } else if (action.equals(SECTION) && !brk) open(section.endsWith("world") ? section.replace("world", "iraq") : section.replace("iraq", "world"), null);
+            }); else if (action.equals(SECTION) && !brk) open(section.endsWith("world") ? section.replace("world", "iraq") : section.replace("iraq", "world"), null);
         }
     }
 
     private float rate() { return prefs().getFloat("rate", 1f); }
-    private void jump(int by) { if (!brk && prepared) { player.seekTo(Math.max(0, Math.min(player.getDuration() - 500, player.getCurrentPosition() + by))); state(); } }
+    private void jump(int by) { if (led) key("seek", Math.max(0, spot() + by) / 1000.0, () -> { }); else if (!brk && prepared) { player.seekTo(Math.max(0, Math.min(player.getDuration() - 500, player.getCurrentPosition() + by))); state(); } }
 
     /** Opens a section at one story, or at its newest. */
     private void open(String where, String story) {
         if (!where.matches("(en-)?(iraq|world)")) where = where.startsWith("en") ? "en-iraq" : "iraq";
         String s = where;
-        want = true;
+        opening = true;
+        if (!led) want = true;
         state(PlaybackState.STATE_CONNECTING);
         int my = ++turn;
         pool.execute(() -> { List<Item> a = list(s); main.post(() -> { if (my == turn) fill(s, a, story); }); });
     }
 
     private void seek(String query) {
-        want = true;
+        opening = true;
+        if (!led) want = true;
         state(PlaybackState.STATE_CONNECTING);
         int my = ++turn;
         pool.execute(() -> {
@@ -261,18 +385,33 @@ public class Car extends MediaBrowserService {
     }
 
     private void fill(String where, List<Item> a, String story) {
-        if (a.isEmpty()) { fail(); return; }
+        if (a.isEmpty()) { opening = false; if (led) state(); else fail(); return; }
+        Item x = a.get(0);
+        for (Item i : a) if (i.id.equals(story)) x = i;
+        Item first = x;
+        if (!MainActivity.key("story", pick(where, x), ok -> { if (ok) { opening = false; lead(); } else begin(where, a, first); })) begin(where, a, first);
+    }
+
+    private static JSONObject pick(String where, Item x) {
+        try { return new JSONObject().put("id", x.id).put("h", x.title).put("lang", lang(where)).put("region", where.endsWith("world") ? "world" : "iraq"); } catch (JSONException e) { return new JSONObject(); }
+    }
+
+    private void begin(String where, List<Item> a, Item first) {
+        led = opening = brk = false;
         section = where;
         prefs().edit().putString("section", where).apply();
-        queue = a;
-        at = 0;
-        for (int i = 0; i < a.size(); i++) if (a.get(i).id.equals(story)) at = i;
-        List<MediaSession.QueueItem> q = new ArrayList<>();
-        for (int i = 0; i < a.size(); i++) q.add(new MediaSession.QueueItem(describe(a.get(i), where), i));
-        session.setQueue(q);
-        session.setQueueTitle(title(where));
-        lost = 0;
+        fill(a);
+        at = a.indexOf(first);
+        lost = from = 0;
         start();
+    }
+
+    private void fill(List<Item> a) {
+        queue = a;
+        List<MediaSession.QueueItem> q = new ArrayList<>();
+        for (int i = 0; i < a.size(); i++) q.add(new MediaSession.QueueItem(describe(a.get(i), section), i));
+        session.setQueue(q);
+        session.setQueueTitle(title(section));
     }
 
     private static String title(String where) { return where.equals("iraq") ? "العراق" : where.equals("world") ? "بقية العالم" : where.equals("en-iraq") ? "Iraq" : "World"; }
@@ -282,6 +421,7 @@ public class Car extends MediaBrowserService {
         if (brk || queue.isEmpty()) return;
         if (at + by >= queue.size()) { open(section, null); return; }
         at = Math.max(0, at + by);
+        from = 0;
         start();
     }
 
@@ -291,9 +431,10 @@ public class Car extends MediaBrowserService {
     private void start() {
         Item x = queue.get(at);
         turn++;
+        opening = false;
         want = true;
         if (!brk && !x.id.equals(heard)) { heard = x.id; since++; }
-        if (!brk && since > BREAK_AFTER && rest()) return;
+        if (!brk && since > BREAK_AFTER) { int then = from; from = 0; if (rest()) return; from = then; }
         play(x);
     }
 
@@ -335,7 +476,7 @@ public class Car extends MediaBrowserService {
         int my = turn;
         p.setWakeMode(this, PowerManager.PARTIAL_WAKE_LOCK);
         p.setAudioAttributes(focus.getAudioAttributes());
-        p.setOnPreparedListener(m -> { if (m != player) return; prepared = true; lost = 0; if (want) { speed(); if (!m.isPlaying()) m.start(); playing = true; Log.i(TAG, "NP_CAR plays " + x.audio + ", " + m.getDuration() / 1000 + " s"); } state(); });
+        p.setOnPreparedListener(m -> { if (m != player) return; prepared = true; lost = 0; if (from > 0 && !brk) m.seekTo(from); from = 0; if (want) { speed(); if (!m.isPlaying()) m.start(); playing = true; Log.i(TAG, "NP_CAR plays " + x.audio + ", " + m.getDuration() / 1000 + " s"); } state(); });
         p.setOnCompletionListener(m -> { if (m == player) over(); });
         p.setOnErrorListener((m, a, b) -> { if (m == player) { Log.w(TAG, "NP_CAR lost " + x.audio + " " + a + " " + b); if (++lost > 3 && !brk) fail(); else over(); } return true; });
         try { p.setDataSource(address(x.audio)); p.prepareAsync(); } catch (IOException | RuntimeException e) { fail(); }
@@ -352,7 +493,7 @@ public class Car extends MediaBrowserService {
         if (queue.isEmpty()) { open(section, null); return; }
         if (!grab()) return;
         want = true;
-        if (player == null) { play(queue.get(at)); return; }
+        if (player == null) { start(); return; }
         if (prepared) { speed(); player.start(); playing = true; }
         raise();
         state();
@@ -362,10 +503,12 @@ public class Car extends MediaBrowserService {
         want = again = false;
         playing = false;
         if (prepared && player.isPlaying()) player.pause();
-        if (noisy) { unregisterReceiver(unplugged); noisy = false; }
+        quiet();
         state();
         if (front) { stopForeground(STOP_FOREGROUND_DETACH); front = false; }
     }
+
+    private void quiet() { if (noisy) { unregisterReceiver(unplugged); noisy = false; } }
 
     private boolean grab() {
         again = false;
@@ -390,7 +533,7 @@ public class Car extends MediaBrowserService {
     private void leave() {
         turn++;
         drop();
-        brk = false;
+        brk = opening = false;
         getSystemService(AudioManager.class).abandonAudioFocusRequest(focus);
         session.setActive(false);
         stopForeground(STOP_FOREGROUND_REMOVE);
@@ -400,12 +543,12 @@ public class Car extends MediaBrowserService {
 
     /* ---------- what the car shows ---------- */
 
-    private void state() { state(!prepared && want ? PlaybackState.STATE_BUFFERING : want ? PlaybackState.STATE_PLAYING : PlaybackState.STATE_PAUSED); }
+    private void state() { if (led) state(!onPlay ? PlaybackState.STATE_PAUSED : onWait ? PlaybackState.STATE_BUFFERING : PlaybackState.STATE_PLAYING); else state(!prepared && want ? PlaybackState.STATE_BUFFERING : want ? PlaybackState.STATE_PLAYING : PlaybackState.STATE_PAUSED); }
 
     private void state(int s) {
         long can = PlaybackState.ACTION_PLAY | PlaybackState.ACTION_PAUSE | PlaybackState.ACTION_PLAY_PAUSE | PlaybackState.ACTION_STOP | PlaybackState.ACTION_PLAY_FROM_MEDIA_ID | PlaybackState.ACTION_PLAY_FROM_SEARCH;
         if (!brk) can |= PlaybackState.ACTION_SKIP_TO_NEXT | PlaybackState.ACTION_SKIP_TO_PREVIOUS | PlaybackState.ACTION_SKIP_TO_QUEUE_ITEM | PlaybackState.ACTION_SEEK_TO | PlaybackState.ACTION_FAST_FORWARD | PlaybackState.ACTION_REWIND;
-        PlaybackState.Builder b = new PlaybackState.Builder().setActions(can).setActiveQueueItemId(at).setState(s, prepared ? player.getCurrentPosition() : 0, s == PlaybackState.STATE_PLAYING ? brk ? 1f : rate() : 0);
+        PlaybackState.Builder b = new PlaybackState.Builder().setActions(can).setActiveQueueItemId(at).setState(s, spot(), s == PlaybackState.STATE_PLAYING ? brk ? 1f : rate() : 0);
         if (!brk) {
             float r = rate();
             b.addCustomAction(new PlaybackState.CustomAction.Builder(SPEED, (ar() ? "السرعة " : "Speed ") + r + "×", r == 1f ? R.drawable.car_1 : r == 1.2f ? R.drawable.car_12 : r == 1.4f ? R.drawable.car_14 : R.drawable.car_08).build());
@@ -527,9 +670,11 @@ public class Car extends MediaBrowserService {
     @Override
     public void onDestroy() {
         want = playing = false;
+        link = 0;
+        me = null;
         turn++;
         drop();
-        if (noisy) { unregisterReceiver(unplugged); noisy = false; }
+        quiet();
         getSystemService(AudioManager.class).abandonAudioFocusRequest(focus);
         session.release();
         pool.shutdownNow();

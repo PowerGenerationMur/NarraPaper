@@ -63,7 +63,7 @@ save() {
   tap "Read the full story" && sleep 2 && snap 2b-story || return 1
   # The button stands at the end of the story.
   tap "Save this story as a photo" || { for _ in $(seq 6); do adb shell input swipe 540 1700 540 400 120; done; sleep 2; tap "Save this story as a photo"; } || return 1
-  sleep 6; snap 3-saved; adb shell input keyevent BACK; sleep 1; adb shell input keyevent BACK; sleep 1
+  sleep 6; snap 3-saved; adb shell input keyevent BACK; sleep 1  # only the story lies over the radio: one more would leave the app
   adb shell content query --uri content://media/external/images/media --projection _display_name:relative_path | tee shots/photos.txt
   grep -q 'NarraPaper-' shots/photos.txt || { echo "No photo was saved"; return 1; }
 }

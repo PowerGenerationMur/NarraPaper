@@ -29,7 +29,7 @@ def note_(f, t, loud, sec=2.6, hard=None, slide=None):
     put(click(loud), t)
 C = 130.81; mode = [0, 2, 3.5, 5, 7, 9, 10.5, 12, 14, 15.5, 17, 19]  # Rast on C: its third and seventh lie between two piano keys.
 hz_ = lambda s: C * 2 ** (mode[s] / 12)
-beat = .47  # The owner wanted it slow: the last note falls after 5.6 seconds and rings out.
+beat = .43  # The owner chose this pace: the last note falls after 5.2 seconds and rings out.
 # One line and nothing behind it: every note ends the one before, as on a single string.
 tune = [(0, 0, .6), (.5, 2, .62), (1, 3, .55), (1.5, 4, .8), (2, 5, .62), (2.5, 6, .68), (3, 7, 1), (4.5, 6, .62), (5, 5, .66), (5.5, 4, .82), (7, 5, .6), (7.5, 4, .64), (8, 3, .7), (8.5, 2, .85), (10, 3, .6), (10.5, 2, .64), (11, 1, .7), (11.5, 2, .58), (12, 0, 1)]
 line = []
@@ -68,12 +68,12 @@ for a, b, k in ((3.2, 4.7, 7), (5.7, 7.2, 4), (8.7, 10.2, 2), (12.4, 14.6, 4), (
 bright = np.zeros_like(dry)
 def qanun(f, t, loud, sec=1.6):
     for k, d in enumerate((1, 1.0012, .9989)): a = string(f * d, sec, .9, .09, .95) * loud * .33; i = int(R * max(0, t + k * .002)); m = min(len(a), len(bright) - i); bright[i:i + m] += a[:m]
-for i, k in enumerate((0, 2, 4, 7, 9, 11)): qanun(hz_(k) * 2, .03 + i * .083, .3 + .04 * i)
+for i, k in enumerate((0, 2, 4, 7, 9, 11)): qanun(hz_(k) * 2, .03 + i * .076, .3 + .04 * i)
 for at, k, v in tune:
     if v >= .62 and at > 0: qanun(hz_(k) * 2, at * B + .008, .34 * v)
 for a, b, k, k2 in ((3.5, 4.5, 7, 9), (6, 7, 4, 7), (9, 10, 2, 4)):
     for i, t in enumerate(np.arange(a * B, b * B - .03, B / 4)): qanun(hz_(k if i % 2 == 0 else k2) * 2, t, .17 + .02 * i, .7)
-for i, k in enumerate((4, 7, 9, 11, 9, 7)): qanun(hz_(k) * 2, 12 * B + .14 + i * .138, .32 - .025 * i, 2.4)
+for i, k in enumerate((4, 7, 9, 11, 9, 7)): qanun(hz_(k) * 2, 12 * B + .13 + i * .127, .32 - .025 * i, 2.4)
 # The frame drum with its cymbals, in the maqsum: dum tak - tak dum - tak -
 def drum(t, kind, v):
     n = int(R * .6); x = np.arange(n) / R; ns = rng.normal(0, 1, n); hp = lfilter(*butter(2, 5200 / (R / 2), 'high'), ns); md = lfilter(*butter(2, [500 / (R / 2), 2600 / (R / 2)], 'band'), ns)

@@ -59,8 +59,16 @@ public class Update extends JobService {
 
     static boolean allowed(Context c) { return c.getPackageManager().canRequestPackageInstalls(); }
 
-    /** Fetches a version and hands it to Android. What becomes of it arrives at Done. */
+    /** Fetches a version and hands it to Android. What becomes of it arrives at Done. A phone that is just changing its network gets two more tries. */
     static void install(Context c, int code) throws IOException {
+        for (int left = 2; ; left--) try { fetch(c, code); return; } catch (IOException e) {
+            Log.i(TAG, "NP_UPDATE " + e.getMessage() + ", tries left " + left);
+            if (left == 0) throw e;
+            try { Thread.sleep(3000); } catch (InterruptedException stop) { Thread.currentThread().interrupt(); throw e; }
+        }
+    }
+
+    private static void fetch(Context c, int code) throws IOException {
         PackageInstaller all = c.getPackageManager().getPackageInstaller();
         for (PackageInstaller.SessionInfo old : all.getMySessions()) try { all.abandonSession(old.getSessionId()); } catch (RuntimeException ignored) { }
         PackageInstaller.SessionParams p = new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);

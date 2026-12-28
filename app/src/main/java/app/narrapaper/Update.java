@@ -93,7 +93,7 @@ public class Update extends JobService {
         work = new Thread(() -> {
             try {
                 int code = newest(this);
-                boolean go = code > mine(this) && Build.VERSION.SDK_INT >= 31 && allowed(this) && MainActivity.now == null;
+                boolean go = code > mine(this) && Build.VERSION.SDK_INT >= 31 && allowed(this) && MainActivity.now == null && !Car.playing;
                 Log.i(TAG, "NP_UPDATE newest " + code + ", this " + mine(this) + (go ? ", installing" : ""));
                 if (go) install(this, code);
                 else if (code > mine(this) && MainActivity.now == null) offer(this, code);

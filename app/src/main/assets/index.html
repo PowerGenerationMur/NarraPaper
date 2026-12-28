@@ -348,7 +348,7 @@ async function interlude(){const x=br[L];hush();const my=run,n=+mem.get('breaks'
  brk={go(){}};awake(true,true);set('play');toast();e.dir=L==='ar'?'rtl':'ltr';e.lang=L;e.style.setProperty('--p',0);
  const see=ad?.video?`<video src="${esc(LIVE.breakUrl(ad.video))}" muted autoplay loop playsinline></video>`:ad?.image?`<img src="${esc(LIVE.breakUrl(ad.image))}" alt="${esc(ad.name)}">`:ad?`<div class="adx"><span>${esc(ad.name)}</span></div>`:AD('');
  e.innerHTML=`<div id="adv">${okUrl(ad?.url)?`<a href="${esc(ad.url)}" target="_blank" rel="noopener sponsored">${see}</a>`:see}</div><div id="adt"><p class="rq"><span>${t.brk}</span><span id="left"></span></p><h2>${b.open.say.split(/\s+/).map(w=>`<span>${esc(w)}</span>`).join(' ')}</h2><i></i><button class="go" hidden>${t.cont}</button></div>`;e.querySelector('.go').onclick=()=>brk?.go();
- e.hidden=false;if(full)$('page').scrollTop=0;seat();shield(true);console.log('NP_BREAK '+(ad?.name||'music'));
+ onAir(null);e.hidden=false;if(full)$('page').scrollTop=0;seat();shield(true);console.log('NP_BREAK '+(ad?.name||'music'));
  let sum0=0;for(const p of parts){if(!await piece(p,my,sum0,sum,p===main)||my!==run)return false;sum0+=p.sec||5}
  since=1;mem.set('breaks',n+1);over();console.log('NP_BREAK_OVER');return true}
 
@@ -405,7 +405,7 @@ async function play(skip){hush();const c=clip();if(!c&&only()){const k=skip?q.fi
  if(due()&&!await interlude())return;
  const my=run,v=c?null:voice();
  awake(true,!!c);set('play');lit(sent,word);const end=lines.length;
- try{if(c)await announce(sent,word,end,c,my);else if(!syn){await new Promise(r=>setTimeout(r,400));throw Error('novoice')}/* the sheet has closed by then, so the message can open it again */
+ try{if(c){onAir(story());await announce(sent,word,end,c,my)}else if(!syn){await new Promise(r=>setTimeout(r,400));throw Error('novoice')}/* the sheet has closed by then, so the message can open it again */
   if(c);else if(window.Native){for(let a=sent,w=word;a<end;w=0){let b=a+1,n=lines[a].text.length;while(b<end&&n+lines[b].text.length<3500)n+=lines[b++].text.length+1;await device(a,w,b,v,my);a=b}}else for(let i=sent,w=word;i<end;i++,w=0)await device(i,w,i+1,v,my);
   if(my!==run)return;
   heard.add(story().id);mem.set('heard',JSON.stringify([...heard].slice(-2000)));
@@ -421,9 +421,15 @@ function finish(){awake(false);$('words').classList.remove('rd');$('words').quer
 let tn=0;const still=()=>{tn++;const p=$('page');p.classList.remove('drag');p.style.transform=p.style.opacity=''};
 /* Gives back what the voice was doing, or nothing when another turn or a closed story overtook this one. */
 async function turn(d){const n=at+d;if(n<0||n>=q.length){still();return}hush();still();const my=tn,p=$('page'),x=(L==='ar'?1:-1)*d;at=n;fd=d;
- if(!calm()&&full){p.style.transform=`translateX(${x*64}px)`;p.style.opacity=0;await new Promise(r=>setTimeout(r,200));if(my!==tn)return;p.classList.add('drag');p.style.transform=`translateX(${-x*48}px)`}
+ if(!calm()&&full&&!document.hidden){p.style.transform=`translateX(${x*64}px)`;p.style.opacity=0;await new Promise(r=>setTimeout(r,200));if(my!==tn)return;p.classList.add('drag');p.style.transform=`translateX(${-x*48}px)`}
  hush();const was=mode;mode='idle';begin();if(ids.includes(story().id))cur[key()]=story().id;
  if(!calm()&&full)void p.offsetWidth;still();bar();return was}
+/* What a car (CarPlay), a watch or the locked phone shows of the web version, and their keys. During a break the keys for the next story are gone. The Android app has Car.java. */
+const MS=window.Native||!window.MediaMetadata?null:navigator.mediaSession;
+function onAir(s){if(!MS)return;try{const pic=s?.photo&&(LIVE?.small?.(s.photo.url)||s.photo.url),ic=n=>({src:new URL(`icon-${n}.png`,location.href).href,sizes:`${n}x${n}`,type:'image/png'});
+ MS.metadata=new MediaMetadata({title:s?s[L].h:t.brk,artist:s?t.tabs[sec(s)]||'NarraPaper':'NarraPaper',album:'NarraPaper',artwork:pic&&okUrl(new URL(pic,location.href).href)?[{src:new URL(pic,location.href).href}]:[ic(512),ic(192)]});
+ const on=(k,f)=>{try{MS.setActionHandler(k,f)}catch{}},step=d=>()=>{const n=at+d;if(n>=0&&n<q.length)turn(d).then(()=>play(d>0))};
+ on('play',()=>{if(brk)brk.go();else if(mode!=='play')$('yes').onclick()});on('pause',()=>{if(brk)au.pause();else if(mode==='play')$('yes').onclick()});on('nexttrack',s?step(1):null);on('previoustrack',s?step(-1):null);on('seekforward',null);on('seekbackward',null)}catch(e){console.log('NP_AIR '+e.message)}}
 const go=d=>turn(d).then(m=>{if(m==='play')play(d>0)});
 /* Starts a session on one story. The radio plays it; how says if the full text or the options open as well. */
 function openStory(a,i,how){q=a.filter(x=>byId(x)?.[L]);if(!q.length)return;hush();still();all=false;moved=true;at=Math.max(0,Math.min(i,q.length-1));mode='idle';
@@ -636,7 +642,7 @@ if(LIVE){const load=v=>{$('load').style.setProperty('--v',v);$('load').classList
  const take=x=>{if(!x.stories.length)return;data={editions:[x]};ed=x;/* With hardly any news from Iraq the app opens on the rest of the world. */if(!chose&&!opened()&&tab==='iraq'&&list('iraq').length<3&&list('world').length)tab='world';if(opened())dirty=true;else{if(!moved)cur={};draw()}};let b=false;
  let going=null;const fresh=q=>going??=renew(q===true).finally(()=>{going=null});const renew=async quiet=>{b=true;failed=false;if(!ed)draw();$('fresh').classList.add('busy');load(.02);let x=null;const had=!!ed;try{x=await LIVE.refresh((a,n)=>load(.02+.97*a/n),quiet);take(x);recordings()}catch(e){console.log('NP_REFRESH '+e)}
   b=false;load(1);$('fresh').classList.remove('busy');if(ed&&!quiet)want();if(!ed){failed=true;draw()}else if(had&&!opened()&&(!quiet||x?.added)){if(x?.ok)toast(t.got(x.added),x.added&&moved?t.see:'',()=>{cur={};moved=false;draw()});else toast(t.off)}};
- window.NP_TAKE=take;window.NP_FRESH=$('fresh').onclick=fresh;take(LIVE.cached());recordings();if(LIVE.stale())fresh();else want();document.addEventListener('visibilitychange',()=>{if(document.hidden){hi?.(true);unmusic();if(brk)au.pause();return}if(gain)awaken();if(brk)brk.go();realVol();tune();askPrices();recordings();if(LIVE.stale(5))fresh(true)});
+ window.NP_TAKE=take;window.NP_FRESH=$('fresh').onclick=fresh;take(LIVE.cached());recordings();if(LIVE.stale())fresh();else want();document.addEventListener('visibilitychange',()=>{if(document.hidden){hi?.(true);unmusic();return}if(gain)awaken();if(brk)brk.go();realVol();tune();askPrices();recordings();if(LIVE.stale(5))fresh(true)});
  /* While the app is open it looks again every few minutes, so that breaking news shows without a tap. */
  setInterval(()=>{if(!document.hidden&&!opened()&&!sheetUp()&&LIVE.stale(4))fresh(true)},6e4)}
 else fetch('news.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{data=j;ed=j.editions[0];draw();if(Date.now()-new Date(ed.updated)>27*36e5)toast(t.old(when(ed.updated,DAY)))}).catch(()=>{$('rh').textContent=t.err});

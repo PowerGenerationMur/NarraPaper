@@ -1,0 +1,30 @@
+#!/bin/bash
+# The radio on a car's screen (Car.java). cartest.apk plays the car: it asks for the sections and the stories, plays, turns on five times, meets the break, tries to pass it, and holds.
+# old.apk is this version too, but asks this computer instead of the site, where a few made-up stories wait for it.
+set -u
+rm -rf web-car; mkdir -p web-car/car web-car/voice web-car/pics shots; cp -r web/breaks web-car/breaks; cp app/src/main/assets/guide-en.webp web-car/pics/ltest1.webp
+node -e '
+const fs = require("fs"), b = JSON.parse(fs.readFileSync("web/breaks/breaks.json")), stories = lang => [...Array(9)].map((_, i) => ({ id: "s" + i, key: lang + "test" + i, h: (lang === "ar" ? "خبر تجريبي رقم " : "Test story number ") + (i + 1), region: i < 8 ? "iraq" : "world", time: Date.now() - (i * 50 + 3) * 6e4, pic: "pics/ltest1.webp", sec: 8.2 }));
+for (const l of ["ar", "en"]) { fs.writeFileSync(`web-car/car/${l}.json`, JSON.stringify({ stories: stories(l), breaks: { music: b.music, parts: b[l] } })); for (const s of stories(l)) fs.copyFileSync("web/breaks/" + b.music.src, `web-car/voice/${s.key}.mp3`) }'
+(cd web-car && exec python3 -m http.server 8000 > ../shots/car-server.txt 2>&1) & server=$!
+trap 'kill $server' EXIT
+adb uninstall app.narrapaper > /dev/null 2>&1; adb install old.apk && adb install cartest.apk || exit 1
+adb shell pm grant app.narrapaper android.permission.POST_NOTIFICATIONS; adb logcat -c; adb shell am start -W -n app.narrapaper.cartest/.Car
+for i in $(seq 45); do sleep 1; adb logcat -d -s CarTest > shots/car.txt; [ $i = 9 ] && adb exec-out screencap -p > shots/e-car.png; grep -q DONE shots/car.txt && break; done
+adb logcat -d | grep -E 'CarTest|NP_CAR|FATAL|AndroidRuntime' | cut -c1-230; bad=0
+want() { grep -qE "$2" shots/car.txt && echo "ok   $1" || { echo "CAR FAIL $1"; bad=1; }; }
+want "the car sees four sections" 'SECTIONS 4 '
+want "and the stories" 'STORIES en-iraq 8'
+want "with their pictures" 'PICTURE [0-9]+x'
+want "it shows the radio with the story" 'SHOWS Test story number 1 .*cover 640'
+want "speed and section have keys" 'STATE 3 next true extra 2'
+want "the next story follows" 'SHOWS Test story number 5'
+want "the break comes after five stories" 'BREAK'
+[ "$(grep -c 'NEXT ' shots/car.txt)" = 5 ] && echo "ok   and not before" || { echo "CAR FAIL the break came after $(grep -c 'NEXT ' shots/car.txt)"; bad=1; }
+grep -q 'SHOWS Test story number 6' shots/car.txt && { echo "CAR FAIL the break was passed"; bad=1; } || echo "ok   nobody passes it"
+want "it holds" 'DONE 2'
+adb uninstall app.narrapaper; adb uninstall app.narrapaper.cartest; rm -rf web-car
+python3 -c "
+import base64, io; from PIL import Image
+im = Image.open('shots/e-car.png').convert('RGB'); im.thumbnail((420, 900)); b = io.BytesIO(); im.save(b, 'JPEG', quality=70); print('CARSHEET ' + base64.b64encode(b.getvalue()).decode())"
+exit $bad

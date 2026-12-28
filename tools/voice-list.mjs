@@ -14,11 +14,12 @@ const { stories } = await w.NP_LIVE.refresh(() => { }), now = Date.now(), out = 
 const busy = new Set(JSON.parse(read('feeds.json')).filter(f => f.alert).map(f => f.name));
 for (const lang of ['ar', 'en']) for (const region of ['iraq', 'world']) {
   stories.filter(s => s[lang] && (region === 'iraq') === (s.region === 'iraq') && !(busy.has(s.sources[0].name) && now - Date.parse(s.time) > 3 * 864e5))
-    .forEach((s, i) => { const lines = [s[lang].h, ...s[lang].body]; out.push({ key: w.NP_LIVE.clip(lang, lines), lang, lines, now: busy.has(s.sources[0].name), time: Date.parse(s.time), turn: s.breaking ? i - 1000 : i }) });
+    .forEach((s, i) => { const lines = [s[lang].h, ...s[lang].body]; out.push({ key: w.NP_LIVE.clip(lang, lines), lang, lines, now: busy.has(s.sources[0].name), time: Date.parse(s.time), id: s.id, region: region, pic: s.photo ? w.NPBreaking.hash(s.photo.url) : null, turn: s.breaking ? i - 1000 : i }) });
 }
 out.sort((a, b) => a.turn - b.turn);
 const want = [...new Map(out.map(x => [x.key, x])).values()];
 const have = existsSync('voice/index.json') ? JSON.parse(readFileSync('voice/index.json', 'utf8')) : {}, version = JSON.parse(readFileSync('tools/voice-version.json', 'utf8'));
+writeFileSync('voice-car.json', JSON.stringify([...new Map(out.map(x => [x.lang + x.id, x])).values()].map(({ id, key, lang, region, time, pic, lines }) => ({ id, key, lang, region, time, pic, h: lines[0] }))));
 /* What has just come in is being read already (now.yml). */
 const soon = process.env.GITHUB_EVENT_NAME === 'pull_request' ? Infinity : Date.now() - 30 * 6e4, todo = want.filter(x => ((have[x.key]?.v ?? 1) < version[x.lang] || !have[x.key]) && !(x.now && x.time > soon));
 writeFileSync('voice-todo.json', JSON.stringify(todo)); writeFileSync('voice-want.json', JSON.stringify(want.map(x => x.key)));

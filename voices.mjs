@@ -1,9 +1,8 @@
-const U='https://narrapaper.pages.dev/',get=async p=>{const r=await fetch(U+p);return [r.status,await r.text()]};
-const j=JSON.parse((await get('voice/index.json'))[1]),n={};for(const[k,x]of Object.entries(j))n[k.slice(0,2)+(x.v??1)]=(n[k.slice(0,2)+(x.v??1)]||0)+1;console.log('LINK recordings by version',JSON.stringify(n));
-console.log('LINK frames',(await get('feeds/frames.json')).join(' '));for(const l of['ar','en']){const[s,t]=await get(`feeds/more-${l}.txt`);console.log('LINK more',l,s,(t.match(/<item>/g)||[]).length)}
-const[p,q]=await get('phones');console.log('LINK phones',p,p===200?JSON.parse(q).length:'');
-console.log('LINK beta left',/<small>Beta/.test((await get(''))[1]));console.log('LINK app',(await get('version.json')).join(' '));
-// again
-{const h=(await get(''))[1];console.log('LINK ads',(h.match(/Ads\. will be here/g)||[]).length,'about',/عن التطبيق/.test(h));console.log('LINK pics',(await get('pics/index.json')).map(x=>typeof x==='string'?x.length:x).join(' '));
-const b=JSON.parse((await get('breaks/breaks.json'))[1]);console.log('LINK breaks',b.ar.map(x=>x.open.src).join(' '));for(const f of['logo.svg','guide-ar.webp','icon-192.png','NarraPaper.apk','breaks/ar-open-10.mp3']){const r=await fetch(U+f);console.log('LINK file',f,r.status,(await r.arrayBuffer()).byteLength)}
-const k=Object.keys(JSON.parse((await get('pics/index.json'))[1]))[0];console.log('LINK first pic',k)}
+const O='https://narrapaper.pages.dev/', G='https://powergenerationmur.github.io/NarraPaper/';
+const g=async(u,t='text')=>{const s=Date.now();try{const r=await fetch(u);const b=await r[t]();return{s:r.status,h:Object.fromEntries(r.headers),b,ms:Date.now()-s}}catch(e){return{s:0,h:{},b:'',e:String(e)}}};
+console.log('LOG now',new Date().toISOString());
+for(const l of['ar','en']){const r=await g(O+'live/'+l);const d=[...r.b.matchAll(/<pubDate>(.*?)<\/pubDate>/g)].map(x=>Date.parse(x[1])).filter(Boolean);console.log('LOG live',l,r.s,r.h['content-type'],r.b.length,r.ms+'ms','items',d.length,'newest',d.length?Math.round((Date.now()-Math.max(...d))/6e4)+' min':r.b.slice(0,200))}
+for(const o of[O,G]){const b=await g(o+'build.json');const r=await g(o+'voice/index.json');let n='?';try{const j=JSON.parse(r.b);n=Object.keys(j.clips||j).length;}catch{}console.log('LOG build',o.slice(8,20),b.s,b.b.slice(0,100),'voices',r.s,n,'cors',r.h['access-control-allow-origin'],r.b.slice(0,250))}
+const a='https://github.com/PowerGenerationMur/NarraPaper/releases/download/now/now.json';const w=await g(a);console.log('LOG now.json',w.s,w.b.length,w.b.slice(0,600));
+try{const j=JSON.parse(w.b),k=Object.keys(j.clips||j).at(-1);const m=await g(O+'voice/'+k+'.mp3','arrayBuffer');console.log('LOG clip',k,m.s,m.h['content-type'],m.b.byteLength)}catch(e){console.log('LOG clip error',e.message)}
+const h=await g(O);console.log('LOG page',h.s,h.b.length,'every 5:',(await g(O+'breaks/breaks.json')).b.slice(0,120));

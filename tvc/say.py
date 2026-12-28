@@ -1,4 +1,4 @@
-"""Reads the lines of the advert in the voice of the app's owner, who asked for it in both languages. say.py LANG ID,ID,..."""
+"""Reads the lines of the advert in the voice of the app's owner, who asked for it in both languages. say.py LANG ID,ID"""
 import json, os, re, sys, time
 lang, ids = sys.argv[1], sys.argv[2].split(',')
 sys.path.insert(0, 'tools'); sys.argv = ['voice.py', 'ar', '0', '1', '1']

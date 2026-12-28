@@ -5,7 +5,7 @@ jobs:
   say:
     runs-on: ubuntu-latest
     timeout-minutes: 65
-    strategy: { fail-fast: false, matrix: { job: ["ar 1,2","ar 3,4","ar 5,6","ar 7,7b,8","en 1,2","en 3,4","en 5,6","en 7,8"] } }
+    strategy: { fail-fast: false, matrix: { job: ["ar 1,2","ar 3,4","ar 5,6","ar 7,7b,8"] } }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-python@v5
@@ -13,7 +13,7 @@ jobs:
       - uses: actions/cache/restore@v4
         with: { path: "~/.cache", key: "announcer-ar-5" }
       - run: |
-          pip install -q uv;
+          pip install -q uv; sudo apt-get install -y -q espeak-ng > /dev/null
           uv pip install --system -q 'torch==2.8.*' 'torchaudio==2.8.*' --index-url https://download.pytorch.org/whl/cpu && uv pip install --system -q voxcpm==2.0.3 'torchcodec==0.7.*' 'transformers<5' catt-tashkeel==1.0.2 speechbrain==1.1.2
           uv pip install --system -q imageio-ffmpeg==0.6.0 && sudo ln -sf "$(python -c 'import imageio_ffmpeg as f; print(f.get_ffmpeg_exe())')" /usr/local/bin/ffmpeg
       - run: python tvc/say.py ${{ matrix.job }}
@@ -28,9 +28,11 @@ jobs:
     if: "!cancelled()"
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    permissions: { contents: write }
+    permissions: { contents: write, actions: read }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/download-artifact@v4
         with: { pattern: "tvc-*", path: tvc/voice, merge-multiple: true }
-      - run: git config user.name bot && git config user.email bot@users.noreply.github.com && git add tvc/voice && git commit -m "Voices of the advert, sealed" && git push
+      - uses: actions/download-artifact@v4  # the English lines, read by an earlier run
+        with: { pattern: "tvc-*", path: tvc/voice, merge-multiple: true, run-id: 52230425793, github-token: "${{ github.token }}" }
+      - run: git config user.name bot && git config user.email bot@users.noreply.github.com && git add tvc/voice && git commit -m "Voices of the advert, sealed" && git pull --rebase && git push

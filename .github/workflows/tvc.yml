@@ -4,24 +4,25 @@ permissions: { contents: read }
 jobs:
   say:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
-    strategy: { fail-fast: false, matrix: { id: ["1","2","3","4","5","6a","6b","7","8","8b","9","en"] } }
+    timeout-minutes: 65
+    strategy: { fail-fast: false, matrix: { job: ["ar 1,2","ar 3,4","ar 5,6","ar 7,7b,8","en 1,2","en 3,4","en 5,6","en 7,8"] } }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
       - uses: actions/cache/restore@v4
-        with: { path: "~/.cache", key: "announcer-${{ matrix.id == 'en' && 'en' || 'ar' }}-5" }
+        with: { path: "~/.cache", key: "announcer-ar-5" }
       - run: |
-          pip install -q uv; sudo apt-get install -y -q espeak-ng > /dev/null
-          if [ ${{ matrix.id }} != en ]; then uv pip install --system -q 'torch==2.8.*' 'torchaudio==2.8.*' --index-url https://download.pytorch.org/whl/cpu && uv pip install --system -q voxcpm==2.0.3 'torchcodec==0.7.*' 'transformers<5' catt-tashkeel==1.0.2 speechbrain==1.1.2; else uv pip install --system -q 'torch==2.8.*' --index-url https://download.pytorch.org/whl/cpu; uv pip install --system -q kokoro==0.9.4 soundfile pip https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl; fi
+          pip install -q uv;
+          uv pip install --system -q 'torch==2.8.*' 'torchaudio==2.8.*' --index-url https://download.pytorch.org/whl/cpu && uv pip install --system -q voxcpm==2.0.3 'torchcodec==0.7.*' 'transformers<5' catt-tashkeel==1.0.2 speechbrain==1.1.2
           uv pip install --system -q imageio-ffmpeg==0.6.0 && sudo ln -sf "$(python -c 'import imageio_ffmpeg as f; print(f.get_ffmpeg_exe())')" /usr/local/bin/ffmpeg
-      - run: if [ ${{ matrix.id }} = en ]; then python tvc/say.py en; else python tvc/say.py ar ${{ matrix.id }}; fi
+      - run: python tvc/say.py ${{ matrix.job }}
         env: { SIGNING_KEY: "${{ secrets.SIGNING_KEY }}" }
       # Only the maker of the advert can open the recordings.
-      - run: tar cf t.tar out && openssl smime -encrypt -binary -aes256 -outform DER -in t.tar -out "${{ matrix.id }}.p7" tvc/cert.pem
+      - run: tar cf t.tar out && openssl smime -encrypt -binary -aes256 -outform DER -in t.tar -out "$NAME.p7" tvc/cert.pem
+        env: { NAME: "${{ strategy.job-index }}" }
       - uses: actions/upload-artifact@v4
-        with: { name: "tvc-${{ matrix.id }}", path: "${{ matrix.id }}.p7" }
+        with: { name: "tvc-${{ strategy.job-index }}", path: "${{ strategy.job-index }}.p7" }
   keep:
     needs: say
     if: "!cancelled()"

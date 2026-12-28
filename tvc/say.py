@@ -27,12 +27,20 @@ else:  # The same check for English: how many of the letters are not heard.
             for j, k in enumerate(q, 1): e.append(min(e[-1] + 1, d[j] + 1, d[j - 1] + (c != k)))
             d = e
         print(h, flush=True); return d[-1] / len(p)
+# The name is said with P, as in paper: an English listener writes down what it hears in the first second and a half.
+name = None
+if lang == 'iq' and ids[0][0] == 'n':
+    from transformers import Wav2Vec2ForCTC, Wav2Vec2Processor
+    n = 'facebook/wav2vec2-large-960h-lv60-self'; ep, en = Wav2Vec2Processor.from_pretrained(n), Wav2Vec2ForCTC.from_pretrained(n)
+    def name(a):
+        w = torchaudio.functional.resample(torch.from_numpy(np.array(a[:int(V.RATE * 1.5)], dtype=np.float32)), V.RATE, 16000)
+        with torch.no_grad(): return ep.batch_decode(en(ep(w.numpy(), sampling_rate=16000, return_tensors='pt').input_values).logits.argmax(-1))[0]
 for k in ids:
     t0, log = time.time(), []
     for seed in range(1, 11):
         if time.time() - t0 > 13 * 60: break
         torch.manual_seed(seed * 7)
         a = V.tidy(vox.generate(text=L[k], reference_wav_path=ref)); like, his = owner.like(a, V.RATE)
-        r = dict(id=k, seed=seed, sec=round(len(a) / V.RATE, 2), wrong=round(float(wrong(L[k], a, V.RATE)), 2), like=like, his=bool(his)); print(r, flush=True); log.append(r)
+        r = dict(id=k, seed=seed, sec=round(len(a) / V.RATE, 2), wrong=round(float(wrong(L[k], a, V.RATE)), 2), like=like, his=bool(his), **(dict(name=name(a)) if name else {})); print(r, flush=True); log.append(r)
         V.ffmpeg(V.brighter(V.flowing(a, .6 if lang == 'iq' else .3)), f'out/{lang}-{k}-{seed}.flac')
     json.dump(log, open(f'out/{lang}-{k}.json', 'w'))

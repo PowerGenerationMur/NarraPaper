@@ -51,8 +51,8 @@ def fxin(a, t, g, pan=0): add('fx', a, t, g, pan); add('room', a, t, g * .18)
 c = nz(hit + .05); x = np.arange(len(c)) / R; rev = np.interp(x, [0, hn, bu, bu + .7, hit - .32, hit], [24, 24, 30, 52, 60, 40]); p = 2 * np.pi * np.cumsum(rev) / R; idle = sum(np.sin(p * h + h) / h * (1 if h < 5 else .6) for h in (1, 2, 3, 4, 6)) * .06; hum = lp(c, 180) * 1.6 * np.interp(x, [0, hn, bu, hit], [.35, .4, 1, 1.2]) + bp(c, 250, 1100) * .06 * np.interp(x, [0, bu, hit], [.3, .6, 1.6]); a = fade(hum * .3 + idle, .5, .02); add('fx', a, 0, .46, -.2); add('fx', np.roll(a, 900), 0, .26, .7)
 def horn_(t, f, sec, g, pan, far_=1):  # the horn of a car
     x = ax(sec); a = sum(np.sign(np.sin(2 * np.pi * q * x)) for q in (f, f * 1.26)) * .3; a = lp(bp(a, 280, 3200), 2600 / far_); add('fx', fade(a, .012, .05), t, g, pan); add('room', fade(a, .012, .05), t, g * .7)
-for t, f, s, g, q in ((.55, 390, .16, .10, -.8), (.80, 390, .42, .10, -.8), (ja + .12, 430, .55, .20, .7), (ja + .85, 330, .18, .19, -.6), (ja + 1.1, 330, .5, .19, -.6), (s2 + 1.1, 470, .3, .06, .9), (hn + 1.2, 370, .5, .035, -.9)): horn_(t, f, s, g, q)
-w = nz(s2 - ja); y = np.arange(len(w)) / R; street = fade(lp(w, 300) * 1.4 + bp(w, 400, 2500) * .13, .03, .03) + 0; fxin(street, ja, .22); p = 2 * np.pi * 21 * y; fxin(fade(np.sign(np.sin(p)) * .06 + np.sin(p * 2) * .1, .04, .04), ja, .5, -.5)  # an old diesel beside him
+for t, f, s, g, q in ((.55, 390, .16, .10, -.8), (.80, 390, .42, .10, -.8), (ja + .02, 430, .5, .13, .7), (ja + .85, 330, .18, .10, -.6), (ja + 1.1, 330, .5, .10, -.6), (s2 + 1.1, 470, .3, .06, .9), (hn + 1.2, 370, .5, .035, -.9)): horn_(t, f, s, g, q)
+w = nz(s2 - ja); y = np.arange(len(w)) / R; street = fade(lp(w, 300) * 1.4 + bp(w, 400, 2500) * .13, .03, .03) + 0; fxin(street, ja, .15); p = 2 * np.pi * 21 * y; fxin(fade(np.sign(np.sin(p)) * .06 + np.sin(p * 2) * .1, .04, .04), ja, .30, -.5)  # an old diesel beside him
 for t in (.35, ja + .3): a = lp(nz(1.2), 900) * np.sin(np.pi * ax(1.2) / 1.2) ** 2; fxin(a, t, .06, .5)
 def leather(t, g): x = ax(.3); add('fx', bp(nz(.3), 500, 2600) * np.sin(np.pi * x / .3) ** 2, t, g, .3)
 leather(2.2, .08); leather(s2 + .4, .07); a = lp(nz(.75), 1100) * np.sin(np.pi * np.linspace(0, 1, int(R * .75)) ** .6) ** 2; add('fx', a, .35, .16)  # he sighs
@@ -104,7 +104,7 @@ for k, t in V.items():
     a = line(k)
     if a is None: continue
     if k[0] in 'ac':  # a thought: inside the head, close, with a soft halo
-        a = lp(np.pad(a, 3000), 8200)[3000:-3000]; add('voice', a, t, .92); g = lp(np.pad(a, 3000), 3600)[3000:-3000]; add('fx', g, t + .021, .24, -.95); add('fx', g, t + .033, .24, .95); add('room', a, t, .20 if k[0] == 'a' else .26)
+        a = lp(np.pad(a, 3000), 8200)[3000:-3000]; add('voice', a, t, .92 if k[0] == 'a' else .78); g = lp(np.pad(a, 3000), 3600)[3000:-3000]; add('fx', g, t + .021, .24, -.95); add('fx', g, t + .033, .24, .95); add('room', a, t, .20 if k[0] == 'a' else .26)
     elif k == 'r1':  # from the old loudspeaker; it opens as we go into it
         n = len(a); q = np.pad(a, 3000); o = np.tanh(bp(q, 300, 3400, 3) * 5) / 4.2; o = o[3000:-3000]; y = np.arange(n) / R + t; w = np.clip((y - r2) / (ap - r2), 0, 1) ** 2 * .6; add('voice', o * 1.25 * (1 - w) + a * w, t, .92); add('room', o, t, .10)
     else: add('voice', a, t); add('room', a, t, .035)

@@ -6,7 +6,7 @@ def cut():
     D = {k: sf.info(f'work/voice/c/{k}.wav').duration if os.path.exists(f'work/voice/c/{k}.wav') else GUESS[k] for k in PICK}; T, V = {}, {}
     def say(k, t): V[k] = t; return t + D[k]
     T['side'] = 0; e = say('a1', 1.0); T['jam'] = V['a1'] + D['a1'] * MARK['jam']; T['side2'] = e - .1; e = say('a2', T['side2'] + .45); T['ding'] = e + .35; T['hand'] = T['ding'] + .45; T['bump'] = T['hand'] + 2.5; T['hit'] = T['bump'] + 1.55; T['calm'] = T['hit'] + 3.35
-    T['man'] = T['calm'] + 2.0; e = say('c1', T['calm'] + 1.35); T['open'] = max(e - 1.3, T['man'] + 2.2); e = say('c2', e + .45); T['radio'] = e - .1; T['click'] = T['radio'] + .75; e = say('r1', T['click'] + 1.15); T['man2'] = V['r1'] + D['r1'] * .30; T['radio2'] = V['r1'] + D['r1'] * .66
+    T['man'] = T['calm'] + 2.0; e = say('c1', T['calm'] + 1.35); T['open'] = max(e - 1.3, T['man'] + 2.2); e = say('c2', e + .45); T['think'] = V['c2'] - .25; T['radio'] = e - .1; T['click'] = T['radio'] + .75; e = say('r1', T['click'] + 1.15); T['man2'] = V['r1'] + D['r1'] * .30; T['radio2'] = V['r1'] + D['r1'] * .66
     T['app'] = e + .15; T['phone'] = T['app'] + .9; e = say('n1', T['phone'] + .15); T['read'] = V['n1'] + D['n1'] * MARK['read'] - .1; T['cafe'] = T['read'] + 1.75
     T['hear'] = V['n1'] + D['n1'] * MARK['hear']
     if T['hear'] < T['cafe'] + .95: T['hear'] = T['cafe'] + .95

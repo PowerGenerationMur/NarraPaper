@@ -2,7 +2,10 @@
 Arabic is slow to make, so its parts share out the lines, not the stories: out/<name>.flac. "join" then puts every story together whose lines are all there,
 and leaves the lines of the others in lines/ for the next run.
 Arabic: VoxCPM2 (Apache 2.0) in the voice of the app's owner, who recorded it for this. The recording is sealed in announcer.sealed (seal.py) and opens with the secret SIGNING_KEY.
-He gets the vowel marks that two models agree on (arabic.py), reads every line up to three times, and the reading with the fewest wrong sounds stays (listen.py).
+The owner's decision of 28 December 2026: this voice, as they approved it, reads all Arabic news and never changes. So the recording, the way of speaking and the models are
+fixed (LOCK), every reading is compared with the owner's recording (owner.py), and one that is not the owner's voice throughout, or has sounds that are not in the text, is never published:
+its story waits for a better reading.
+The announcer gets the vowel marks that two models agree on (arabic.py) and reads a line up to four times until a listener finds it right (listen.py).
 American English: Kokoro, am_michael (Apache 2.0).
 Usage: voice.py LANG PART PARTS MINUTES, or voice.py join"""
 import glob, hashlib, json, os, re, shutil, subprocess, sys, tempfile, time
@@ -16,10 +19,14 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 # Raise a language's number to have its stories recorded again.
 VERSION = json.load(open(os.path.join(HERE, 'voice-version.json')))[LANG]
 AFTER_HEADLINE, AFTER_LINE = .7, .32
-# The Arabic announcer smiles: this is how the model is told, and the pitch his voice is lifted towards.
-SMILE, PITCH, PACE = '(a happy, friendly radio host, bright and reassuring)', 93, 1.05
-# He does not smile over deaths and accidents.
-GRAVE = re.compile('قتل|قتيل|وفاة|وفيات|توف[يى]|رحيل|استشه|شهيد|شهداء|ضحايا|ضحية|جرح|جريح|إصاب|مصاب|مصرع|انفجار|تفجير|انتحار|قصف|هجوم|هجمات|غارة|غارات|غرق|حريق|زلزال|انهيار|اغتيال|جثة|جثث|جثمان|تشييع|حداد|مجزرة|مجازر|إبادة|إعدام|اعتداء|اختطاف|خطف|تعذيب|اغتصاب|سرطان|كارثة|نكبة|مأساة|مجاعة|نازح|حادث سير|حوادث')
+# The owner's voice as it is, a touch brighter and livelier. Nothing more: a described style ("a happy radio host") or a higher pitch makes the model somebody else
+# (measured on 28 December 2026: .75 like the owner without them, down to .3 with them).
+LIFT, PACE = 1.04, 1.04
+MODEL = 'openbmb/VoxCPM2', '7936080b41163874f38610f46f438e2c0757f9fd'
+# This voice stays as it is: with another recording nothing is read. The number is the SHA-256 of announcer.sealed.
+LOCK = '459b20bd110328b3257f06782c8f414271efd9af2efcb809b04ac57d70807ed2'
+# A reading is taken at once with fewer wrong sounds than GOOD, and never with more than WORST.
+GOOD, WORST = .3, .42
 
 def words(text):
     """What the voice should say. The Arabic voice misreads long figures, so it gets them as words."""
@@ -56,37 +63,45 @@ def pieces(text):
 def arabic():
     import torch
     import voxcpm.model.voxcpm2 as model
+    from huggingface_hub import snapshot_download
     from voxcpm import VoxCPM
     if 'avx512_bf16' not in open('/proc/cpuinfo').read():  # Older machines only imitate the short numbers, very slowly.
         model.pick_runtime_dtype = lambda *a: 'float32'
     print(re.search('model name.*', open('/proc/cpuinfo').read())[0], torch.get_num_threads(), flush=True)
-    vox = VoxCPM.from_pretrained('openbmb/VoxCPM2', load_denoiser=False, optimize=False, device='cpu')
+    vox = VoxCPM.from_pretrained(snapshot_download(MODEL[0], revision=MODEL[1]), load_denoiser=False, optimize=False, device='cpu')
     from catt_tashkeel import CATTEncoderDecoder, CATTEncoderOnly
     from arabic import vowels
     from listen import Listener
+    from owner import Owner
+    if hashlib.sha256(open(os.path.join(HERE, 'announcer.sealed'), 'rb').read()).hexdigest() != LOCK:
+        sys.exit("announcer.sealed is not the voice that the app's owner chose")
     voice = os.path.join(tempfile.mkdtemp(), 'announcer.flac')
     seal.run('open', os.path.join(HERE, 'announcer.sealed'), voice)
-    first, second, ear = CATTEncoderDecoder(), CATTEncoderOnly(), Listener()
-    def one(x, grave):
+    first, second, ear, owner = CATTEncoderDecoder(), CATTEncoderOnly(), Listener(), Owner(voice)
+    # Other readings than in the last run, in case none of those was good enough.
+    seeds = [int(os.environ.get('GITHUB_RUN_NUMBER', 0)) * 10 + i for i in range(1, 5)]
+    def one(x):
         letters, best, began = len(x), None, time.time()
         x = vowels(x, first.do_tashkeel(x, verbose=False), second.do_tashkeel(x, verbose=False))
-        for seed in (1, 2, 3):
+        for seed in seeds:
             torch.manual_seed(seed)
-            a = tidy(vox.generate(text=x if grave else SMILE + x, reference_wav_path=voice))
+            a = tidy(vox.generate(text=x, reference_wav_path=voice))
             pace = letters / (len(a) / RATE)
             # A pace no announcer has means that words were lost or repeated.
             wrong = ear.wrong(x, a, RATE) + (0 if letters < 20 or 7 < pace < 19 else 1)
-            print(f'{letters} letters, {pace:.0f} a second, {wrong:.0%} of the sounds differ, after {(time.time() - began) / len(a) * RATE:.0f} times its length', flush=True)
-            if best is None or wrong < best[0]:
+            like, his = owner.like(a, RATE)
+            print(f'{letters} letters, {pace:.0f} a second, {wrong:.0%} of the sounds differ, {like} the owner{"" if his else ": NOT THE VOICE"}, after {(time.time() - began) / len(a) * RATE:.0f} times its length', flush=True)
+            if his and wrong < WORST and (best is None or wrong < best[0]):
                 best = wrong, a
-            if wrong < .3:
+            if best and best[0] < GOOD:
                 break
-        a = flowing(best[1], .3 if '،' in x else .13)
-        return a if grave else brighter(a)
-    def say(line, grave):
+        if best is None:
+            raise ValueError('no reading was good enough')
+        return brighter(flowing(best[1], .3 if '،' in x else .13))
+    def say(line):
         out = []
         for x in pieces(words(line)):
-            out += [one(x, grave), np.zeros(int(RATE * .15), dtype=np.float32)]
+            out += [one(x), np.zeros(int(RATE * .15), dtype=np.float32)]
         return np.concatenate(out[:-1]) if out else np.zeros(RATE // 5, dtype=np.float32)
     return say
 
@@ -95,24 +110,8 @@ def english():
     pipe = KPipeline(lang_code='a', repo_id='hexgrad/Kokoro-82M')
     return lambda x: np.concatenate([np.asarray(a) for _, _, a in pipe(x, voice='am_michael')])
 
-def pitch(a):
-    """The middle pitch of a voice in hertz, or nothing if there is hardly any voice."""
-    x, found = a[:len(a) // 6 * 6].reshape(-1, 6).mean(axis=1), []  # 8,000 a second
-    for i in range(0, len(x) - 640, 160):
-        y = x[i:i + 640] - x[i:i + 640].mean()
-        if np.sqrt(np.mean(y ** 2)) < .02:
-            continue
-        c = np.correlate(y, y, 'full')[639:]
-        k = 33 + int(np.argmax(c[33:134]))  # 60 to 240 hertz
-        if c[k] > .6 * c[0]:
-            found.append(8000 / k)
-    return float(np.median(found)) if len(found) > 10 else None
-
 def brighter(a):
-    """A little higher and livelier; how much higher depends on the reading, so that all lines sound alike."""
-    p = pitch(a)
-    lift = min(1.1, max(1, PITCH / p)) if p else 1.045
-    raw = subprocess.run(['ffmpeg', '-loglevel', 'error', '-f', 'f32le', '-ar', str(RATE), '-ac', '1', '-i', '-', '-af', f'rubberband=pitch={lift:.3f}:tempo={PACE}:formant=preserved:pitchq=quality', '-f', 'f32le', '-'], input=a.astype('<f4').tobytes(), capture_output=True, check=True).stdout
+    raw = subprocess.run(['ffmpeg', '-loglevel', 'error', '-f', 'f32le', '-ar', str(RATE), '-ac', '1', '-i', '-', '-af', f'rubberband=pitch={LIFT}:tempo={PACE}:formant=preserved:pitchq=quality', '-f', 'f32le', '-'], input=a.astype('<f4').tobytes(), capture_output=True, check=True).stdout
     return np.frombuffer(raw, dtype='<f4')
 
 def flowing(a, longest):
@@ -160,17 +159,14 @@ def story(key, lines):
 def stories():
     return [x for x in json.load(open('voice-todo.json')) if x['lang'] == LANG]
 
-def name(line, grave):
-    return hashlib.sha256(f'{VERSION}{" grave" if grave else ""} {line}'.encode()).hexdigest()[:24]
-
-def grave(story):
-    return bool(GRAVE.search(story['lines'][0]))
+def name(line):
+    return hashlib.sha256(f'{VERSION} {line}'.encode()).hexdigest()[:24]
 
 def read_lines(part, parts, minutes):
     todo = stories()
     if os.environ.get('SHORTEST'):  # A test: finish one story.
         todo = sorted(todo, key=lambda x: len(''.join(x['lines'])))[:1]
-    lines = [x for x in dict.fromkeys((l, grave(s)) for s in todo for l in s['lines']) if not os.path.exists(f'lines/{name(*x)}.flac')][part::parts]
+    lines = [x for x in dict.fromkeys(l for s in todo for l in s['lines']) if not os.path.exists(f'lines/{name(x)}.flac')][part::parts]
     if not lines:
         return print('Nothing to read')
     say, began, done, sound = arabic(), time.time(), 0, 0
@@ -178,10 +174,10 @@ def read_lines(part, parts, minutes):
         if time.time() - began > minutes * 60:
             break
         try:
-            a = say(*x)
-            ffmpeg(a, f'out/{name(*x)}.flac')
+            a = say(x)
+            ffmpeg(a, f'out/{name(x)}.flac')
         except Exception as e:  # One bad line must not stop the rest: its story waits for the next run.
-            print('SKIP', x[0][:60], repr(e)[:200])
+            print('SKIP', x[:60], repr(e)[:200])
             continue
         done += 1
         sound += len(a) / RATE
@@ -197,7 +193,7 @@ def join():
     os.makedirs('out', exist_ok=True)
     made, waiting, todo = {}, set(), stories()
     for x in todo:
-        files = [f'lines/{name(l, grave(x))}.flac' for l in x['lines']]
+        files = [f'lines/{name(l)}.flac' for l in x['lines']]
         if not all(map(os.path.exists, files)):
             waiting.update(files)
             continue

@@ -1,46 +1,74 @@
-"""The music of the app: it welcomes the listener when the radio is switched on, and plays in every break. A bright oud and qanun phrase in the Rast mode over
-strings and a frame drum, played by this script. Usage: break-music.py OUT.mp3 [LIGHTS.txt]
+"""The music of the app, in the Rast mode. An oud leads strings, a ney and a cello; the owner chose it. It welcomes the listener when the radio is switched on, and plays in every break. Played by this script.
+Needs numpy, scipy and ffmpeg. Usage: break-music.py OUT.mp3 [LIGHTS.txt]
 LIGHTS: twenty times a second how strong eight bands of the sound are, 0 to 9 each. The lights of the radio follow it (MUSIC in index.html)."""
 import subprocess, sys
 import numpy as np
-R = 44100; SEC = 7.2; out = np.zeros(int(R * SEC)); rng = np.random.default_rng(11)
-def pluck(f, sec, loud, soft=9, fade=1.6):
-    n = int(R / f); line = np.convolve(rng.uniform(-1, 1, n + soft - 1), np.ones(soft) / soft, 'valid'); a = np.empty(int(R * sec))
-    for i in range(0, len(a), n):
-        m = min(n, len(a) - i); a[i:i + m] = line[:m]; line = .4985 * (line + np.roll(line, 1))
-    a -= a.mean(); return a / np.abs(a).max() * loud * np.minimum(1, np.arange(len(a)) / 90) * np.exp(-np.arange(len(a)) / R * fade)
+from scipy.signal import iirpeak, lfilter, butter
+R = 44100; SEC = 8.2; dry = np.zeros(int(R * SEC) + R); rng = np.random.default_rng(5)
+def string(f, sec, loud, where=.17, hard=.6, ring=1.0, back=False):
+    """One gut string struck by the risha, a long quill: its place on the string takes some overtones away, and the wooden top drinks the high ones first."""
+    n = int(R * sec); T = R / f - .5; N = int(T - .3); d = T - N; d1 = (1 - d) / (1 + d)
+    x = np.zeros(n); p = int(R / f); noise = rng.normal(0, 1, p) ; tri = np.interp(np.arange(p), [0, p * where, p], [0, 1, 0]); ex = np.diff(np.r_[0, tri]) * p * .12 + noise * .55 * hard
+    b, a = butter(1, min(.95, (1500 + 5200 * hard * loud ** .5) / (R / 2))); ex = lfilter(b, a, ex); x[:p] = ex; q = int(p * where); y = x.copy(); y[q:] -= .75 * x[:n - q]
+    g = 10 ** (-3 / (f * 4.2 * ring * (110 / f) ** .35)) ; s = .5 - .06 * min(1, 200 / f); s = .42  # how fast it fades, and how fast it gets darker
+    # y[n] = x[n] + g * allpass(lowpass(y[n - N]))
+    lp = np.array([1 - s, s]); num = np.convolve(lp, [d1, 1]) * g; den = np.zeros(N + 4); den[0] = 1; den[1] = d1; den[N:N + 3] -= num
+    out = lfilter([1, d1], den, y); out -= lfilter(*butter(1, 55 / (R / 2)), out); m = np.abs(out[:R // 4]).max(); e = np.minimum(1, np.arange(n) / 40) * np.minimum(1, (n - np.arange(n)) / 1500)
+    return out / m * e
+def click(loud):  # the quill on the string and on the wood
+    n = int(R * .03); a = rng.normal(0, 1, n) * np.exp(-np.arange(n) / R * 260); b, c = butter(2, [900 / (R / 2), 4200 / (R / 2)], 'band'); return lfilter(b, c, a) * loud * .13
 def put(a, t):
-    i = int(R * t); m = min(len(a), len(out) - i); out[i:i + m] += a[:m]
-def strings(f, t, sec, loud):
-    x = np.arange(int(R * sec)) / R; a = np.zeros(len(x))
-    for d in (.9965, 1, 1.0038):
-        for h in range(1, 7): a += np.sin(2 * np.pi * f * d * h * x + .012 * h * np.sin(2 * np.pi * 5.2 * x) * h + d * 90 * h) / h ** 1.9
-    put(a / 5 * loud * np.minimum(1, x / .55) * np.minimum(1, (sec - x) / .9), t)
-def bell(f, t, loud):
-    x = np.arange(int(R * 2.2)) / R; put(sum(np.sin(2 * np.pi * f * k * x) * g * np.exp(-x * z) for k, g, z in ((1, 1, 2.4), (2.76, .35, 5), (5.4, .12, 9))) * loud, t)
-def drum(t, kind, v=1):
-    x = np.arange(int(R * .45)) / R
-    if kind == 'dum': put(np.sin(2 * np.pi * (82 * x - .22 * np.exp(-x * 28))) * np.exp(-x * 10) * .62 * v, t)
-    else: put((np.diff(rng.normal(0, 1, len(x) + 1)) * np.exp(-x * 60) * .055 + np.sin(2 * np.pi * 320 * x) * np.exp(-x * 45) * .12) * v, t)
+    i = int(R * max(0, t)); m = min(len(a), len(dry) - i); dry[i:i + m] += a[:m]
+def note_(f, t, loud, sec=2.6, hard=None, slide=None):
+    hard = .35 + .5 * loud if hard is None else hard; t += rng.normal(0, .004); where = rng.uniform(.13, .2)
+    for k, (d, g) in enumerate(((1, 1), (1.0022, .85))):  # every course is a pair of strings
+        a = string(f * d, sec, loud, where, hard) * loud * g * .5
+        if slide: # the finger comes up to the note, as on a neck without frets
+            x = np.arange(len(a)) / R; back = np.cumsum(2 ** (-slide / 12 * np.exp(-x * 38))); a = np.interp(back, np.arange(len(a)), a, right=0)
+        put(a, t + k * .0045)
+    put(click(loud), t)
 C = 130.81; mode = [0, 2, 3.5, 5, 7, 9, 10.5, 12, 14, 15.5, 17, 19]  # Rast on C: its third and seventh lie between two piano keys.
-note = lambda s: C * 2 ** (mode[s] / 12)
-beat = .3
-for i, s in enumerate((0, 2, 4, 7, 9, 11)): put(pluck(note(s) * 2, 1.7, .17 + .03 * i, 4, 2.2), i * .055)  # the radio lights up: a run of the qanun
-tune = [(1.5, 4, .75), (2, 5, .6), (2.5, 6, .65), (3, 7, .9), (4.5, 6, .55), (5, 5, .6), (5.5, 4, .7), (7, 5, .55), (7.5, 4, .6), (8, 3, .65), (8.5, 2, .75), (10, 3, .55), (10.5, 2, .6), (11, 1, .65), (11.5, 2, .5), (12, 0, .95)]
-for at, s, loud in tune:
-    for d, g in ((1, .5), (1.003, .42), (.5, .16)): put(pluck(note(s) * d, 2.1, loud * g), at * beat + (.007 if d > 1 else 0))
-    if loud >= .7: put(pluck(note(s) * 2, 1.4, loud * .17, 4, 2.6), at * beat + .01)
-for at, s in ((0, 0), (4, 0), (8, 3), (12, 0)): put(pluck(note(s) / 2, 2.8, .5, 14, 1.2), at * beat + .33 * (at == 0))
-for at, sec, chord in ((.3, 2.6, (0, 4, 7)), (2.3, 2.1, (3, 5, 7)), (3.5, 3.6, (0, 4, 7, 11))):
-    for s in chord: strings(note(s), at, sec, .085)
-for i, s in enumerate((4, 7, 9, 11)): put(pluck(note(s) * 2, 1.8, .2, 4, 2), 12 * beat + .06 + i * .07)
-bell(note(7) * 4, 12 * beat + .34, .07); bell(note(4) * 4, .36, .05)
-for bar in range(3):  # maqsum: dum tak - tak dum - tak -
-    for k, kind in ((0, 'dum'), (.5, 'tak'), (1.5, 'tak'), (2, 'dum'), (3, 'tak'), (3.5, 'tak')): drum((bar * 4 + k) * beat, kind, .8 if bar == 0 and k < 1 else .6 if k == 3.5 else 1)
-drum(12 * beat, 'dum', 1.1)
-wet = out.copy()
-for d, g in ((.029, .2), (.043, .16), (.071, .13), (.107, .1), (.163, .07), (.227, .05)): wet[int(R * d):] += out[:-int(R * d)] * g
-end = int(R * 1.3); wet[-end:] *= np.linspace(1, 0, end) ** 1.4; wet = np.tanh(wet / np.percentile(np.abs(wet), 99.7) * .8) * .52
+hz_ = lambda s: C * 2 ** (mode[s] / 12)
+beat = .34
+# One line and nothing behind it: every note ends the one before, as on a single string.
+tune = [(0, 0, .6), (.5, 2, .62), (1, 3, .55), (1.5, 4, .8), (2, 5, .62), (2.5, 6, .68), (3, 7, 1), (4.5, 6, .62), (5, 5, .66), (5.5, 4, .82), (7, 5, .6), (7.5, 4, .64), (8, 3, .7), (8.5, 2, .85), (10, 3, .6), (10.5, 2, .64), (11, 1, .7), (11.5, 2, .58), (12, 0, 1)]
+line = []
+for at, s, loud in tune: line.append((at * beat, hz_(s), loud, 1.2 if s in (7, 2) and loud > .8 else None))
+for at, s, v in ((4.1, 8, .36), (6.6, 5, .36), (9.6, 3, .34)): line.append((at * beat, hz_(s), v, None))  # small turns on the long notes
+line.sort()
+for k, (t, f, v, sl) in enumerate(line):
+    whole = dry; dry = np.zeros_like(whole); note_(f, t, v * .9, 4.2, slide=sl)
+    if k + 1 < len(line): c = int(R * (line[k + 1][0] + .004)); w = int(R * .03); dry[c:c + w] *= np.linspace(1, 0, w); dry[c + w:] = 0
+    dry += whole
+# The bowl of the oud: a deep, round body.
+wood = dry * .55
+SOFT = 1.7
+for f, q, g in ((98, 5, .9), (176, 5, .8), (262, 6, .55), (410, 6, .45), (640, 5, .35), (1150, 3, .28), (2100, 2.5, .2)): b, a = iirpeak(f / (R / 2), q); wood += lfilter(b, a, dry) * g
+# Under it, slowly swelling: strings, a cello on the low notes, and a ney that answers on the long ones.
+soft = np.zeros_like(dry)
+def lay(a, t):
+    i = int(R * max(0, t)); m = min(len(a), len(soft) - i); soft[i:i + m] += a[:m]
+def swell(n, up, down): x = np.arange(n) / R; return np.sin(np.pi / 2 * np.minimum(1, x / up)) ** 2 * np.sin(np.pi / 2 * np.minimum(1, (n / R - x) / down)) ** 2
+def bowed(f, t, sec, loud, top, up=.9, down=1.1):
+    n = int(R * sec); x = np.arange(n) / R; a = np.zeros(n)
+    for v in range(6):
+        d = 2 ** (rng.normal(0, 4.5) / 1200); wob = np.cumsum(1 + .0022 * np.sin(2 * np.pi * rng.uniform(4.6, 5.6) * x + rng.uniform(0, 6)) * np.minimum(1, x / .8)) / R; ph = rng.uniform(0, 1)
+        for h in range(1, int(min(14, top * 2.2 / f)) + 1): a += np.sin(2 * np.pi * h * (f * d * wob + ph)) / h ** 1.15 / (1 + (h * f / top) ** 4) ** .5
+    lay(a / 9 * loud * swell(n, up, down), t)
+def ney(f, t, sec, loud):
+    n = int(R * sec); x = np.arange(n) / R; vib = np.minimum(1, np.maximum(0, x - .35) / .5); ph = 2 * np.pi * np.cumsum(f * (1 - .018 * np.exp(-x * 14) + .0055 * vib * np.sin(2 * np.pi * 4.8 * x))) / R
+    a = sum(np.sin(k * ph) * g for k, g in ((1, 1), (2, .32), (3, .2), (4, .05), (5, .04))) * (1 + .08 * vib * np.sin(2 * np.pi * 4.8 * x)); b, c = butter(2, [f * .9 / (R / 2), f * 4 / (R / 2)], 'band'); a += lfilter(b, c, rng.normal(0, 1, n)) * .22
+    lay(a * loud * swell(n, .22, .45), t)
+B = beat
+for a, b, chord in ((0, 3.4, (0, 4, 7)), (2.7, 7.4, (0, 2, 4, 7)), (6.6, 10.4, (3, 5, 7)), (9.7, 12.7, (1, 4, 6)), (11.7, 23.5, (0, 2, 4, 7))):
+    for k in chord: bowed(hz_(k) * (2 if k < 3 else 1), a * B, (b - a) * B, .085, 1500)
+for a, b, f in ((0, 6.8, C / 2), (6.3, 10.3, C * 2 ** (5 / 12) / 2), (9.7, 12.4, C * .75), (11.8, 23.4, C / 2)): bowed(f * 1.0, a * B, (b - a) * B, .15, 520, .5, 1.3); bowed(f * 2, a * B, (b - a) * B, .06, 700, .6, 1.3)
+for a, b, k in ((3.2, 4.7, 7), (5.7, 7.2, 4), (8.7, 10.2, 2), (12.4, 14.6, 4), (14.4, 19, 7)): ney(hz_(k) * 2, a * B, (b - a) * B, .05)
+# A room with stone walls.
+print('oud/soft dB', 20*np.log10(wood[:R*5].std()/soft[:R*5].std())); wood = wood + soft * SOFT;  n = int(R * 2); ir = rng.normal(0, 1, n) * np.exp(-np.arange(n) / R * 4.6); b, a = butter(1, [250 / (R / 2), 3800 / (R / 2)], 'band'); ir = lfilter(b, a, ir); ir[:int(R * .012)] = 0; ir /= np.sqrt((ir ** 2).sum())
+L = len(wood) + n; room = np.fft.irfft(np.fft.rfft(wood, L) * np.fft.rfft(ir, L), L)[:len(wood)]
+wet = (wood + room * .2)[:int(R * SEC)]; end = int(R * 1.7); wet[-end:] *= np.linspace(1, 0, end) ** 1.3
+wet = np.tanh(wet / np.percentile(np.abs(wet), 99.8) * .85) * .68
 subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-f', 'f32le', '-ar', str(R), '-ac', '1', '-i', '-', '-b:a', '96k', sys.argv[1]], input=wet.astype('<f4').tobytes(), check=True)
 if len(sys.argv) > 2:
     W = 4096; edge = np.geomspace(55, 7000, 9); hz = np.fft.rfftfreq(W, 1 / R); rows = []

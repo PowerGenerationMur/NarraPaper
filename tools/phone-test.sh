@@ -133,7 +133,8 @@ adb shell pidof app.narrapaper || {
   adb shell dumpsys activity exit-info app.narrapaper | head -30
   exit 1
 }
-! grep -q 'FATAL EXCEPTION' shots/log.txt || { echo "The app crashed"; exit 1; }
+grep -A8 'FATAL EXCEPTION' shots/log.txt | cut -c1-250 || true  # the phone's other programs crash too: the log shows which one it was, and only ours fails the test
+! grep -A2 'FATAL EXCEPTION' shots/log.txt | grep -q 'Process: app\.narrapaper' || { echo "The app crashed"; exit 1; }
 # An outlet's own page may have errors of its own; ours may not.
 ! grep 'chromium.*Uncaught' shots/log.txt | grep -vE 'source: https?://' > /dev/null && ! grep -q 'chromium.*Uncaught.*source: https://appassets' shots/log.txt || { echo "The page has an error"; exit 1; }
 grep -q 'NP_SPEAKS en' shots/log.txt || { echo "No English was spoken"; failed=1; }

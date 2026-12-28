@@ -37,6 +37,8 @@ sleep 5; snap 1-news
 grep -E 'NP_READY|NP_FAILED|Uncaught' shots/log.txt || true
 grep -qE 'NP_READY [1-9][0-9]+ stories' shots/log.txt || { echo "The app fetched no news"; exit 1; }
 failed=0
+# The app asks again after a minute when nobody answered the first time.
+for _ in $(seq 25); do grep -q 'NP_PRICES 100 US dollars' shots/log.txt && break; sleep 3; adb logcat -d > shots/log.txt; done
 grep 'NP_PRICES' shots/log.txt | tail -1; grep -q 'NP_PRICES 100 US dollars' shots/log.txt || { echo "No price of the dollar"; failed=1; }
 # The app asks about breaking news once. Turn it on, allow it, then make Android run the background check now instead of in 15 minutes.
 alerts() {

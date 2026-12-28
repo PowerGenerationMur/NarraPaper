@@ -35,7 +35,9 @@ readVoices();
 }
 
 /* ---------- live news ---------- */
-const SITE = window.Native ? 'https://powergenerationmur.github.io/NarraPaper/' : '', VOICES = SITE + 'voice/';
+const SITE = window.Native ? 'https://powergenerationmur.github.io/NarraPaper/' : '', OWN = 'https://narrapaper.pages.dev/';
+/* The app's own address also has the recordings of the last minutes (site/_worker.js). Without it the older ones do. */
+let VOICES = SITE + 'voice/';
 const KEEP_DAYS = 30, KEEP_IRAQ = 60, MAX = 2000, KEY = 'np-live';
 const { IRAQ, hash } = NPBreaking;
 const MIDEAST = /\bgaza|israel|palestin|west bank|lebanon|lebanese|beirut|hezbollah|syria|damascus|\biran|tehran|yemen|houthi|saudi|riyadh|qatar|kuwait|bahrain|emirates|\buae\b|\boman\b|\bjordan\b|egypt|cairo|hormuz|غزة|إسرائيل|اسرائيل|فلسطين|الضفة|لبنان|بيروت|حزب الله|سوريا|سورية|دمشق|إيران|ايران|طهران|اليمن|الحوثي|السعودية|(?<!\p{L})قطر(?!\p{L})|الكويت|البحرين|الإمارات|عمان|الأردن|(?<!\p{L})[بولف]?مصر(?!\p{L})|المصري|القاهرة|هرمز/iu;
@@ -84,7 +86,10 @@ window.NP_LIVE = {
   got(id, ok, body) { const w = waiting[id]; delete waiting[id]; if (w) ok ? w[0](body) : w[1](Error(body)) },
   page: get,
   /* The announcers' recordings: for each, the second at which every line starts. */
-  voices: async () => { const r = await fetch(VOICES + 'index.json', { cache: 'no-cache' }); if (!r.ok) throw Error('HTTP ' + r.status); return r.json() },
+  voices: async () => {
+    const ask = async at => { const r = await fetch(at + 'index.json', { cache: 'no-cache' }); if (!r.ok) throw Error('HTTP ' + r.status); const x = await r.json(); VOICES = at; return x };
+    return window.Native ? ask(OWN + 'voice/').catch(() => ask(SITE + 'voice/')) : ask(VOICES);
+  },
   /* What the announcers say in a break, and the advertisements. */
   breaks: async () => { const r = await fetch(SITE + 'breaks/breaks.json', { cache: 'no-cache' }); if (!r.ok) throw Error('HTTP ' + r.status); return r.json() },
   breakUrl: src => SITE + 'breaks/' + src,
@@ -94,6 +99,14 @@ window.NP_LIVE = {
   /* A picture made small for a phone (tools/build-web.mjs), or nothing if there is none. */
   small: url => { const h = hash(url); return little.has(h) ? SITE + 'pics/' + h + '.webp' : '' },
   cached: () => edition({}),
+  /* A story that came with a notification, before its outlet's feed is read again: {id, h, url, time, lang, from, text, iraq}. */
+  async add(x) {
+    if (!x.text || !x.url || box.stories.some(s => s.id === x.id)) return edition({});
+    const f = (await (await fetch('feeds.json')).json()).find(f => f.alert && f.agreed && f.lang === x.lang && f.name === x.from), e = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;'); if (!f) return edition({});
+    const [s] = parse(`<rss><item><title>${e(x.h)}</title><link>${e(x.url)}</link><description>${e(x.text.split('\n').map(p => `<p>${e(p)}</p>`).join(''))}</description><pubDate>${new Date(x.time).toUTCString()}</pubDate></item></rss>`, f); if (!s) return edition({});
+    if (x.iraq) s.region = 'iraq'; else if (s.region === 'iraq') s.region = 'world';
+    s.id = x.id; box.stories = [s, ...box.stories].sort((a, b) => b.time.localeCompare(a.time)); console.log('NP_ADDED ' + s.id); return edition({});
+  },
   /* A picture as data, so that the page may draw on it. */
   image: url => new Promise((ok, no) => { const id = 'i' + ++n; waiting[id] = [ok, no]; N.image(id, url) }),
   save: (jpeg, name) => new Promise((ok, no) => { const id = 's' + ++n; waiting[id] = [ok, no]; N.savePhoto(id, jpeg, name) }),

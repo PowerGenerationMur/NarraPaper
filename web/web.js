@@ -4,11 +4,13 @@
   const file = (name, how) => fetch(name, { cache: 'no-cache' }).then(r => { if (!r.ok) throw Error('HTTP ' + r.status); return r[how]() });
   let map = null, at = 0, pics = null;
   const index = () => { if (!map || Date.now() - at > 6e4) { at = Date.now(); map = file('feeds/index.json', 'json'); map.catch(() => { map = null }) } return map };
+  /* The agency that agreed is read as it is this minute, where the site can fetch it (site/_worker.js). */
+  const live = async url => { const l = /^https:\/\/shafaq\.com\/rss\/(ar|en)$/.exec(url); if (!l) throw 0; const x = await file('live/' + l[1], 'text'); if (!/<item/.test(x)) throw 0; return x };
   const answer = (id, p) => p.then(x => NP_LIVE.got(id, true, x), e => NP_LIVE.got(id, false, e.message));
   const iphone = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   window.NP_WEB = {
     /* Prices come straight from their sources, which allow it. */
-    get: (id, url) => answer(id, /^https:\/\/(api\.gold-api\.com|raw\.githubusercontent\.com|cdn\.jsdelivr\.net)\//.test(url) ? fetch(url).then(r => { if (!r.ok) throw Error('HTTP ' + r.status); return r.text() }) : index().then(m => { if (!m[url]) throw Error('this feed did not answer'); return file(m[url], 'text') })),
+    get: (id, url) => answer(id, /^https:\/\/(api\.gold-api\.com|raw\.githubusercontent\.com|cdn\.jsdelivr\.net)\//.test(url) ? fetch(url).then(r => { if (!r.ok) throw Error('HTTP ' + r.status); return r.text() }) : live(url).catch(() => index().then(m => { if (!m[url]) throw Error('this feed did not answer'); return file(m[url], 'text') }))),
     head: (id, url) => answer(id, (pics ??= file('feeds/pictures.json', 'json')).then(m => { if (!m[url]) throw Error('no picture'); return `<meta property="og:image" content="${m[url].replace(/&/g, '&amp;').replace(/"/g, '&quot;')}">` })),
     /* True in an iPhone's browser, false once the page is opened from the Home Screen. */
     browser: () => iphone && !navigator.standalone && !matchMedia('(display-mode: standalone)').matches

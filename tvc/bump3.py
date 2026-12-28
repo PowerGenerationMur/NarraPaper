@@ -107,6 +107,7 @@ def bump(s, tight=1.):
     xa, xb, pa, pb, ha, va, vb, aa, ab = state(s); x = s - HIT; follow = ease((s - .15) / 1.2); c0 = mix(xa + 2.9, xa + 4.55, follow); vc = va
     ppm = mix(mix(350, 262, ease(s / HIT)), 158, ease((x - .25) / 1.5)); cx = mix(c0, xa + 3.45, ease((x - .1) / 1.4)); gy = mix(1300, 1250, ease((x - .2) / 1.5))
     if x > 0: j = math.exp(-x * 5); cx += .10 * j * math.sin(x * 47); gy += 34 * j * math.sin(x * 58 + 1); 
+    global CAM; CAM = (ppm, cx, gy)
     im = back(cx, ppm, gy, 0, va if x < 0 else va * .5); P = lambda X, Y: (W / 2 + (X - cx) * ppm, gy - Y * ppm)
     for q, L in ((xa, 4.35), (xb, 4.75)):  # shadows
         px, py = P(q + L / 2, -.03); m = np.zeros((H // 4, W // 4), 'float32'); cv2.ellipse(m, (int(px / 4), int(py / 4)), (int(L * .50 * ppm / 4), max(1, int(.11 * ppm / 4))), 0, 0, 360, 1, -1); m = cv2.GaussianBlur(m, (0, 0), 3 * ppm / 230); im = im * (1 - .74 * cv2.resize(m, (W, H))[..., None])
@@ -118,11 +119,12 @@ def bump(s, tight=1.):
             ang = -(q / (c.tyre / PPM)); d = v / 24 * .5 / (c.tyre / PPM); rr = c.rim; sz = r.shape[0]; acc = 0; m = 5 if d > .05 else 1
             for j in range(m): acc = acc + cv2.warpAffine(r, cv2.getRotationMatrix2D((sz / 2, sz / 2), math.degrees(ang - d * (j / max(1, m - 1) - .5)), 1), (r.shape[1], sz), borderMode=cv2.BORDER_REPLICATE)
             yy, xx = np.mgrid[0:sz, 0:r.shape[1]]; al = np.clip(rr - np.hypot(xx - sz / 2, yy - sz / 2), 0, 1).astype('float32')[..., None]; im = put(im, np.dstack([acc / m * al, al]), f(back_up @ np.array([[1, 0, wx - sz / 2], [0, 1, wy - sz / 2], [0, 0, 1]])))
-        bk = round(min(.11 if n else .06, max(0, x) * 2.5), 3) if x > 0 else 0; sp = bent(1 - n, bk); im = put(im, sp[0], f(full)) if k > .5 else put(im, sp[1], f(full @ np.diag([2, 2, 1])))
+        bk = CRUSH(n, s) if CRUSH else round(min(.11 if n else .06, max(0, x) * 2.5), 3) if x > 0 else 0; sp = bent(1 - n, bk); im = put(im, sp[0], f(full)) if k > .5 else put(im, sp[1], f(full @ np.diag([2, 2, 1])))
     tail = P(xb + .10, 1.06); br = 1. if (ab < 0 or x > 0) and x < .9 else 0
     if x >= .9: br = .9 * (ease(math.sin(x * 7.5) * 3 + .5))
     if br: g = np.exp(-((XX - tail[0]) ** 2 + (YY - tail[1]) ** 2) / (.17 * ppm) ** 2) + .30 * np.exp(-((XX - tail[0]) ** 2 + (YY - tail[1]) ** 2) / (.55 * ppm) ** 2); im = im + g[..., None] * np.float32([.06, .10, .95] if x < .9 else [.02, .42, 1.]) * br
     return im, lambda q: cartoon(q, s, P, ppm)
+CRUSH = None
 YY, XX = np.mgrid[0:H, 0:W].astype('float32')
 if __name__ == '__main__':
     print('touch', H0, S[-1][:2]); r = []

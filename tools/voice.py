@@ -7,13 +7,15 @@ fixed (LOCK), every reading is compared with the owner's recording (owner.py), a
 its story waits for a better reading.
 The announcer gets the vowel marks that two models agree on (arabic.py) and reads a line up to four times until a listener finds it right (listen.py).
 American English: Kokoro, am_michael (Apache 2.0).
-Usage: voice.py LANG PART PARTS MINUTES, or voice.py join"""
+A story that has just come in is wanted at once: "now" shares out its lines in pieces, one or two for each machine, and "join" puts them together first (now.yml).
+Usage: voice.py LANG PART PARTS MINUTES, voice.py now PART PARTS, or voice.py join"""
 import glob, hashlib, html, json, os, re, shutil, subprocess, sys, tempfile, time
 import numpy as np
 import seal
 
 JOIN = sys.argv[1] == 'join'
-LANG = 'ar' if JOIN else sys.argv[1]
+NOW = sys.argv[1] == 'now'
+LANG = 'ar' if JOIN or NOW else sys.argv[1]
 RATE = {'ar': 48000, 'en': 24000}[LANG]
 HERE = os.path.dirname(os.path.abspath(__file__))
 # Raise a language's number to have its stories recorded again.
@@ -52,13 +54,18 @@ def words(text):
     text = re.sub(r' {2,}', ' ', figures(text)).strip()
     return re.sub(r'((?<!ملاي)ين|عشر) (دولار|دينار)(?=[\s،.؛]|$)', r'\1 \2اً', text)
 
-def pieces(text):
+def pieces(text, longest=200):
     """Long lines in parts of a few sentences or clauses: the voice may lose its way in a very long one."""
     out = ['']
     for x in re.split(r'(?<=[.!؟،:])\s+', text):
-        if out[-1] and len(out[-1] + x) > 200:
+        if out[-1] and len(out[-1] + x) > longest:
             out.append('')
         out[-1] = (out[-1] + ' ' + x).strip()
+    while len(out) > 1 and len(min(out, key=len)) < 30:  # The voice can't be told from a word or two.
+        i = out.index(min(out, key=len)) or 1
+        out[i - 1:i + 1] = [out[i - 1] + ' ' + out[i]]
+    if len(out) == 1 and re.search(r'\w', out[0]) and len(out[0]) < 22:
+        out[0] = 'في هذا الخبر: ' + out[0]
     return [x if x[-1] in '.!؟' else x.rstrip('،:') + '.' for x in out if re.search(r'\w', x)]
 
 def arabic():
@@ -100,11 +107,15 @@ def arabic():
             raise ValueError('no reading was good enough')
         return brighter(flowing(best[1], .3 if '،' in x else .13))
     def say(line):
-        out = []
-        for x in pieces(words(line)):
-            out += [one(x), np.zeros(int(RATE * .15), dtype=np.float32)]
-        return np.concatenate(out[:-1]) if out else np.zeros(RATE // 5, dtype=np.float32)
+        return together([one(x) for x in pieces(words(line))])
+    say.one = one
     return say
+
+def together(parts):
+    out = []
+    for a in parts:
+        out += [a, np.zeros(int(RATE * .15), dtype=np.float32)]
+    return np.concatenate(out[:-1]) if out else np.zeros(RATE // 5, dtype=np.float32)
 
 def english():
     from kokoro import KPipeline
@@ -186,8 +197,31 @@ def read_lines(part, parts, minutes):
     if not done:
         sys.exit(1)
 
+SHORT = 130
+def read_now(part, parts):
+    """The pieces of the newest stories, the longest first, each to the machine that has the least to do."""
+    units = [(name(l), i, x) for l in dict.fromkeys(l for s in stories() for l in s['lines']) for i, x in enumerate(pieces(words(l), SHORT))]
+    load, mine = [0] * parts, []
+    for u in sorted(units, key=lambda u: -len(u[2])):
+        k = load.index(min(load))
+        load[k] += len(u[2]) + 15
+        if k == part:
+            mine.append(u)
+    if not mine:
+        return print('Nothing to read')
+    say = arabic()
+    for n, i, x in mine:  # A piece without a good reading fails the story here. The next refresh of the site tries it again.
+        ffmpeg(say.one(x), f'out/{n}-{i}.flac')
+
+def sound(f):
+    return np.frombuffer(subprocess.run(['ffmpeg', '-loglevel', 'error', '-i', f, '-f', 'f32le', '-ar', str(RATE), '-ac', '1', '-'], capture_output=True, check=True).stdout, dtype='<f4')
+
 def join():
     os.makedirs('lines', exist_ok=True)
+    for l in dict.fromkeys(l for s in stories() for l in s['lines']):  # Lines that "now" read in pieces.
+        files = [(glob.glob(f'new/new-now-*/{name(l)}-{i}.flac') or [None])[0] for i in range(len(pieces(words(l), SHORT)))] if glob.glob('new/new-now-*') else [None]
+        if all(files):
+            ffmpeg(together([sound(f) for f in files]), f'lines/{name(l)}.flac')
     for f in glob.glob('new/new-ar-*/*.flac'):
         shutil.move(f, 'lines/' + os.path.basename(f))
     os.makedirs('new/joined', exist_ok=True)
@@ -198,8 +232,7 @@ def join():
         if not all(map(os.path.exists, files)):
             waiting.update(files)
             continue
-        sound = [np.frombuffer(subprocess.run(['ffmpeg', '-loglevel', 'error', '-i', f, '-f', 'f32le', '-ar', str(RATE), '-ac', '1', '-'], capture_output=True, check=True).stdout, dtype='<f4') for f in files]
-        made[x['key']] = story(x['key'], sound)
+        made[x['key']] = story(x['key'], [sound(f) for f in files])
         shutil.move(f"out/{x['key']}.mp3", f"new/joined/{x['key']}.mp3")
     json.dump(made, open('new/joined/ar.json', 'w'))
     for f in glob.glob('lines/*.flac'):
@@ -234,5 +267,7 @@ if __name__ == '__main__':
     os.makedirs('out', exist_ok=True)
     if JOIN:
         join()
+    elif NOW:
+        read_now(int(sys.argv[2]), int(sys.argv[3]))
     else:
         (read_lines if LANG == 'ar' else read_stories)(int(sys.argv[2]), int(sys.argv[3]), float(sys.argv[4]))

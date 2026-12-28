@@ -25,13 +25,14 @@ function ago(time, ar) {
 /* A browser takes the permission away when a push shows nothing, so whatever can't be read brings the last real alert again, silently. */
 self.addEventListener('push', e => e.waitUntil((async () => {
   const box = await caches.open(TOLD); let a = null;
-  try { a = e.data.json(); await box.put('joined', new Response('1')); if (a.welcome) return self.registration.showNotification('NarraPaper', { body: a.lang === 'ar' ? 'إشعارات الأخبار العاجلة تعمل على هذا الهاتف.' : 'Breaking news notifications work on this phone.', tag: 'welcome', icon: 'icon-192.png', lang: a.lang, dir: a.lang === 'ar' ? 'rtl' : 'ltr' }); if (Date.now() - a.time > 12 * 36e5) throw Error('too old'); await box.put('alert-' + a.id, new Response(JSON.stringify(a))); await box.put('last', new Response(JSON.stringify(a))) } catch (x) { console.log('NP_PUSH ' + x.message) }
+  try { a = e.data.json(); await box.put('joined', new Response('1')); if (a.welcome) return self.registration.showNotification('NarraPaper', { body: a.lang === 'ar' ? 'إشعارات الأخبار العاجلة تعمل على هذا الهاتف.' : 'Breaking news notifications work on this phone.', tag: 'welcome', icon: 'icon-192.png', lang: a.lang, dir: a.lang === 'ar' ? 'rtl' : 'ltr' }); if (a.update) return self.registration.showNotification(a.title, { body: a.h, tag: 'update', icon: 'icon-192.png', lang: a.lang, dir: a.lang === 'ar' ? 'rtl' : 'ltr' }); if (Date.now() - a.time > 12 * 36e5) throw Error('too old'); await box.put('alert-' + a.id, new Response(JSON.stringify(a))); await box.put('last', new Response(JSON.stringify(a))) } catch (x) { console.log('NP_PUSH ' + x.message) }
   const old = !a?.h || Date.now() - a.time > 12 * 36e5; if (old) a = await box.match('last').then(r => r?.json());
   if (!a) return self.registration.showNotification('NarraPaper', { tag: 'none', silent: true, icon: 'icon-192.png' });
   const ar = a.lang === 'ar';
   await self.registration.showNotification(a.title || (ar ? 'خبر عاجل' : 'Breaking news'), { body: `${a.h}\n${ago(a.time, ar)}`, tag: a.id, silent: old, timestamp: a.time, icon: 'icon-192.png', lang: a.lang, dir: ar ? 'rtl' : 'ltr', data: { id: a.id } });
 })()));
 self.addEventListener('notificationclick', e => { e.notification.close(); const id = e.notification.data?.id; e.waitUntil((async () => {
+  if (!id) { const w = (await clients.matchAll({ type: 'window', includeUncontrolled: true }))[0]; return w ? w.focus() : clients.openWindow('./') }
   const open = (await clients.matchAll({ type: 'window', includeUncontrolled: true }))[0];
   if (open) { open.postMessage({ alert: id }); return open.focus() }
   return clients.openWindow('./#alert=' + id);

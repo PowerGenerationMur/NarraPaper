@@ -166,21 +166,22 @@ var NPBreaking = (() => {
       const one = n => { const m = new RegExp(`<(?:\\w+:)?${n}(?:\\s[^>]*)?>([\\s\\S]*?)</(?:\\w+:)?${n}>`).exec(e); return m ? plain(m[1]) : '' };
       let url = one('link') || (/<link[^>]+href=["']([^"']+)/.exec(e) || [])[1] || one('guid'); url = plain(url).replace(/^http:/, 'https:'); if (/[^\x00-\x7f]/.test(url)) url = encodeURI(url);
       const sections = (e.match(/<category[\s>][\s\S]*?<\/category>/g) || []).map(plain).join(' ');
-      const h = one('title'), lead = plain(one('description') || one('summary')).slice(0, 500), time = Date.parse(one('pubDate') || one('date') || one('published') || one('updated'));
-      return /^https:/.test(url) && h && !isNaN(time) ? { id: hash(url.split('?')[0]), h, lead, lang: f.lang, name: f.name, show: f[f.lang], trust: !!f.agreed, url, time, sections, home: f.region === 'iraq' && local(h, sections) } : null;
+      const raw = (/<(?:\w+:)?(description|summary)(?:\s[^>]*)?>([\s\S]*?)<\/(?:\w+:)?\1>/.exec(e) || [])[2] || '', h = one('title'), lead = plain(one('description') || one('summary')).slice(0, 500), time = Date.parse(one('pubDate') || one('date') || one('published') || one('updated'));
+      return /^https:/.test(url) && h && !isNaN(time) ? { id: hash(url.split('?')[0]), h, lead, text: f.agreed ? report(raw) : '', lang: f.lang, name: f.name, show: f[f.lang], trust: !!f.agreed, url, time, sections, home: f.region === 'iraq' && local(h, sections) } : null;
     }).filter(Boolean);
   }
-  /* ---------- the other news of Iraq ----------
-     Listeners in Iraq expect plenty of news on the phone, as Iraq's agencies send it: sentences, salaries, decisions, achievements. So between the breaking
-     stories the weightiest new report of an agency that agreed goes out too, one in twenty minutes, by day, and it is not called breaking. */
-  const GAP = 19 * 6e4, FRESH = 9e6, ASIDE = /رياض|منوع|مقال|تقارير|صحه|طقس|sport|variet|opinion|feature|report/i, FIRST = /شوون عراقيه|امن|سياس|iraq|secur|politic/i;
-  const daytime = now => (new Date(now).getUTCHours() + 3) % 24 >= 8;
-  function plainNews(items, now, sent) {
-    if (!daytime(now) || sent.some(x => now - x.at < GAP)) return null;
-    return items.filter(s => s.trust && s.home && now - s.time < FRESH && s.time <= now + HOUR && !SPORT.test(s.url) && !ASIDE.test(fold(s.sections)) && !NOT.test(bare(s.h)) && !DENY.test(fold(s.h)) && !HEDGE.test(fold(s.h)))
-      .map(s => ({ ...s, w: words(s.h), rank: Math.max(-3, Math.min(6, weigh(s.h))) + (notice(s.h) ? 4 : 0) + (FIRST.test(fold(s.sections)) ? 3 : 0) - (now - s.time) / HOUR * 3 }))
-      .filter(x => !sent.some(y => y.h === x.h || akin(x.w, y.w, .4))).sort((x, y) => y.rank - x.rank)[0] || null;
-  }
+  /* ---------- all other news ----------
+     The listeners want every report of an agency that agreed as a notification, as the agency's own app sends it, without a limit and at any hour. Those that are not
+     breaking do not say so. They wait a little until the announcer has read them, so that a tapped one can be heard: ready(id) answers that where it is known
+     (tools/watch.mjs). A phone that looks by itself takes those old enough. */
+  const FRESH = 75 * 6e4, READ = 12 * 6e4;
+  const others = (items, mode, now, sent, ready) => items.filter(s => s.trust && (s.home || mode === 'world') && now - s.time < FRESH && s.time <= now + HOUR && (ready ? ready(s.id) : now - s.time > READ))
+    .map(s => ({ ...s, w: words(s.h) })).filter(x => !sent.some(y => y.h === x.h || akin(x.w, y.w, .6))).sort((x, y) => x.time - y.time);
+  /* The words of a report, for a page that has not got it yet: up to the end of a sentence. */
+  const report = xml => {
+    const a = xml.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/<(?:\/(?:p|div|li|h\d)|br)[^>]*>/gi, '\n').split('\n').map(plain).filter(Boolean).join('\n');
+    return a.length <= 900 ? a : a.slice(0, 900).replace(/[^.!؟?\n]*$/, '');
+  };
   /* What a notification says above the headline: the authority that announced it, if one did. The outlet is named at the end of the story itself. */
   const title = (x, lang) => {
     const ar = lang === 'ar', who = x.by && x.iraq ? ' · ' + x.by[lang] : '';
@@ -188,8 +189,8 @@ var NPBreaking = (() => {
   };
   /* One background check. pages: [{feed, text}] of both languages, told: headlines already sent, [{h, at}].
      mode: off, world (Iraq and the world), anything else is Iraq alone. Answers with every new and confirmed event, the gravest first, at most three at once: the next check brings the rest.
-     When nothing is breaking it may answer with one other report from Iraq, marked plain. */
-  function check(pages, mode, lang, told, now) {
+     The other reports follow, the oldest first, marked plain. A phone that has just begun gets only the newest of them. */
+  function check(pages, mode, lang, told, now, ready) {
     const items = []; for (const p of pages) try { items.push(...parse(p.text, p.feed)) } catch (e) { }
     const mine = items.filter(s => s.lang === lang), read = mine.length; if (mode === 'off') return { alerts: [], read };
     const sent = told.filter(x => now - x.at < 36 * HOUR).map(x => ({ ...x, w: words(x.h) })), alerts = [];
@@ -197,11 +198,15 @@ var NPBreaking = (() => {
       if (x.lang !== lang || !x.sure || !(x.iraq || mode === 'world')) continue;
       if (sent.some(y => y.h === x.h || akin(x.w, y.w, .4) || (now - y.at < 2 * HOUR && spots(x.h).length && twin(x.h, y.h) && [...x.w].filter(w => y.w.has(w)).length > 1))) continue;
       sent.push({ h: x.h, at: now, w: x.w }); const h = x.h.replace(SAYS, '');
-      alerts.push({ id: x.id, h, title: title(x, lang), url: x.url, source: x.show || x.name, outlets: x.outlets, time: x.time });
+      alerts.push({ id: x.id, h, title: title(x, lang), url: x.url, source: x.show || x.name, from: x.name, outlets: x.outlets, time: x.time, text: x.text, iraq: !!x.iraq });
       if (alerts.length === 3) break;
     }
-    const x = alerts.length ? null : plainNews(mine, now, sent);
-    if (x) alerts.push({ id: x.id, h: x.h.replace(SAYS, ''), title: lang === 'ar' ? 'أخبار العراق' : 'Iraq news', url: x.url, source: x.show || x.name, outlets: [x.name], time: x.time, plain: true });
+    const rest = others(mine, mode, now, sent, ready);
+    for (const x of told.length ? rest : rest.slice(-1)) {
+      if (alerts.length >= 4) break; if (sent.some(y => y.h === x.h || akin(x.w, y.w, .6))) continue;
+      sent.push({ h: x.h, at: now, w: x.w });
+      alerts.push({ id: x.id, h: x.h.replace(SAYS, ''), title: x.home ? (lang === 'ar' ? 'أخبار العراق' : 'Iraq news') : lang === 'ar' ? 'أخبار العالم' : 'World news', url: x.url, source: x.show || x.name, from: x.name, outlets: [x.name], time: x.time, text: x.text, iraq: x.home, plain: true });
+    }
     return { read, alerts };
   }
   return { find, parse, check, weigh, local, notice, official, hash, IRAQ, words, alike };

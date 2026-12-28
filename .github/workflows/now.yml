@@ -1,0 +1,62 @@
+name: Read a new story aloud at once
+# The watch on the news (tools/watch.mjs) starts this for every new story of the agency that agreed. The recordings go to the release "now",
+# from where the app's address hands them on (site/_worker.js) until the next refresh of the site takes them over (web.yml).
+on:
+  workflow_dispatch:
+    inputs: { stories: { description: "The ids of the stories, with commas between them", required: true } }
+  pull_request: { paths: [.github/workflows/now.yml, tools/voice.py, tools/voice-now.mjs] }
+permissions: { contents: read }
+jobs:
+  list:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs: { jobs: "${{ steps.list.outputs.jobs }}", any: "${{ steps.list.outputs.any }}" }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: list
+        run: npm install --no-save --silent jsdom@26 && node tools/voice-now.mjs list "$STORIES"
+        env: { STORIES: "${{ inputs.stories }}" }
+      - uses: actions/upload-artifact@v4
+        with: { name: todo, path: voice-todo.json }
+  read:
+    needs: list
+    if: needs.list.outputs.any == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix: { include: "${{ fromJSON(needs.list.outputs.jobs) }}" }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      # The models, kept by web.yml.
+      - uses: actions/cache/restore@v4
+        with: { path: "~/.cache", key: "announcer-${{ matrix.lang }}-5" }
+      - uses: actions/download-artifact@v4
+        with: { name: todo }
+      - run: pip install -q uv && sudo apt-get install -y -q espeak-ng > /dev/null; if [ ${{ matrix.lang }} = ar ]; then uv pip install --system -q 'torch==2.8.*' 'torchaudio==2.8.*' --index-url https://download.pytorch.org/whl/cpu && uv pip install --system -q voxcpm==2.0.3 'torchcodec==0.7.*' 'transformers<5' catt-tashkeel==1.0.2 speechbrain==1.1.2; else uv pip install --system -q 'torch==2.8.*' --index-url https://download.pytorch.org/whl/cpu; for n in 1 2 3; do uv pip install --system -q kokoro==0.9.4 soundfile pip https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl && break; sleep 15; done; fi
+      - run: pip install -q --break-system-packages imageio-ffmpeg==0.6.0 && sudo ln -sf "$(python3 -c 'import imageio_ffmpeg as f; print(f.get_ffmpeg_exe())')" /usr/local/bin/ffmpeg; python tools/voice.py ${{ matrix.lang == 'ar' && 'now' || 'en' }} ${{ matrix.part }} ${{ matrix.parts }} 13
+        env: { SIGNING_KEY: "${{ secrets.SIGNING_KEY }}" }
+      - uses: actions/upload-artifact@v4
+        with: { name: "new-${{ matrix.lang == 'ar' && 'now' || 'en' }}-${{ matrix.part }}", path: out }
+  join:
+    needs: [list, read]
+    if: "!cancelled() && needs.read.result != 'skipped'"
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@v4
+        with: { pattern: "new-*", path: new }
+      - uses: actions/download-artifact@v4
+        with: { name: todo }
+      - run: pip install -q --break-system-packages imageio-ffmpeg==0.6.0 numpy && sudo ln -sf "$(python3 -c 'import imageio_ffmpeg as f; print(f.get_ffmpeg_exe())')" /usr/local/bin/ffmpeg; python3 tools/voice.py join && node tools/voice-now.mjs pack && ls -la up
+      # The description of a recording goes last: the watch takes it as the sign that the recording is there.
+      - if: github.event_name == 'workflow_dispatch'
+        env: { GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}" }
+        run: |
+          ls up/*.mp3 > /dev/null 2>&1 || exit 0
+          gh release view now > /dev/null 2>&1 || gh release create now --prerelease --title "Recordings of the last hours" --notes "Made and used by the app itself. This is not a version of the app." || true
+          gh release upload now up/*.mp3 --clobber && gh release upload now up/*.json --clobber

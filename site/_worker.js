@@ -30,13 +30,27 @@ export default {
     if (path === 'phones') return phones(q, env.PHONES);
     if (q.method !== 'GET' && q.method !== 'HEAD') return new Response('', { status: 405 });
     if (path === 'get' || path === 'get.html') return env.ASSETS.fetch(q);
+    // The agency that agreed, as it is this minute. If it refuses, the page takes the copy on the site.
+    if (path === 'live/ar' || path === 'live/en') {
+      const r = await fetch((env.AGENCY || 'https://shafaq.com/rss/') + path.slice(5), { headers: { 'user-agent': 'Mozilla/5.0 (Android) NarraPaper/1.0' }, cf: { cacheEverything: true, cacheTtlByStatus: { '200-299': 45, '300-599': 0 } } }).catch(() => null), x = r?.ok ? await r.text() : '';
+      return /<item[\s>]/.test(x) ? new Response(x, { headers: { 'content-type': 'text/xml; charset=utf-8', 'cache-control': 'max-age=30' } }) : new Response('', { status: 502 });
+    }
+    const voice = /^voice\/(index\.json|[a-z0-9]{4,60}\.mp3)$/.exec(path);
     // The Android app: the newest version, or the very one that version.json named, so that a copy kept on the way is never an older one.
     const apk = path === 'NarraPaper.apk', v = url.searchParams.get('v'), app = apk || path === 'version.json', ask = {};
-    for (const h of ['range', 'if-none-match', 'if-modified-since']) if (q.headers.has(h)) ask[h] = q.headers.get(h);
+    for (const h of ['range', 'if-none-match', 'if-modified-since']) if (q.headers.has(h) && voice?.[1] !== 'index.json') ask[h] = q.headers.get(h);
     let r; try { r = await fetch(app ? (env.RELEASES || RELEASES) + (apk && /^\d{1,9}$/.test(v) ? 'download/v1.' + v : 'latest/download') + '/' + path : (env.FROM || FROM) + path, { method: q.method, headers: ask, cf: { cacheTtlByStatus: { '200-299': 60, '400-599': 0 } } }) } catch { r = null }
+    // The recordings of the last hours (.github/workflows/now.yml) are not on the site yet.
+    const NOW = (env.RELEASES || RELEASES) + 'download/now/';
+    if (voice && voice[1] === 'index.json') {
+      const [a, b] = await Promise.all([r?.ok ? r.json().catch(() => ({})) : {}, fetch(NOW + 'now.json', { cf: { cacheTtlByStatus: { '200-299': 20, '400-599': 0 } } }).then(x => x.ok ? x.json() : {}).catch(() => ({}))]);
+      return new Response(JSON.stringify({ ...b, ...a }), { headers: { 'content-type': 'application/json', 'cache-control': 'no-cache', 'access-control-allow-origin': '*' } });
+    }
+    if (voice && r?.status === 404) r = await fetch(NOW + voice[1], { method: q.method, headers: ask, cf: { cacheTtlByStatus: { '200-299': 86400, '400-599': 0 } } }).catch(() => null);
     if (!r || r.status >= 400) return new Response(r?.status === 404 ? 'Not found' : 'NarraPaper is not reachable right now. Try again in a minute.', { status: r?.status === 404 ? 404 : 502 });
     const h = new Headers({ 'x-content-type-options': 'nosniff' }); for (const k of PASS) if (r.headers.has(k)) h.set(k, r.headers.get(k));
     if (!r.headers.has('content-encoding') && r.headers.has('content-length')) h.set('content-length', r.headers.get('content-length'));
+    if (voice) { h.set('content-type', 'audio/mpeg'); h.set('access-control-allow-origin', '*') }
     if (apk) { h.set('content-type', 'application/vnd.android.package-archive'); h.set('content-disposition', 'attachment; filename="NarraPaper.apk"'); h.set('cache-control', 'no-cache') }
     if (path === 'version.json') { h.set('content-type', 'application/json'); h.set('cache-control', 'no-cache') }
     if (path === 'push.json' && r.status === 200) { const { push, phones } = await r.json(); return json({ push, phones, join: true }) }

@@ -24,6 +24,9 @@ jobs:
       # Small copies of the outlets' pictures, made once and kept.
       - uses: actions/cache/restore@v4
         with: { path: pics, key: "pics-none", restore-keys: "pics-" }
+      # The recordings of the last hours (now.yml).
+      - run: mkdir -p new/now && gh release download now -R "$GITHUB_REPOSITORY" -D new/now -p now.json -p '*.mp3' || rm -rf new/now
+        env: { GH_TOKEN: "${{ github.token }}" }
       - run: npm install --no-save --silent sharp@0.35 jsdom@26 && node tools/voice-merge.mjs && node tools/build-web.mjs
         env: { LIVE: "${{ steps.on.outputs.live }}", SIGNING_KEY: "${{ secrets.SIGNING_KEY }}" }
       - uses: actions/cache/save@v4

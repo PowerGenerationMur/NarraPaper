@@ -72,7 +72,18 @@ if scene == 'road':
         o = box(glass, (s, s * rnd.uniform(.6, 1), s * rnd.uniform(.4, .7)), (x, y, s * .3), (rnd.uniform(-.5, .5), rnd.uniform(-.5, .5), rnd.uniform(0, 3)), .05, 2)
     light('sun', (-150, 190, 120), (0, 0, 0), 9, 2.6e6, (1, .80, .56)); light('sky', (30, -40, 260), (0, 0, 0), 330, 1.5e6, (.55, .74, 1)); light('blue', (-70, 90, 40), (0, 0, 0), 24, 4.2e5, (.05, .22, 1)); light('red', (95, 80, 34), (0, 0, 0), 22, 3.4e5, (1, .035, .02)); light('screen', (0, 0, 16), (0, 0, 0), 12, 2.2e3, (.75, .85, 1))
     camera(*(((14, -33, 19), (1.0, 1.2, .5), 50, (0, -1, 1), 2.6) if shape == 'wide' else ((11, -37, 28), (-.9, .9, .5), 42, (0, -1, 1), 2.8)))
-if scene != 'road':
+if scene == 'floor':  # The mat of a car: the phone has only slipped from his hand.
+    def carpet(nt, p):
+        a, b = noise(nt, 14, 6, .8), noise(nt, .35, 3); nt.links.new(ramp(nt, a.outputs[0], [(.35, (.006, .0058, .0055)), (.65, (.052, .049, .046))]), p.inputs['Base Color']); p.inputs['Sheen Weight'].default_value = .5; bump(nt, p, a.outputs[0], 1, .35)
+    cm = mat('carpet', rough=.95, build=carpet); obj(bpy.ops.mesh.primitive_plane_add, cm, size=600); rubber = mat('rubber', (.012, .012, .012), .42, build=lambda nt, p: bump(nt, p, noise(nt, 9, 3).outputs[0], .25, .05))
+    box(rubber, (52, 66, 1.0), (3, 4, .2), (0, 0, -.12), .5)
+    for k in range(-9, 10): box(rubber, (.9, 58, .55), (3 + k * 2.6 * math.cos(-.12), 4 + k * 2.6 * math.sin(-.12), .85), (0, 0, -.12), .22, 4)
+    root.location = (0, 0, 2.05); root.rotation_euler = (math.radians(2), math.radians(3), math.radians(17))
+    chrome = mat('chrome', (.8, .8, .8), .16, 1); box(rubber, (11, 17, 1.6), (-4, 33, 9), (math.radians(52), 0, .05), .8)
+    for k in (-3, 0, 3): box(chrome, (.7, 13, .4), (-4 + k, 32.4, 10.1), (math.radians(52), 0, .05), .15)
+    light('sun', (150, 110, 60), (0, 0, 0), 6, 1.5e6, (1, .62, .30)); light('sky', (-60, -30, 150), (0, 0, 0), 120, 2.2e5, (.62, .72, 1)); light('hazard', (-70, 60, 50), (0, 0, 0), 26, 1.6e5, (1, .36, .04)); light('screen', (0, 0, 14), (0, 0, 1), 11, 1.6e3, (.8, .88, 1))
+    camera((7, -34, 31), (-.2, 2.6, 1.6), 42, (0, 0, 2), 2.6)
+if scene != 'road' and scene != 'floor':
     def wood(nt, p):
         t = nt.nodes.new('ShaderNodeTexCoord'); m = nt.nodes.new('ShaderNodeMapping'); m.inputs['Scale'].default_value = (.03, .9, .5); nt.links.new(t.outputs['Object'], m.inputs[0]); n = nt.nodes.new('ShaderNodeTexNoise'); n.inputs['Scale'].default_value = 1.4; n.inputs['Detail'].default_value = 10; n.inputs['Distortion'].default_value = 1.2; nt.links.new(m.outputs[0], n.inputs['Vector'])
         nt.links.new(ramp(nt, n.outputs[0], [(.3, (.05, .018, .007)), (.52, (.17, .068, .025)), (.72, (.27, .125, .05))]), p.inputs['Base Color']); nt.links.new(ramp(nt, n.outputs[0], [(.3, (.55,) * 3), (.7, (.4,) * 3)]), p.inputs['Roughness']); bump(nt, p, n.outputs[0], .25, .1)

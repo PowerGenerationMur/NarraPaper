@@ -12,8 +12,8 @@ const SAY = {
 };
 const TEXT = { ar: ['عنوان الخبر يظهر هنا', 'وهنا نص الخبر باختصار، وتضيء كل كلمة عندما يقرؤها المذيع.'], en: ['The headline stands here', 'And the story in short. Each word lights up as the announcer reads it.'] };
 for (const lang of ['ar', 'en']) {
-  const p = await b.newPage({ viewport: { width: 400, height: 800 }, deviceScaleFactor: 2.4 }); await p.addInitScript(l => localStorage.setItem('np-lang', l), lang);
-  await p.goto(base + '?season=none'); await p.waitForTimeout(4000);
+  const p = await b.newPage({ viewport: { width: 400, height: 800 }, deviceScaleFactor: 2.4 }); await p.addInitScript(l => { localStorage.setItem('np-lang', l); sessionStorage.setItem('np-hi', 1) }, lang);
+  await p.goto(base + '?season=none'); await p.waitForSelector('#pic .ph'); await p.waitForTimeout(1500);
   const at = await p.evaluate(({ spots, text }) => {
     const $ = x => document.querySelector(x); $('#want').hidden = true; $('#rh').textContent = text[0]; $('#rl').textContent = text[1]; $('#rq').textContent = ''; $('#pn').textContent = '1 / 60'; const n = $('#pic .ph'); n.innerHTML = '<div class="np" style="animation:none"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c3 3 4 6 4 9s-1 6-4 9M12 3c-3 3-4 6-4 9s1 6 4 9"/></svg></div>'; document.getAnimations().forEach(a => a.pause());
     return spots.map(([q, x, y, box]) => { const r = $(box || q).getBoundingClientRect(); return [r.left + r.width * x, r.top + r.height * y] });

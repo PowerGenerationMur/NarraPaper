@@ -31,12 +31,14 @@ step() {
   adb shell dumpsys activity exit-info com.google.android.gms | grep -m3 -E 'reason=|description=' || true
   open_app; sleep 8; "$@"
 }
-open_app
+open_app; sleep 3; snap 0-welcome
 for _ in $(seq 40); do adb logcat -d > shots/log.txt; grep -q NP_READY shots/log.txt && break; sleep 3; done
 sleep 5; snap 1-news
 grep -E 'NP_READY|NP_FAILED|Uncaught' shots/log.txt || true
 grep -qE 'NP_READY [1-9][0-9]+ stories' shots/log.txt || { echo "The app fetched no news"; exit 1; }
 failed=0
+# The app asks again after a minute when nobody answered the first time.
+for _ in $(seq 25); do grep -q 'NP_PRICES 100 US dollars' shots/log.txt && break; sleep 3; adb logcat -d > shots/log.txt; done
 grep 'NP_PRICES' shots/log.txt | tail -1; grep -q 'NP_PRICES 100 US dollars' shots/log.txt || { echo "No price of the dollar"; failed=1; }
 # The app asks about breaking news once. Turn it on, allow it, then make Android run the background check now instead of in 15 minutes.
 alerts() {
@@ -114,13 +116,13 @@ announcer() {
 }
 step announcer || { echo "The announcer did not speak"; failed=1; }
 adb logcat -d > shots/log.txt
-grep -E 'NP_RECORDINGS|NP_LOST|NP_SPEAKS|NP_BREAK|NP_WORD|NP_PHOTO|NP_VOICES|NP_AT|chromium.*Uncaught' shots/log.txt || true
+grep -E 'NP_WELCOME|NP_RECORDINGS|NP_LOST|NP_SPEAKS|NP_BREAK|NP_WORD|NP_PHOTO|NP_VOICES|NP_AT|chromium.*Uncaught' shots/log.txt || true
 # A small contact sheet in the log, so the result can be seen without downloading anything.
 pip install -q pillow && python3 - <<'P'
 import base64, glob, io
 from PIL import Image
-sheet = Image.new('RGB', (2480, 1340), 'grey')
-for i, f in enumerate(sorted(glob.glob('shots/*.png'))[:16]):
+sheet = Image.new('RGB', (2480, 2010), 'grey')
+for i, f in enumerate(sorted(glob.glob('shots/*.png'))[:24]):
     im = Image.open(f).convert('RGB'); im.thumbnail((300, 665)); sheet.paste(im, (i % 8 * 310, i // 8 * 670))
 b = io.BytesIO(); sheet.save(b, 'JPEG', quality=62)
 print('SHEET ' + base64.b64encode(b.getvalue()).decode())

@@ -20,7 +20,7 @@ out.sort((a, b) => a.turn - b.turn);
 const want = [...new Map(out.map(x => [x.key, x])).values()];
 const have = existsSync('voice/index.json') ? JSON.parse(readFileSync('voice/index.json', 'utf8')) : {}, version = JSON.parse(readFileSync('tools/voice-version.json', 'utf8'));
 /* What has just come in is being read already (now.yml). */
-const soon = process.env.GITHUB_EVENT_NAME === 'pull_request' ? 0 : Date.now() - 30 * 6e4, todo = want.filter(x => ((have[x.key]?.v ?? 1) < version[x.lang] || !have[x.key]) && !(x.now && x.time > soon));
+const soon = process.env.GITHUB_EVENT_NAME === 'pull_request' ? Infinity : Date.now() - 30 * 6e4, todo = want.filter(x => ((have[x.key]?.v ?? 1) < version[x.lang] || !have[x.key]) && !(x.now && x.time > soon));
 writeFileSync('voice-todo.json', JSON.stringify(todo)); writeFileSync('voice-want.json', JSON.stringify(want.map(x => x.key)));
 // As many machines as there is work for: Arabic is shared out by the line, English by the story. A pull request only tries one of each.
 const test = process.env.GITHUB_EVENT_NAME === 'pull_request', of = l => todo.filter(x => x.lang === l), jobs = [];

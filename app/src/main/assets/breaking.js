@@ -19,7 +19,7 @@ var NPBreaking = (() => {
   const POINTS = [
     [12, /(?:اغتيال|استقاله|اقاله|وفاه|مقتل|استشهاد) (?:رييس (?:الوزراء|الجمهوريه|البرلمان|مجلس النواب|الحكومه)|المرجع|السيستاني)|انقلاب عسكري|حاله الطواري|(?:prime minister|\bpm\b|president|speaker|sistani).{0,20}(?:resigns|dies|killed|assassinated|dismissed)|\bcoup\b|state of emergency/i],
     [6, /(?:رفع|اعلان|تعلن|يعلن|يوجه|توجه).{0,30}(?:الانذار|انذار|الاستعداد القتالي|الطواري)|حظر (?:ال)?تجو|محاوله انقلاب|اغتيال|زلزال (?:بقوه [5-9]|قوي|مدمر)|(?:اغلاق|تعليق|توقف|ايقاف) .{0,20}(?:الاجواء|المجال الجوي|مطار|الرحلات الجويه)|(?:استقاله|اقاله|وفاه|مقتل|استشهاد) (?:وزير|محافظ|قايد)|military alert|highest (?:level of )?alert|curfew|assassinat(?:ed|ion of)|(?:airport|airspace|flights).{0,20}(?:clos|suspend|halt)|(?:minister|governor).{0,20}(?:resigns|dies|killed|dismissed|sacked)/i],
-    [4, /قصف|(?:^| |ال|ب|و)غار(?:ه|ات)|ضربه جويه|انفجار|تفجير|هجوم|استهداف|يستهدف|تستهدف|اشتباك|انزال جوي|زلزال|انهيار (?:مبني|سد|جسر)|تحطم|غرق|حريق (?:كبير|هايل|ضخم)|air ?strikes?|bombing|bomb|blast|explosion|explodes|rocket|missile|drone|attack|clashes|earthquake|collapses?|crash|\bhit\b|\bstrikes?\b/i],
+    [4, /قصف|(?:^| |ال|ب|و)غار(?:ه|ات)|ضربه جويه|انفجار|تفجير|هجوم|استهداف|يستهدف|تستهدف|اشتباك|انزال جوي|زلزال|انهيار (?:مبني|سد|جسر)|تحطم|غرق|حريق (?:كبير|هايل|ضخم)|air ?strikes?|bombing|bomb|blast|explosion|explodes|rocket|missile|drone|attack|clashes|earthquake|collapses?|crash|\bhit\b(?! (?:a |its |new )?(?:record|high|low|\d))|\bstrikes?\b/i],
     [2, /قتل|قتيل|شهيد|شهداء|استشهاد|مصرع|ضحايا|ضحيه|kill|\bdead\b|death toll|\bdies?\b/i],
     [2, /(?:\d{2,}|[3-9]|ثلاثه|عشرات) ?(?:شهداء|شهيد|قتلي|قتيل|ضحايا)|(?:مقتل|مصرع|استشهاد) (?:\d{2,}|[3-9]|عشرات)|(?:kills?|toll rises to) (?:\d+|three|four|five|six|seven|eight|nine|ten|dozens)|(?:\d+|dozens) (?:killed|dead)/i],
     [6, /(?:اعتقال|القبض علي|توقيف) (?:رييس|وزير|محافظ|قايد|زعيم)|(?:chairman|minister|governor|speaker|commander|chief) (?:arrested|detained)|arrests? .{0,12}(?:minister|governor|chairman)/i],
@@ -28,6 +28,19 @@ var NPBreaking = (() => {
     [5, /(?:مجلس النواب|البرلمان|مجلس الوزراء|رييس الوزراء|القايد العام) .{0,24}(?:يعين|تعيين|يكلف|تكليف|يعفي|اعفاء|يقيل|اقاله)|(?:تكليف|تعيين|اعفاء|اقاله) (?:قايد|وزير|محافظ|رييس)|new .{0,30}(?:commanders?|minister|governor)s? appointed/i],
     [5, /(?:مسير|هجمات|صواريخ).{0,20}من العراق|attacks?.{0,12} from iraq/i],
     [4, /تعزيزات عسكريه|انتشار (?:امني|عسكري)|حاله استنفار|troops (?:deploy|surround)|reinforcements/i],
+    /* What else a listener in Iraq calls urgent: killings, arrests and sentences of officials, movements of troops, decisions of the prime minister, large fires, mass graves. */
+    [9, /يغتال|(?:يفجر|يفجرون|يهاجم|يهاجمون|يقتحم|يقتحمون|تقتحم) /i],
+    [4, /(?:مسلح|مجهول)(?:ون|ين|ان)? .{0,16}(?:يقتل|يخطف|يختطف|يطلق)|(?:اختطاف|خطف) |gunmen|kidnap|abduct/i],
+    [5, /(?:الحبس|السجن|الحكم|حكم|مذكره (?:قبض|اعتقال)|استدعاء|رفع الحصانه).{0,22}(?:نايب|وزير|محافظ|مدير|مسوول|قاضي|موظفين|رييس)|(?:jail|sentenc|prison|warrant).{0,40}(?:lawmaker|minister|governor|official|\bmps?\b)|(?:lawmaker|minister|governor|official|\bmp\b).{0,24}(?:jailed|sentenced)/i],
+    [4, /(?:القوات|قوات|الجيش|الحشد|مكافحه الارهاب).{0,24}(?:تدخل|يدخل|تنتشر|ينتشر|تحاصر|يحاصر|تغلق|يغلق|تسيطر|تنسحب|ينسحب)|(?:iraqi )?(?:forces|army|troops) (?:enter|deploy|withdraw|surround|seal)/i],
+    [4, /(?:الزيدي|رييس الوزراء|القايد العام|مجلس الوزراء|حكومه الاقليم|اقليم كوردستان) (?:يامر|يقرر|يعلن|يعفي|يقيل|يكلف|يعطل|يوافق|يلغي)|(?:pm|prime minister|al-zaidi|cabinet) (?:orders|directs|dismisses|appoints|approves|cancels)/i],
+    [4, /(?:تكليف|تعيين|اعفاء|اقاله) (?:قايد|مدير|رييس)ين/i],
+    [4, /(?:الافراج|اطلاق سراح|يفرج|تفرج).{0,24}(?:معتقل|موقوف|مختطف|رهين|قيادي)|(?:releas|free)\w* .{0,20}(?:detainee|hostage|prisoner)/i],
+    [5, /(?:اندلاع )?حريق.{0,20}(?:نفط|انبوب|مصف|حقل|مستشفي|سوق|مول|مجمع|وزاره|محطه)|fire .{0,24}(?:oil|pipeline|refinery|hospital|market|mall|ministry)/i],
+    [4, /مقبره جماعيه|mass grave/i],
+    [8, /(?:اجتماع|جلسه|توجيه|بيان) (?:عاجل|طاري)|emergency (?:meeting|session)/i],
+    [4, /(?:قطع|اغلاق|غلق) .{0,16}(?:الطريق|طريق|طرق|جسر|منفذ|المنافذ|الحدود)|(?:road|bridge|border|crossing)s? (?:closed|blocked|shut)/i],
+    [4, /انقطاع (?:تام|شامل|كامل|عام)|اطفاء (?:تام|شامل)|(?:nationwide|total) (?:blackout|outage)/i],
     [2, /ناقل|مينا|موان|مطار|سفاره|القصر|حقل|المنطقه الخضراء|مصفي|مصفاه|محطه كهرباء|قاعده|العاصمه|وسط بغداد|البنك المركزي|tanker|port\b|airport|embassy|palace|oil ?field|green zone|refinery|power plant|central bank|\bbase\b/i],
     [-4, /يدعو|تدعو|يحذر|تحذر|يبحث|تبحث|لبحث|يطالب|تطالب|طالبت|تدين|تدينان|يدين|يستنكر|يوكد|توكد|يشكك|يناقش|يهني|يعزي|نفي|ينفي|تنفي|بعد |تداعيات|خساير|خسار|حصيله|تفاصيل|كواليس|تتبني|تهديد|مخاوف|ضغوط|احباط|تحبط|يحبط|ضبط|تضبط|جهود|ذكري|\b(?:warns?|urges?|condemns?|denies|deny|mourns?|calls? for|rebukes?|threat\w*|claims?|foil\w*|seiz\w*|estimate|cost\w*|talks?|after|over|amid|unknown|cannot|links?)\b/i],
     [-12, /(?:مطالب|يطالب|تطالب|دعوات|دعوه).{0,24}(?:اقاله|استقاله|اعتقال|توقيف)|calls? for .{0,24}(?:resign|dismissal|arrest)/i],
@@ -107,7 +120,7 @@ var NPBreaking = (() => {
     return null;
   }
   /* What touches everybody's day: holidays, office hours, exams, salaries, storm warnings. It needs no victims, but only an authority can announce it. */
-  const NOTICE = /عطله (?:رسميه|عامه)|تعطيل (?:ال)?(?:دوام|مدارس|دراسه|جامعات|موسسات)|(?:ال)?عطله .{0,20}(?:الخميس|الاحد|الاثنين|الثلاثاء|الاربعاء|العيد|عيد)|(?:تاجيل|موعد|مواعيد|نتايج|جدول) .{0,18}(?:امتحان|سادس|الثالث المتوسط|القبول|العام الدراسي)|(?:اطلاق|صرف|تمويل|موعد|توزيع) .{0,14}(?:رواتب|منحه|معاشات)|(?:ساعات|توقيتات|تغيير) (?:ال)?دوام|(?:انذار|تحذير) (?:اصفر|احمر|برتقالي|جوي)|\b(?:public|official|national) holiday|\bsuspend\w* (?:work|school|classes|official (?:working )?hours)|\bexam(?:ination)?s? (?:dates?|results?|postponed|schedule)|\b(?:salar(?:y|ies)|pensions?) (?:payments?|paid|released|disburse\w*)|\bdisburse\w* .{0,20}(?:salaries|pensions)|\bworking hours\b/i;
+  const NOTICE = /عطله (?:رسميه|عامه)|(?:[تي]عطل|تعطيل) (?:ال)?(?:دوام|مدارس|دراسه|جامعات|موسسات)|(?:ال)?عطله .{0,20}(?:الخميس|الاحد|الاثنين|الثلاثاء|الاربعاء|العيد|عيد)|(?:تاجيل|موعد|مواعيد|نتايج|جدول) .{0,18}(?:امتحان|سادس|الثالث المتوسط|القبول|العام الدراسي)|(?:اطلاق|صرف|تمويل|موعد|توزيع) .{0,14}(?:رواتب|منحه|معاشات)|(?:ساعات|توقيتات|تغيير) (?:ال)?دوام|(?:انذار|تحذير) (?:اصفر|احمر|برتقالي|جوي)|\b(?:public|official|national) holiday|\bsuspend\w* (?:work|school|classes|official (?:working )?hours)|\bexam(?:ination)?s? (?:dates?|results?|postponed|schedule)|\b(?:salar(?:y|ies)|pensions?) (?:payments?|paid|released|disburse\w*)|\bdisburse\w* .{0,20}(?:salaries|pensions)|\bworking hours\b/i;
   const notice = h => NOTICE.test(fold(h));
   const DENY = /(?:^| )(?:[تي]?نفي|نفت|لا صحه|غير صحيح|شايع|[تي]كذب|مفبرك)|\b(?:den(?:y|ies|ied)|false|fake|rumou?rs?|not true)\b/i;
   /* What even a trusted agency passes on without answering for it. */

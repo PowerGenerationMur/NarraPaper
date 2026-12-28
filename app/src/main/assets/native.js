@@ -61,7 +61,7 @@ function parse(xml, f) {
   if (d.querySelector('parsererror')) throw Error('not a feed');
   const items = [...d.getElementsByTagName('*')].filter(e => e.localName === 'item' || e.localName === 'entry');
   if (!items.length) throw Error('empty feed');
-  return items.slice(0, f.more ? 200 : 40).map(e => {
+  return items.slice(0, f.more ? 320 : 40).map(e => {
     const link = https(one(e, 'link') || kids(e, 'link').map(x => x.getAttribute('href')).find(Boolean) || one(e, 'guid')), h = flat(text(one(e, 'title'))).replace(/\s*\*+$/, '');
     const full = one(e, 'encoded'), raw = [one(e, 'description'), one(e, 'summary'), full, one(e, 'content')].reduce((a, b) => b.length > a.length && text(b).length > text(a).length ? b : a, '');
     const time = Date.parse(one(e, 'pubDate') || one(e, 'date') || one(e, 'published') || one(e, 'updated'));

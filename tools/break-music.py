@@ -88,7 +88,7 @@ drum(12 * B, 'dum', 1.15); drum(12 * B + .01, 'zil', 1.3)
 print('oud/soft dB', 20*np.log10(wood[:R*5].std()/soft[:R*5].std())); wood = wood + soft * SOFT + bright;  n = int(R * 2); ir = rng.normal(0, 1, n) * np.exp(-np.arange(n) / R * 4.6); b, a = butter(1, [250 / (R / 2), 3800 / (R / 2)], 'band'); ir = lfilter(b, a, ir); ir[:int(R * .012)] = 0; ir /= np.sqrt((ir ** 2).sum())
 L = len(wood) + n; room = np.fft.irfft(np.fft.rfft(wood, L) * np.fft.rfft(ir, L), L)[:len(wood)]
 wet = (wood + room * .2)[:int(R * SEC)]; end = int(R * 1.7); wet[-end:] *= np.linspace(1, 0, end) ** 1.3
-wet = np.tanh(wet / np.percentile(np.abs(wet), 99.8) * .85) * .68
+wet = np.tanh(wet / np.percentile(np.abs(wet), 99.8) * .85) * .24  # Quiet, about 10 dB under the announcer: the owner found it too loud.
 subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-f', 'f32le', '-ar', str(R), '-ac', '1', '-i', '-', '-b:a', '96k', sys.argv[1]], input=wet.astype('<f4').tobytes(), check=True)
 if len(sys.argv) > 2:
     W = 4096; edge = np.geomspace(55, 7000, 9); hz = np.fft.rfftfreq(W, 1 / R); rows = []

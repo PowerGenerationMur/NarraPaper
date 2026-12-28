@@ -1,0 +1,41 @@
+name: Film in Blender
+# Renders the shots of the 3D advert. tvc/film3d/job.json says which frames; the models and textures and the finished pictures travel sealed.
+on: { push: { branches: ["claude/project-thread-66xrwm"], paths: ["tvc/film3d/job.json"] } }
+permissions: { contents: read }
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs: { m: "${{ steps.p.outputs.m }}" }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: p
+        run: echo "m=$(python3 -c "import json; print(json.dumps(json.load(open('tvc/film3d/job.json'))['do']))")" >> "$GITHUB_OUTPUT"
+  draw:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 345
+    permissions: { contents: write }
+    strategy: { fail-fast: false, max-parallel: 14, matrix: { do: "${{ fromJSON(needs.plan.outputs.m) }}" } }
+    env: { MH: "${{ github.workspace }}/tvc/film3d/mh/", MP: "${{ github.workspace }}/tvc/film3d/mp/", DO: "${{ matrix.do }}" }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13" }
+      - run: |
+          sudo apt-get update -q > /dev/null; sudo apt-get install -y -q ffmpeg libxi6 libxxf86vm1 libxfixes3 libxrender1 libxkbcommon0 libsm6 libegl1 libgl1 libgomp1 > /dev/null
+          pip install -q bpy==5.3.1
+          cat tvc/film3d/kit.sealed.* > /tmp/k.sealed && python tools/seal.py open /tmp/k.sealed /tmp/k.tar.xz && tar xJf /tmp/k.tar.xz -C tvc/film3d
+        env: { SIGNING_KEY: "${{ secrets.SIGNING_KEY }}" }
+      - run: |
+          cd tvc/film3d; set -- $(python -c "import json; j=json.load(open('job.json')); print(j['pct'], j['spp'])")
+          timeout 19800 python shots.py "${DO%%:*}" "${DO##*:}" "$1" "$2" "$PWD/out" | grep -E '^(BUILT|FRAME)|Error|line' || true
+          ls out | wc -l
+      # Only the maker of the advert can open the pictures.
+      - run: |
+          cd tvc/film3d; n=$(echo "$DO" | tr ':,' '__'); mkdir -p frames
+          ls out/*.png | sed "s/.*/file '&'/" > l.txt; sed -i "s#file '#file '$PWD/#" l.txt; ls out > names.txt
+          ffmpeg -v error -r 24 -f concat -safe 0 -i l.txt -c:v libx265 -preset slow -crf 13 -pix_fmt yuv444p10le -x265-params log-level=error f.mp4
+          tar cf t.tar f.mp4 names.txt && openssl smime -encrypt -binary -aes256 -outform DER -in t.tar -out "frames/$n.p7" ../cert.pem; ls -la frames
+          git config user.name bot; git config user.email bot@users.noreply.github.com; git add "frames/$n.p7"; git commit -q -m "Frames $n, sealed"
+          for i in 1 2 3 4 5 6 7 8; do git pull -q --rebase && git push -q && break; sleep $((RANDOM % 20 + 5)); done

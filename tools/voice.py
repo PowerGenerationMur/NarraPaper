@@ -61,6 +61,11 @@ def pieces(text, longest=200):
         if out[-1] and len(out[-1] + x) > longest:
             out.append('')
         out[-1] = (out[-1] + ' ' + x).strip()
+    while len(out) > 1 and len(min(out, key=len)) < 30:  # The voice can't be told from a word or two.
+        i = out.index(min(out, key=len)) or 1
+        out[i - 1:i + 1] = [out[i - 1] + ' ' + out[i]]
+    if len(out) == 1 and re.search(r'\w', out[0]) and len(out[0]) < 22:
+        out[0] = 'في هذا الخبر: ' + out[0]
     return [x if x[-1] in '.!؟' else x.rstrip('،:') + '.' for x in out if re.search(r'\w', x)]
 
 def arabic():

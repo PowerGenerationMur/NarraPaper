@@ -296,6 +296,14 @@ public class MainActivity extends Activity {
         return done;
     }
 
+    /** A key of the car's radio (Car), for the page that is on the screen. The answer is no when the page can't do it. False when there is no page to ask. */
+    static boolean key(String k, Object v, java.util.function.Consumer<Boolean> done) {
+        MainActivity a = now;
+        if (a == null || a.web == null || !a.loaded || a.update != null) return false;
+        a.web.evaluateJavascript("!!(window.NP_KEY&&NP_KEY(" + JSONObject.quote(k) + "," + v + "))", r -> done.accept("true".equals(r)));
+        return true;
+    }
+
     private void pause() { js("window.NP_PAUSE&&NP_PAUSE()"); }
 
     private void startVoice() {
@@ -340,6 +348,8 @@ public class MainActivity extends Activity {
     protected void onStop() {
         super.onStop();
         if (now == this) now = null;
+        // In a car the news goes on without this screen.
+        if (Car.me != null) Car.me.left();
         pause();
     }
 
@@ -562,6 +572,19 @@ public class MainActivity extends Activity {
     }
 
     private class Bridge {
+        /** The page tells the car's radio what it plays, and hears whether there is one (Car.link). */
+        @JavascriptInterface
+        public int car(String state) {
+            if (!state.isEmpty() && Car.link != 0) runOnUiThread(() -> {
+                if (Car.me != null && now == MainActivity.this && update == null) try { Car.me.follow(new JSONObject(state)); } catch (JSONException ignored) { }
+            });
+            return Car.link;
+        }
+
+        /** The car's radio is speaking. */
+        @JavascriptInterface
+        public boolean carSpeaks() { return Car.playing; }
+
         @JavascriptInterface
         public double volume(double to) { return MainActivity.this.volume(to); }
 

@@ -1,7 +1,11 @@
 package app.narrapaper.cartest;
 
 import android.app.Activity;
+import android.content.BroadcastReceiver;
 import android.content.ComponentName;
+import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.media.MediaMetadata;
@@ -11,6 +15,7 @@ import android.media.session.PlaybackState;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.util.Log;
 import android.widget.ImageView;
 import java.util.List;
@@ -35,6 +40,7 @@ public class Car extends Activity {
         car = new MediaBrowser(this, new ComponentName("app.narrapaper", "app.narrapaper.Car"), new MediaBrowser.ConnectionCallback() {
             @Override public void onConnected() {
                 keys = new MediaController(Car.this, car.getSessionToken());
+                if (getIntent().hasExtra("link")) { link(); return; }
                 keys.registerCallback(watch, h);
                 car.subscribe(car.getRoot(), new MediaBrowser.SubscriptionCallback() {
                     @Override public void onChildrenLoaded(String p, List<MediaBrowser.MediaItem> all) {
@@ -49,6 +55,27 @@ public class Car extends Activity {
             @Override public void onConnectionFailed() { say("REFUSED"); }
         }, null);
         car.connect();
+    }
+
+    /** For tools/car-link-test.sh: presses the keys it is told to, and says every second what the car shows. */
+    private void link() {
+        registerReceiver(new BroadcastReceiver() {
+            @Override public void onReceive(Context c, Intent i) {
+                String k = i.getStringExtra("key");
+                MediaController.TransportControls t = keys.getTransportControls();
+                say("KEY " + k);
+                if ("play".equals(k)) t.play(); else if ("pause".equals(k)) t.pause(); else if ("next".equals(k)) t.skipToNext();
+            }
+        }, new IntentFilter("app.narrapaper.cartest.KEY"), RECEIVER_EXPORTED);
+        h.post(new Runnable() {
+            @Override public void run() {
+                PlaybackState s = keys.getPlaybackState();
+                MediaMetadata m = keys.getMetadata();
+                if (s != null && m != null) say("LINK " + s.getState() + " " + (s.getPosition() + (s.getState() == PlaybackState.STATE_PLAYING ? (long) ((SystemClock.elapsedRealtime() - s.getLastPositionUpdateTime()) * s.getPlaybackSpeed()) : 0)) / 1000
+                    + " " + m.getLong(MediaMetadata.METADATA_KEY_DURATION) / 1000 + " " + m.getString(MediaMetadata.METADATA_KEY_TITLE));
+                h.postDelayed(this, 1000);
+            }
+        });
     }
 
     private void stories(String section) {

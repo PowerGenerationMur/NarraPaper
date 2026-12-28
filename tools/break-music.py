@@ -1,4 +1,4 @@
-"""The music of the app, in the Rast mode. An oud leads strings, a ney and a cello; the owner chose it. It welcomes the listener when the radio is switched on, and plays in every break. Played by this script.
+"""The music of the app, in the Rast mode. An oud leads a qanun, strings, a ney, a cello and a frame drum; the owner chose it. It welcomes the listener when the radio is switched on, and plays in every break. Played by this script.
 Needs numpy, scipy and ffmpeg. Usage: break-music.py OUT.mp3 [LIGHTS.txt]
 LIGHTS: twenty times a second how strong eight bands of the sound are, 0 to 9 each. The lights of the radio follow it (MUSIC in index.html)."""
 import subprocess, sys
@@ -42,7 +42,7 @@ for k, (t, f, v, sl) in enumerate(line):
     dry += whole
 # The bowl of the oud: a deep, round body.
 wood = dry * .55
-SOFT = 1.7
+SOFT = 1.45
 for f, q, g in ((98, 5, .9), (176, 5, .8), (262, 6, .55), (410, 6, .45), (640, 5, .35), (1150, 3, .28), (2100, 2.5, .2)): b, a = iirpeak(f / (R / 2), q); wood += lfilter(b, a, dry) * g
 # Under it, slowly swelling: strings, a cello on the low notes, and a ney that answers on the long ones.
 soft = np.zeros_like(dry)
@@ -64,8 +64,28 @@ for a, b, chord in ((0, 3.4, (0, 4, 7)), (2.7, 7.4, (0, 2, 4, 7)), (6.6, 10.4, (
     for k in chord: bowed(hz_(k) * (2 if k < 3 else 1), a * B, (b - a) * B, .085, 1500)
 for a, b, f in ((0, 6.8, C / 2), (6.3, 10.3, C * 2 ** (5 / 12) / 2), (9.7, 12.4, C * .75), (11.8, 23.4, C / 2)): bowed(f * 1.0, a * B, (b - a) * B, .15, 520, .5, 1.3); bowed(f * 2, a * B, (b - a) * B, .06, 700, .6, 1.3)
 for a, b, k in ((3.2, 4.7, 7), (5.7, 7.2, 4), (8.7, 10.2, 2), (12.4, 14.6, 4), (14.4, 19, 7)): ney(hz_(k) * 2, a * B, (b - a) * B, .05)
+# The qanun: it runs up as the radio lights, doubles the strong notes an octave higher, and shimmers on the long ones.
+bright = np.zeros_like(dry)
+def qanun(f, t, loud, sec=1.6):
+    for k, d in enumerate((1, 1.0012, .9989)): a = string(f * d, sec, .9, .09, .95) * loud * .33; i = int(R * max(0, t + k * .002)); m = min(len(a), len(bright) - i); bright[i:i + m] += a[:m]
+for i, k in enumerate((0, 2, 4, 7, 9, 11)): qanun(hz_(k) * 2, .03 + i * .06, .3 + .04 * i)
+for at, k, v in tune:
+    if v >= .62 and at > 0: qanun(hz_(k) * 2, at * B + .008, .34 * v)
+for a, b, k, k2 in ((3.5, 4.5, 7, 9), (6, 7, 4, 7), (9, 10, 2, 4)):
+    for i, t in enumerate(np.arange(a * B, b * B - .03, B / 4)): qanun(hz_(k if i % 2 == 0 else k2) * 2, t, .17 + .02 * i, .7)
+for i, k in enumerate((4, 7, 9, 11, 9, 7)): qanun(hz_(k) * 2, 12 * B + .1 + i * .1, .32 - .025 * i, 2.4)
+# The frame drum with its cymbals, in the maqsum: dum tak - tak dum - tak -
+def drum(t, kind, v):
+    n = int(R * .6); x = np.arange(n) / R; ns = rng.normal(0, 1, n); hp = lfilter(*butter(2, 5200 / (R / 2), 'high'), ns); md = lfilter(*butter(2, [500 / (R / 2), 2600 / (R / 2)], 'band'), ns)
+    if kind == 'dum': a = np.sin(2 * np.pi * (78 * x - .3 * np.exp(-x * 26))) * np.exp(-x * 8.5) * .8 + np.sin(2 * np.pi * 163 * x) * np.exp(-x * 17) * .2 + md * np.exp(-x * 130) * .12
+    elif kind == 'tak': a = md * np.exp(-x * 62) * .3 + np.sin(2 * np.pi * 345 * x) * np.exp(-x * 40) * .18 + hp * np.exp(-x * 24) * .05
+    else: a = hp * np.exp(-x * 34) * .07 + sum(np.sin(2 * np.pi * f * x) for f in (6100, 7430, 8890)) * np.exp(-x * 26) * .008
+    a *= np.minimum(1, x / .0015); i = int(R * max(0, t + rng.normal(0, .003))); m = min(n, len(bright) - i); bright[i:i + m] += a[:m] * v * .62
+for bar in range(3):
+    for k, kind, v in ((0, 'dum', 1), (.5, 'tak', .8), (1, 'zil', .7), (1.5, 'tak', .9), (2, 'dum', .9), (2.5, 'zil', .6), (3, 'tak', 1), (3.5, 'zil', .7), (3.75, 'tak', .4)): drum((bar * 4 + k) * B, kind, v * (.75 if bar == 0 else 1))
+drum(12 * B, 'dum', 1.15); drum(12 * B + .01, 'zil', 1.3)
 # A room with stone walls.
-print('oud/soft dB', 20*np.log10(wood[:R*5].std()/soft[:R*5].std())); wood = wood + soft * SOFT;  n = int(R * 2); ir = rng.normal(0, 1, n) * np.exp(-np.arange(n) / R * 4.6); b, a = butter(1, [250 / (R / 2), 3800 / (R / 2)], 'band'); ir = lfilter(b, a, ir); ir[:int(R * .012)] = 0; ir /= np.sqrt((ir ** 2).sum())
+print('oud/soft dB', 20*np.log10(wood[:R*5].std()/soft[:R*5].std())); wood = wood + soft * SOFT + bright;  n = int(R * 2); ir = rng.normal(0, 1, n) * np.exp(-np.arange(n) / R * 4.6); b, a = butter(1, [250 / (R / 2), 3800 / (R / 2)], 'band'); ir = lfilter(b, a, ir); ir[:int(R * .012)] = 0; ir /= np.sqrt((ir ** 2).sum())
 L = len(wood) + n; room = np.fft.irfft(np.fft.rfft(wood, L) * np.fft.rfft(ir, L), L)[:len(wood)]
 wet = (wood + room * .2)[:int(R * SEC)]; end = int(R * 1.7); wet[-end:] *= np.linspace(1, 0, end) ** 1.3
 wet = np.tanh(wet / np.percentile(np.abs(wet), 99.8) * .85) * .68

@@ -1,5 +1,5 @@
 name: Voices of the advert
-# Brings the sealed recordings of two finished runs to this branch. Only the maker of the advert can open them.
+# Brings the sealed recordings of the two finished runs to this branch. Only the maker of the advert can open them.
 on: { push: { branches: ["claude/project-thread-66xrwm"], paths: [".github/workflows/tvc.yml"] } }
 permissions: { contents: read }
 jobs:

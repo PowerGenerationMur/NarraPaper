@@ -20,6 +20,7 @@ var NPBreaking = (() => {
     [12, /(?:اغتيال|استقاله|اقاله|وفاه|مقتل|استشهاد) (?:رييس (?:الوزراء|الجمهوريه|البرلمان|مجلس النواب|الحكومه)|المرجع|السيستاني)|انقلاب عسكري|حاله الطواري|(?:prime minister|\bpm\b|president|speaker|sistani).{0,20}(?:resigns|dies|killed|assassinated|dismissed)|\bcoup\b|state of emergency/i],
     [6, /(?:رفع|اعلان|تعلن|يعلن|يوجه|توجه).{0,30}(?:الانذار|انذار|الاستعداد القتالي|الطواري)|حظر (?:ال)?تجو|محاوله انقلاب|اغتيال|زلزال (?:بقوه [5-9]|قوي|مدمر)|(?:اغلاق|تعليق|توقف|ايقاف) .{0,20}(?:الاجواء|المجال الجوي|مطار|الرحلات الجويه)|(?:استقاله|اقاله|وفاه|مقتل|استشهاد) (?:وزير|محافظ|قايد)|military alert|highest (?:level of )?alert|curfew|assassinat(?:ed|ion of)|(?:airport|airspace|flights).{0,20}(?:clos|suspend|halt)|(?:minister|governor).{0,20}(?:resigns|dies|killed|dismissed|sacked)/i],
     [4, /قصف|(?:^| |ال|ب|و)غار(?:ه|ات)|ضربه جويه|انفجار|تفجير|هجوم|استهداف|يستهدف|تستهدف|اشتباك|انزال جوي|زلزال|انهيار (?:مبني|سد|جسر)|تحطم|غرق|حريق (?:كبير|هايل|ضخم)|air ?strikes?|bombing|bomb|blast|explosion|explodes|rocket|missile|drone|attack|clashes|earthquake|collapses?|crash|\bhit\b(?! (?:a |its |new )?(?:record|high|low|\d))|\bstrikes?\b/i],
+    [9, /(?:بدء|انطلاق|اطلاق|يشن|تشن|شن) .{0,14}(?:عمليه عسكريه|عمليات عسكريه|حرب|غزو|هجوم بري)|(?:يعلن|تعلن|اعلان) (?:ال)?حرب|(?:launch|begin|start|announce)\w* .{0,24}(?:military operation|invasion|ground offensive)|declares? war/i],
     [2, /قتل|قتيل|شهيد|شهداء|استشهاد|مصرع|ضحايا|ضحيه|kill|\bdead\b|death toll|\bdies?\b/i],
     [2, /(?:\d{2,}|[3-9]|ثلاثه|عشرات) ?(?:شهداء|شهيد|قتلي|قتيل|ضحايا)|(?:مقتل|مصرع|استشهاد) (?:\d{2,}|[3-9]|عشرات)|(?:kills?|toll rises to) (?:\d+|three|four|five|six|seven|eight|nine|ten|dozens)|(?:\d+|dozens) (?:killed|dead)/i],
     [6, /(?:اعتقال|القبض علي|توقيف) (?:رييس|وزير|محافظ|قايد|زعيم)|(?:chairman|minister|governor|speaker|commander|chief) (?:arrested|detained)|arrests? .{0,12}(?:minister|governor|chairman)/i],
@@ -164,9 +165,21 @@ var NPBreaking = (() => {
     return (xml.match(/<(item|entry)[\s>][\s\S]*?<\/\1>/g) || []).slice(0, 40).map(e => {
       const one = n => { const m = new RegExp(`<(?:\\w+:)?${n}(?:\\s[^>]*)?>([\\s\\S]*?)</(?:\\w+:)?${n}>`).exec(e); return m ? plain(m[1]) : '' };
       let url = one('link') || (/<link[^>]+href=["']([^"']+)/.exec(e) || [])[1] || one('guid'); url = plain(url).replace(/^http:/, 'https:'); if (/[^\x00-\x7f]/.test(url)) url = encodeURI(url);
+      const sections = (e.match(/<category[\s>][\s\S]*?<\/category>/g) || []).map(plain).join(' ');
       const h = one('title'), lead = plain(one('description') || one('summary')).slice(0, 500), time = Date.parse(one('pubDate') || one('date') || one('published') || one('updated'));
-      return /^https:/.test(url) && h && !isNaN(time) ? { id: hash(url.split('?')[0]), h, lead, lang: f.lang, name: f.name, show: f[f.lang], trust: !!f.agreed, url, time, home: f.region === 'iraq' && local(h, (e.match(/<category[\s>][\s\S]*?<\/category>/g) || []).map(plain).join(' ')) } : null;
+      return /^https:/.test(url) && h && !isNaN(time) ? { id: hash(url.split('?')[0]), h, lead, lang: f.lang, name: f.name, show: f[f.lang], trust: !!f.agreed, url, time, sections, home: f.region === 'iraq' && local(h, sections) } : null;
     }).filter(Boolean);
+  }
+  /* ---------- the other news of Iraq ----------
+     Listeners in Iraq expect plenty of news on the phone, as Iraq's agencies send it: sentences, salaries, decisions, achievements. So between the breaking
+     stories the weightiest new report of an agency that agreed goes out too, one in twenty minutes, by day, and it is not called breaking. */
+  const GAP = 19 * 6e4, FRESH = 9e6, ASIDE = /رياض|منوع|مقال|تقارير|صحه|طقس|sport|variet|opinion|feature|report/i, FIRST = /شوون عراقيه|امن|سياس|iraq|secur|politic/i;
+  const daytime = now => (new Date(now).getUTCHours() + 3) % 24 >= 8;
+  function plainNews(items, now, sent) {
+    if (!daytime(now) || sent.some(x => now - x.at < GAP)) return null;
+    return items.filter(s => s.trust && s.home && now - s.time < FRESH && s.time <= now + HOUR && !SPORT.test(s.url) && !ASIDE.test(fold(s.sections)) && !NOT.test(bare(s.h)) && !DENY.test(fold(s.h)) && !HEDGE.test(fold(s.h)))
+      .map(s => ({ ...s, w: words(s.h), rank: Math.max(-3, Math.min(6, weigh(s.h))) + (notice(s.h) ? 4 : 0) + (FIRST.test(fold(s.sections)) ? 3 : 0) - (now - s.time) / HOUR * 3 }))
+      .filter(x => !sent.some(y => y.h === x.h || akin(x.w, y.w, .4))).sort((x, y) => y.rank - x.rank)[0] || null;
   }
   /* What a notification says above the headline: the authority that announced it, if one did. The outlet is named at the end of the story itself. */
   const title = (x, lang) => {
@@ -174,7 +187,8 @@ var NPBreaking = (() => {
     return ((x.notice ? (ar ? 'إعلان رسمي' : 'Official') : ar ? 'خبر عاجل' : 'Breaking news') + who).slice(0, 90);
   };
   /* One background check. pages: [{feed, text}] of both languages, told: headlines already sent, [{h, at}].
-     mode: off, world (Iraq and the world), anything else is Iraq alone. Answers with every new and confirmed event, the gravest first, at most three at once: the next check brings the rest. */
+     mode: off, world (Iraq and the world), anything else is Iraq alone. Answers with every new and confirmed event, the gravest first, at most three at once: the next check brings the rest.
+     When nothing is breaking it may answer with one other report from Iraq, marked plain. */
   function check(pages, mode, lang, told, now) {
     const items = []; for (const p of pages) try { items.push(...parse(p.text, p.feed)) } catch (e) { }
     const mine = items.filter(s => s.lang === lang), read = mine.length; if (mode === 'off') return { alerts: [], read };
@@ -186,6 +200,8 @@ var NPBreaking = (() => {
       alerts.push({ id: x.id, h, title: title(x, lang), url: x.url, source: x.show || x.name, outlets: x.outlets, time: x.time });
       if (alerts.length === 3) break;
     }
+    const x = alerts.length ? null : plainNews(mine, now, sent);
+    if (x) alerts.push({ id: x.id, h: x.h.replace(SAYS, ''), title: lang === 'ar' ? 'أخبار العراق' : 'Iraq news', url: x.url, source: x.show || x.name, outlets: [x.name], time: x.time, plain: true });
     return { read, alerts };
   }
   return { find, parse, check, weigh, local, notice, official, hash, IRAQ, words, alike };

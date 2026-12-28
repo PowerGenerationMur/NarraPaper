@@ -26,12 +26,12 @@ async function look() {
     const t = `${lang}-${mode}`, { alerts, read } = B.check(pages, mode, lang, told(t), Date.now());
     if (mode === 'all') console.log(new Date().toISOString().slice(11, 16), lang, read, 'headlines');
     for (const alert of alerts) {
-      const d = { ...alert, outlets: alert.outlets.length, lang }; console.log('BREAKING', t, JSON.stringify(d)); news++;
+      const d = { ...alert, outlets: alert.outlets.length, lang }; console.log(alert.plain ? 'NEWS' : 'BREAKING', t, JSON.stringify(d)); if (!alert.plain) news++;
       sent[t] = [...told(t), { h: alert.h, at: Date.now() }];
       if (DRY || !key) continue;
       writeFileSync('told.json', JSON.stringify(sent));
       const to = (phones ??= await list(key)).filter(p => p.lang === lang && p.mode === mode), ok = await Promise.all(to.map(p => send(p, d, key).catch(e => { console.log('::warning::' + e.message); return false })));
-      console.log(`sent to ${ok.filter(Boolean).length} of ${to.length} phones`);
+      console.log(`sent to ${ok.filter(Boolean).length} of ${to.length} phones, ${to.filter((p, i) => ok[i] && p.endpoint.includes('apple')).length} of them Apple's`);
     }
   }
   return news;

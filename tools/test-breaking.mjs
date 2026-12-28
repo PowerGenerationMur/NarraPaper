@@ -4,7 +4,7 @@ const B = createRequire(import.meta.url)('../app/src/main/assets/breaking.js'), 
 let bad = 0;
 const ok = (name, yes) => { console.log(yes ? 'ok  ' : 'FAIL', name); if (!yes) bad++ };
 const page = (name, lang, ...items) => ({ feed: { name, lang, region: 'iraq' }, text: '<rss>' + items.map(([h, min, lead = '', path = 'news']) => `<item><title><![CDATA[${h}]]></title><description><![CDATA[<p>${lead}</p>]]></description><link>https://www.${name.toLowerCase().replace(/\W/g, '')}.com/${path}/${encodeURIComponent(h)}</link><pubDate>${new Date(now - min * 6e4).toUTCString()}</pubDate></item>`).join('') + '</rss>' });
-const all3 = (pages, lang = 'en', told = [], at = now, mode = 'all') => B.check(pages, mode, lang, told, at).alerts, ask = (...a) => all3(...a)[0];
+const all3 = (pages, lang = 'en', told = [], at = now, mode = 'all') => B.check(pages, mode, lang, told, at).alerts.filter(a => !a.plain), ask = (...a) => all3(...a)[0];
 /* One headline that two outlets carry, or that an authority announced. */
 const one = (h, lang = 'ar', mode = 'all') => ask([page('One', lang, [h, 5]), page('Two', lang, [h, 8])], lang, [], now, mode), from = (h, lead, lang = 'ar', mode = 'all') => ask([page('One', lang, [h, 5, lead])], lang, [], now, mode);
 const told = (...hours) => hours.map((h, i) => ({ h: 'Other thing ' + i, at: now - 36e5 * h }));
@@ -32,6 +32,12 @@ ok('a holiday that an authority announced is a notice', from('الخميس ال�
 ok('exams and salaries too', from('التربية تعلن موعد امتحانات السادس الإعدادي', '') && from('المالية تعلن إطلاق رواتب المتقاعدين', ''));
 ok('but not when nobody announced it', !one('أنباء عن عطلة رسمية يوم الخميس'));
 ok('the sections of an outlet tell news from abroad', B.local('مصرع 12 شخصاً بحريق كبير في فندق', 'أمـن') && !B.local('مصرع 12 شخصاً بحريق كبير في فندق', 'المنطقة والعالم') && B.local('الأمم المتحدة تفتح مكتباً في بغداد', 'المنطقة والعالم'));
+const news = (items, told = [], at = now, mode = 'all') => { const p = page('Shafaq News', 'ar', ...items); Object.assign(p.feed, { agreed: true, ar: 'وكالة شفق نيوز' }); return B.check([p], mode, 'ar', told, at).alerts }, pay = ['معظم الوزارات بلا رواتب.. والمتقاعدون موعدهم الأحد', 5], birds = ['بعد الأنبار.. ضبط 125 طائراً برياً في ديالى', 6];
+ok('other Iraqi news goes out too, one at a time, not as breaking', (a => a.length === 1 && a[0].plain && a[0].title === 'أخبار العراق')(news([pay, birds])) && !news([pay], [], now, 'off').length);
+ok('but not within twenty minutes of the last, not twice, and not at night', !news([pay], [{ h: 'Other thing', at: now - 6e5 }]).length && news([pay], [{ h: 'Other thing', at: now - 13e5 }]).length === 1 && !news([pay], [{ h: pay[0], at: now - 36e5 }]).length && !news([[pay[0], -659]], [], now + 11 * 36e5).length);
+ok('nor sport, prices, rumours and news from abroad', ['انخفاض جديد بأسعار الذهب في بغداد وأربيل', 'اتحاد الكرة يحدد موعد انطلاق مباريات دوري العراق', 'أنباء عن عطلة رسمية', 'سوريا.. سد الفرات يفتح بوابتي المفيض'].every(h => !news([[h, 5]]).length));
+ok('a breaking story goes first', (a => a.length === 1 && !a[0].plain)(news([pay, ['مقتل ثلاثة أشخاص بانفجار في بغداد', 5]])));
+ok('a new war abroad is breaking for who wants the world', news([['ترمب يعلن بدء عملية عسكرية ضد كوبا', 5]], [], now, 'world')[0]?.title === 'خبر عاجل' && !news([['ترمب يعلن بدء عملية عسكرية ضد كوبا', 5]]).length);
 ok('nothing when it is off', !ask(strike, 'en', [], now, 'off'));
 ok('a broken feed does no harm', ask([{ feed: { name: 'x', lang: 'en' }, text: '<html>sorry' }, ...strike]));
 const all = (...hs) => B.find(hs.map((h, i) => ({ id: i, h, lang: 'en', name: 'N' + i, url: `https://n${i}.com/news/${i}`, time: now - 6e5 })), now);

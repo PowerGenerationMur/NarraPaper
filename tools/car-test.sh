@@ -23,8 +23,15 @@ want "the break comes after five stories" 'BREAK'
 [ "$(grep -c 'NEXT ' shots/car.txt)" = 5 ] && echo "ok   and not before" || { echo "CAR FAIL the break came after $(grep -c 'NEXT ' shots/car.txt)"; bad=1; }
 grep -q 'SHOWS Test story number 6' shots/car.txt && { echo "CAR FAIL the break was passed"; bad=1; } || echo "ok   nobody passes it"
 want "it holds" 'DONE 2'
+# The whole app on a screen as wide as a car's, which this phone shows as a window.
+adb shell am force-stop app.narrapaper; adb shell am force-stop app.narrapaper.cartest; adb shell settings put global overlay_display_devices 1280x720/160; sleep 3
+screen=$(adb shell dumpsys display | grep -o 'mDisplayId=[0-9]*' | cut -d= -f2 | sort -un | tail -1); adb logcat -c
+adb shell am start -W --display "$screen" -a android.intent.action.MAIN -c android.intent.category.CAR_LAUNCHER -n app.narrapaper/.MainActivity; for _ in $(seq 25); do adb logcat -d | grep -q NP_READY && break; sleep 1; done; sleep 9
+adb exec-out screencap -p > shots/f-parked.png; adb shell dumpsys activity activities | grep -A12 "Display #$screen" | grep -q app.narrapaper && echo "ok   the whole app opens on a car's screen ($screen)" || { echo "CAR FAIL the app is not on the car's screen ($screen)"; bad=1; }
+adb logcat -d | grep -E 'NP_READY|NP_RADIO|FATAL' | cut -c1-200; adb shell settings delete global overlay_display_devices; sleep 1
 adb uninstall app.narrapaper; adb uninstall app.narrapaper.cartest; rm -rf web-car
 python3 -c "
 import base64, io; from PIL import Image
-im = Image.open('shots/e-car.png').convert('RGB'); im.thumbnail((420, 900)); b = io.BytesIO(); im.save(b, 'JPEG', quality=70); print('CARSHEET ' + base64.b64encode(b.getvalue()).decode())"
+for n, f in (('CARSHEET', 'e-car'), ('PARKSHEET', 'f-parked')):
+    im = Image.open(f'shots/{f}.png').convert('RGB'); im.thumbnail((900, 1600)); b = io.BytesIO(); im.save(b, 'JPEG', quality=70); print(n + ' ' + base64.b64encode(b.getvalue()).decode())"
 exit $bad

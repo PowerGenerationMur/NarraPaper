@@ -127,6 +127,7 @@ for k, t in V.items():
         n = len(a); q = np.pad(a, 3000); o = np.tanh(bp(q, 300, 3400, 3) * 5) / 4.2; o = o[3000:-3000]; y = np.arange(n) / R + t; w = np.clip((y - r2) / (ap - r2), 0, 1) ** 2 * .6; add('voice', o * 1.25 * (1 - w) + a * w, t, .92); add('room', o, t, .10)
     else: add('voice', a, t); add('room', a, t, .035)
 # ---------- The mix
+x = np.arange(len(buses['fx'])) / R; w = 1 + 1.7 * (np.clip((x - hit - .25) / .5, 0, 1) * np.clip((calm - x) / 1.2, 0, 1))[:, None]; buses['fx'] *= w; buses['room'] *= w  # the last pieces stay in the ear
 exec(src[src.index('n = int(R * 2.0); ir'):src.index('def far(')])
 def far(b, a0, a1): x = np.arange(len(b)) / R; w = (np.clip((x - a0) / .4, 0, 1) * np.clip((a1 - x) / .06, 0, 1))[:, None]; m = np.stack([lp(b[:, c], 520) for c in (0, 1)], 1); return b * (1 - w) + m * w * 1.1
 v = np.abs(buses['voice']).max(1); e = np.convolve(v, np.ones(4410) / 4410, 'same'); e = lp(np.clip(e / .05, 0, 1), 3, 1); e = np.clip(e, 0, 1)[:, None]; fx = np.tanh(buses['fx'] * .9) / .9; x = np.arange(len(fx)) / R; w = (np.clip((x - V['d3'] + .1) / .4, 0, 1) * np.clip((gr + .1 - x) / .2, 0, 1) + .75 * np.clip((x - h5) / .08, 0, 1) * np.clip((tx + .02 - x) / .06, 0, 1))[:, None]; fx = fx * (1 - w) + np.stack([lp(fx[:, c], 700) for c in (0, 1)], 1) * w * 1.1  # the street is far while he reads

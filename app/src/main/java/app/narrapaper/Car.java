@@ -258,6 +258,7 @@ public class Car extends MediaBrowserService {
             since = x.optInt("n", since);
             float r = (float) x.optDouble("rate", 1);
             if (r != rate()) prefs().edit().putFloat("rate", r).apply();
+            if (onPlay != x.optBoolean("play")) Log.i(TAG, "NP_CAR the app " + (onPlay ? "holds" : "plays"));
             onPlay = x.optBoolean("play"); onWait = x.optBoolean("wait"); onSpot = x.optDouble("pos", 0); onTime = SystemClock.elapsedRealtime();
             Item i = item(x);
             boolean rest = x.optBoolean("brk");

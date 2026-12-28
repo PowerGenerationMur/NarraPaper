@@ -49,9 +49,10 @@ jobs:
       - id: go
         uses: actions/deploy-pages@v4
   # Then the announcers read the stories that have no recording yet, several at a time.
+  # They wait for the news to be out: they take all the machines, and it would stand in line behind them.
   read:
-    needs: make
-    if: needs.make.outputs.todo != '0' && (github.event_name == 'pull_request' || needs.make.outputs.live)
+    needs: [make, publish]
+    if: "!cancelled() && needs.make.result == 'success' && needs.make.outputs.todo != '0' && (github.event_name == 'pull_request' || needs.make.outputs.live)"
     runs-on: ubuntu-latest
     timeout-minutes: 40
     strategy:

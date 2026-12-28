@@ -5,11 +5,11 @@ jobs:
   c:
     runs-on: ubuntu-latest
     timeout-minutes: 60
-    strategy: { fail-fast: false, matrix: { k: [warm, radio, studio, plain] } }
+    strategy: { fail-fast: false, matrix: { k: [plain, studio], n: [0, 1, 2, 3], include: [{ k: ref, n: 9 }] } }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
       - run: pip install -q uv && sudo apt-get install -y -q espeak-ng ffmpeg > /dev/null; uv pip install --system -q 'torch==2.8.*' 'torchaudio==2.8.*' --index-url https://download.pytorch.org/whl/cpu && uv pip install --system -q voxcpm==2.0.3 'torchcodec==0.7.*' 'transformers<5' catt-tashkeel==1.0.2 speechbrain==1.1.2 soundfile
-      - run: python st.py ${{ matrix.k }}
+      - run: python s2.py ${{ matrix.k }} ${{ matrix.n }}
         env: { SIGNING_KEY: "${{ secrets.SIGNING_KEY }}" }

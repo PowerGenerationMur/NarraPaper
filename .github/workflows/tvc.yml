@@ -5,7 +5,7 @@ jobs:
   say:
     runs-on: ubuntu-latest
     timeout-minutes: 40
-    strategy: { fail-fast: false, matrix: { job: ["iq a1", "iq a1k", "iq a2", "iq b1", "iq b1k", "iq b2", "iq r1", "iq n1", "iq n2"] } }
+    strategy: { fail-fast: false, matrix: { job: ["iq c1", "iq c1k", "iq c1m", "iq c2"] } }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-python@v5

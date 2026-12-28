@@ -64,15 +64,17 @@
         const ar = lang === 'ar';
         return `https://github.com/${p.repo}/issues/new?` + new URLSearchParams({ title: ar ? 'تفعيل إشعارات NarraPaper' : 'Turn on NarraPaper notifications', body: (ar ? 'أرسل هذه الصفحة كما هي (الزر الأخضر)، ثم ارجع إلى التطبيق. الرمز مشفّر.' : 'Send this page as it is (the green button), then go back to the app. The code is encrypted.') + '\n\n' + code }).toString().replace(/\+/g, '%20');
       };
+      /* The phone tells the site its address again every day, in case the site lost it. */
+      const stale = () => Date.now() - (+localStorage.getItem(KEPT + '-at') || 0) > 864e5;
       const join = async (mode, lang) => {
         const r = await ready, had = await r.pushManager.getSubscription();
         if (mode === 'off') { if (had) await file('push.json', 'json').then(p => p.join && keep('DELETE', had.endpoint)).catch(() => { }); await had?.unsubscribe(); localStorage.removeItem(KEPT); await (await box()).delete('joined'); return 'off' }
         const p = await file('push.json', 'json'), key = raw(p.push), hk = had?.options?.applicationServerKey, same = hk && String(new Uint8Array(hk)) === String(key);
         if (had && !same) await had.unsubscribe();
         const s = same ? had : await r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key }), now = JSON.stringify([s.endpoint, mode, lang]);
-        if (localStorage.getItem(KEPT) === now && await (await box()).match('joined')) return 'on';
+        if (localStorage.getItem(KEPT) === now && await (await box()).match('joined') && !(p.join && stale())) return 'on';
         if (localStorage.getItem(KEPT) !== now) await (await box()).delete('joined');
-        const code = await seal(p, s, mode, lang); if (p.join) await keep('POST', s.endpoint, code);
+        const code = await seal(p, s, mode, lang); if (p.join) { await keep('POST', s.endpoint, code); localStorage.setItem(KEPT + '-at', Date.now()) }
         localStorage.setItem(KEPT, now); return p.join ? 'new' : letter(p, code, lang);
       };
       NP_WEB.alerts = (id, mode, lang) => {
@@ -80,7 +82,7 @@
         answer(id, may.then(x => x === 'granted' ? join(mode, lang).catch(e => { console.log('NP_PUSH ' + e.message); return 'fail ' + e.message }) : 'denied'));
       };
       /* Whether a phone that asked for notifications gets them: the first one has arrived, and the address is still the same. */
-      NP_WEB.joined = async () => { const k = JSON.parse(localStorage.getItem(KEPT) || 'null'), s = await (await ready).pushManager.getSubscription(); return !!k && s?.endpoint === k[0] && !!await (await box()).match('joined') };
+      NP_WEB.joined = async () => { const k = JSON.parse(localStorage.getItem(KEPT) || 'null'), s = await (await ready).pushManager.getSubscription(); return !!k && s?.endpoint === k[0] && !stale() && !!await (await box()).match('joined') };
     }
     /* A tap on a notification: its story was kept by sw.js. */
     const show = async id => { const a = await caches.open('narrapaper-alerts').then(b => b.match('alert-' + id)).then(r => r?.json()); if (a) window.NP_OPEN?.(a) };

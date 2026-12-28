@@ -35,13 +35,14 @@ jobs:
           gradle --no-daemon :app:assembleRelease
           cp app/build/outputs/apk/release/app-release.apk NarraPaper.apk
           # The same app as version 1, for the test of updates only.
-          BUILD_NO=1 TEST_SITE=http://10.0.2.2:8000/ gradle --no-daemon :app:assembleRelease
+          BUILD_NO=1 TEST_SITE=http://10.0.2.2:8000/ gradle --no-daemon :app:assembleRelease :cartest:assembleDebug
+          cp cartest/build/outputs/apk/debug/cartest-debug.apk cartest.apk
           cp app/build/outputs/apk/release/app-release.apk old.apk
           rm -f "$RUNNER_TEMP/key.p12"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: apk, path: NarraPaper.apk }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with: { name: old-apk, path: old.apk }
+        with: { name: old-apk, path: "old.apk\ncartest.apk" }
   phone:
     timeout-minutes: 25
     needs: build
@@ -62,7 +63,7 @@ jobs:
           disable-animations: true
           # The emulator's older renderer crashes on the page's gradients, and takes the whole virtual phone with it.
           emulator-options: -no-window -gpu swangle_indirect -no-snapshot -noaudio -no-boot-anim
-          script: bash tools/update-test.sh && bash tools/phone-test.sh
+          script: bash tools/update-test.sh && bash tools/car-test.sh && bash tools/phone-test.sh
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with: { name: phone-test, path: shots }

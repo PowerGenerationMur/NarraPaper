@@ -35,6 +35,14 @@ export default {
       const r = await fetch((env.AGENCY || 'https://shafaq.com/rss/') + path.slice(5), { headers: { 'user-agent': 'Mozilla/5.0 (Android) NarraPaper/1.0' }, cf: { cacheEverything: true, cacheTtlByStatus: { '200-299': 45, '300-599': 0 } } }).catch(() => null), x = r?.ok ? await r.text() : '';
       return /<item[\s>]/.test(x) ? new Response(x, { headers: { 'content-type': 'text/xml; charset=utf-8', 'cache-control': 'max-age=30' } }) : new Response('', { status: 502 });
     }
+    // The radio in the car: the stories on the site, and those whose recording is only a few hours old.
+    const car = /^car\/(ar|en)\.json$/.exec(path)?.[1];
+    if (car) {
+      const [a, b] = await Promise.all([fetch((env.FROM || FROM) + path, { cf: { cacheTtlByStatus: { '200-299': 60, '400-599': 0 } } }), fetch((env.RELEASES || RELEASES) + 'download/now/now.json', { cf: { cacheTtlByStatus: { '200-299': 20, '400-599': 0 } } })].map(x => x.then(r => r.ok ? r.json() : null).catch(() => null)));
+      if (!a?.stories) return json({ error: 'none' }, 502);
+      const known = new Set(a.stories.map(x => x.id)), last = Object.entries(b || {}).filter(([k, x]) => k.startsWith(car) && x.h && !known.has(x.id)).sort((x, y) => y[1].at - x[1].at).filter(([, x]) => !known.has(x.id) && known.add(x.id));
+      return json({ ...a, stories: [...last.map(([key, x]) => ({ id: x.id, key, h: x.h, region: x.region, time: x.time, pic: x.pic, sec: x.t.at(-1) })), ...a.stories].sort((x, y) => y.time - x.time) });
+    }
     const voice = /^voice\/(index\.json|[a-z0-9]{4,60}\.mp3)$/.exec(path);
     // The Android app: the newest version, or the very one that version.json named, so that a copy kept on the way is never an older one.
     const apk = path === 'NarraPaper.apk', v = url.searchParams.get('v'), app = apk || path === 'version.json', ask = {};

@@ -35,10 +35,10 @@ jobs:
       - if: github.event_name == 'pull_request'
         run: DRY=1 node tools/watch.mjs 1 && node tools/test-site.mjs
         env: { SIGNING_KEY: "${{ secrets.SIGNING_KEY || 'a test' }}" }
+      - id: list
+        run: ln -s dist/voice voice && node tools/voice-list.mjs && node tools/car.mjs
       - uses: actions/upload-pages-artifact@v4
         with: { path: dist }
-      - id: list
-        run: ln -s dist/voice voice && node tools/voice-list.mjs
       - uses: actions/upload-artifact@v4
         with: { name: todo, path: "voice-*.json" }
   publish:
@@ -97,7 +97,7 @@ jobs:
       - run: pip install -q --break-system-packages imageio-ffmpeg==0.6.0 && sudo ln -sf "$(python3 -c 'import imageio_ffmpeg as f; print(f.get_ffmpeg_exe())')" /usr/local/bin/ffmpeg; pip install -q --break-system-packages numpy; python3 tools/voice.py join
       - uses: actions/cache/save@v4
         with: { path: lines, key: "lines-${{ github.run_id }}-${{ github.run_attempt }}" }
-      - run: mkdir dist && tar xf page/artifact.tar -C dist && mv dist/voice voice && node tools/voice-merge.mjs && cp -r voice dist/voice && du -sh dist
+      - run: mkdir dist && tar xf page/artifact.tar -C dist && mv dist/voice voice && node tools/voice-merge.mjs && cp -r voice dist/voice && node tools/car.mjs && du -sh dist
       - uses: actions/cache/save@v4
         with: { path: voice, key: "voice-${{ github.run_id }}-${{ github.run_attempt }}" }
       - id: page

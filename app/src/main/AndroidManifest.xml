@@ -14,7 +14,7 @@
     <queries>
         <intent><action android:name="android.intent.action.TTS_SERVICE" /></intent>
     </queries>
-    <application android:label="NarraPaper" android:icon="@mipmap/ic_launcher" android:theme="@style/App"
+    <application android:label="NarraPaper" android:icon="@mipmap/ic_launcher" android:appCategory="audio" android:theme="@style/App"
         android:allowBackup="true" android:supportsRtl="true" android:usesCleartextTraffic="${plain}">
         <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|uiMode|density|fontScale|locale|layoutDirection">
@@ -22,11 +22,17 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- A voice that is asked for news in the car finds the app by this. -->
+            <intent-filter>
+                <action android:name="android.media.action.MEDIA_PLAY_FROM_SEARCH" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
         </activity>
         <!-- The radio on a car's screen. -->
         <meta-data android:name="com.google.android.gms.car.application" android:resource="@xml/automotive_app_desc" />
         <meta-data android:name="com.google.android.gms.car.notification.SmallIcon" android:resource="@drawable/ic_note" />
-        <service android:name=".Car" android:exported="true" android:foregroundServiceType="mediaPlayback">
+        <meta-data android:name="androidx.car.app.TintableAttributionIcon" android:resource="@drawable/ic_note" />
+        <service android:name=".Car" android:label="NarraPaper" android:icon="@mipmap/ic_launcher" android:exported="true" android:foregroundServiceType="mediaPlayback">
             <intent-filter><action android:name="android.media.browse.MediaBrowserService" /></intent-filter>
         </service>
         <provider android:name=".Art" android:authorities="app.narrapaper.art" android:exported="true" />

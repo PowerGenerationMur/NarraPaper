@@ -154,7 +154,7 @@ def line(k):
     p = f'work/voice/f/{k}.wav'
     if not os.path.exists(p): return None
     a, r = sf.read(p); a = a if a.ndim == 1 else a.mean(1); a = np.interp(np.arange(int(len(a) * R / r)) * r / R, np.arange(len(a)), a) if r != R else a; act = a[np.abs(a) > .02 * np.abs(a).max()]; return a * (.125 / np.sqrt((act ** 2).mean()))
-THINK = .74
+THINK = .44
 for k, t in V.items():
     a = line(k)
     if a is None: continue

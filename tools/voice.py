@@ -8,7 +8,7 @@ its story waits for a better reading.
 The announcer gets the vowel marks that two models agree on (arabic.py) and reads a line up to four times until a listener finds it right (listen.py).
 American English: Kokoro, am_michael (Apache 2.0).
 Usage: voice.py LANG PART PARTS MINUTES, or voice.py join"""
-import glob, hashlib, json, os, re, shutil, subprocess, sys, tempfile, time
+import glob, hashlib, html, json, os, re, shutil, subprocess, sys, tempfile, time
 import numpy as np
 import seal
 
@@ -31,8 +31,9 @@ GOOD, WORST = .3, .42
 def words(text):
     """What the voice should say. The Arabic voice misreads long figures, so it gets them as words."""
     text = re.sub(r'https?://\S+', '', text)
-    if LANG == 'en':
-        return text
+    if LANG == 'en':  # A post quoted in Arabic or Persian would be spelled out letter by letter: the announcer leaves it out.
+        text = re.sub('[^\\s]*[\u0600-\u06ff\u0750-\u077f\ufb50-\ufdff\ufe70-\ufefc][^\\s]*', ' ', html.unescape(html.unescape(text)))
+        return re.sub(r'\s+', ' ', text).strip()
     from arabic import figures
     text = re.sub('[\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]', '', text)
     for a, b in {'؛': '،', 'ژ': 'ج', 'گ': 'ك', 'ک': 'ك', 'چ': 'تش', 'پ': 'ب', 'ڤ': 'ف', 'ی': 'ي', 'ھ': 'ه', 'ە': 'ه', 'ێ': 'ي', 'ۆ': 'و', 'ڕ': 'ر', 'ڵ': 'ل'}.items():
@@ -213,10 +214,11 @@ def read_stories(part, parts, minutes):
         if time.time() - began > minutes * 60:
             break
         try:
-            lines = [tidy(say(words(l))) for l in x['lines']]
-            for l, a in zip(x['lines'], lines):
+            said = [words(l) for l in x['lines']]
+            lines = [tidy(say(l)) if len(re.findall('[A-Za-z]', l)) > 2 else np.zeros(RATE // 5, dtype=np.float32) for l in said]
+            for l, a in zip(said, lines):
                 pace = len(l) / (len(a) / RATE)
-                if len(l) > 30 and not 5 < pace < 28:
+                if len(re.findall('[A-Za-z]', l)) > 30 and not 5 < pace < 28:
                     raise ValueError(f'{pace:.0f} letters a second')
             made[x['key']] = story(x['key'], lines)
         except Exception as e:  # One bad story must not stop the rest: the phone's own voice reads it.

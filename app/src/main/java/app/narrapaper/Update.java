@@ -29,6 +29,7 @@ import org.json.JSONObject;
  */
 public class Update extends JobService {
     private static final int JOB = 2;
+    private static final long HOUR = 3600_000L;
     private static final String TAG = "NarraPaper";
     private Thread work;
 
@@ -79,11 +80,12 @@ public class Update extends JobService {
         }
     }
 
-    /** Looks for a new version every six hours, also when the app is closed. */
+    /** Looks for a new version every hour, also when the app is closed. */
     static void watch(Context c) {
         JobScheduler jobs = c.getSystemService(JobScheduler.class);
-        if (jobs.getPendingJob(JOB) == null) jobs.schedule(new JobInfo.Builder(JOB, new ComponentName(c, Update.class))
-            .setPeriodic(6 * 3600_000L).setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).setPersisted(true).build());
+        JobInfo old = jobs.getPendingJob(JOB);
+        if (old == null || old.getIntervalMillis() != HOUR) jobs.schedule(new JobInfo.Builder(JOB, new ComponentName(c, Update.class))
+            .setPeriodic(HOUR).setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).setPersisted(true).build());
     }
 
     @Override
@@ -94,11 +96,23 @@ public class Update extends JobService {
                 boolean go = code > mine(this) && Build.VERSION.SDK_INT >= 31 && allowed(this) && MainActivity.now == null;
                 Log.i(TAG, "NP_UPDATE newest " + code + ", this " + mine(this) + (go ? ", installing" : ""));
                 if (go) install(this, code);
+                else if (code > mine(this) && MainActivity.now == null) offer(this, code);
             } catch (Exception e) { Log.i(TAG, "NP_UPDATE " + e.getMessage()); }
             jobFinished(p, false);
         });
         work.start();
         return true;
+    }
+
+    /** Where Android does not let the app update itself, a notification brings the person to the update. Once for each version. */
+    private static void offer(Context c, int code) {
+        android.content.SharedPreferences a = Alerts.prefs(c);
+        if (a.getInt("offered", 0) >= code || !Alerts.allowed(c)) return;
+        boolean ar = a.getString("lang", "ar").equals("ar");
+        Alerts.channel(c, ar ? "ar" : "en");
+        Alerts.show(c, ar ? "تحديث جديد" : "New version", ar ? "نزلت نسخة جديدة من NarraPaper. اضغط لتحديث التطبيق." : "A new version of NarraPaper is out. Tap to update.", null, 2, System.currentTimeMillis());
+        a.edit().putInt("offered", code).apply();
+        Log.i(TAG, "NP_UPDATE offered " + code);
     }
 
     @Override
@@ -112,8 +126,12 @@ public class Update extends JobService {
                 Log.i(TAG, "NP_UPDATE done, this is " + mine(c));
                 watch(c);
                 android.content.SharedPreferences a = Alerts.prefs(c);
-                // The person was looking at the app when it closed: offer the way back.
-                if (a.getBoolean("back", false) && Alerts.allowed(c)) { Alerts.channel(c, a.getString("lang", "ar")); Alerts.show(c, "NarraPaper", a.getString("lang", "ar").equals("ar") ? "تم التحديث. اضغط لفتح التطبيق." : "Updated. Tap to open the app.", null, 2, System.currentTimeMillis()); }
+                // Everybody hears that the version is new. Who was looking at the app when it closed gets the way back with it.
+                if (Alerts.allowed(c)) {
+                    boolean ar = a.getString("lang", "ar").equals("ar");
+                    Alerts.channel(c, ar ? "ar" : "en");
+                    Alerts.show(c, ar ? "تحديث جديد" : "New version", ar ? "تم تحديث NarraPaper. اضغط لفتح التطبيق." : "NarraPaper was updated. Tap to open the app.", null, 2, System.currentTimeMillis());
+                }
                 a.edit().remove("back").apply();
                 return;
             }

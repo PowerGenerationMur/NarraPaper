@@ -76,6 +76,16 @@ async function welcome() {
     if (ok) { done[id(p)] = p.lang + p.mode; writeFileSync('told.json', JSON.stringify(sent)) }
   }
 }
+/* When the page itself has changed, the phones hear of a new version, at most once an hour. It starts by itself as soon as the app is opened (web/web.js). */
+const SITE = JSON.parse(readFileSync('tools/site.json', 'utf8')).address;
+async function version() {
+  const r = await fetch(SITE + 'build.json', { signal: AbortSignal.timeout(20000) }); if (!r.ok) throw Error('HTTP ' + r.status);
+  const { id: build } = await r.json(), last = sent.build; if (!build || last?.id === build || (last && Date.now() - last.at < 36e5)) return;
+  sent.build = { id: build, at: Date.now() }; writeFileSync('told.json', JSON.stringify(sent)); if (!last) return;
+  const say = { ar: ['تحديث جديد', 'نزلت نسخة جديدة من NarraPaper. افتح التطبيق وتشتغل وحدها.'], en: ['New version', 'A new version of NarraPaper is out. Open the app and it starts by itself.'] }, to = await list(key);
+  const ok = await Promise.all(to.map(p => send(p, { update: true, id: 'update', title: say[p.lang][0], h: say[p.lang][1], lang: p.lang, time: Date.now() }, key).catch(() => false)));
+  console.log(`VERSION ${build}: sent to ${ok.filter(Boolean).length} of ${to.length} phones`);
+}
 /* The site is refreshed ten minutes after the last refresh ended, or as soon as something breaks. */
 function refresh(now) {
   const w = JSON.parse(gh('api', `repos/${REPO}/actions/workflows/web.yml/runs?branch=main&per_page=5`)).workflow_runs;
@@ -88,6 +98,7 @@ do {
   const began = Date.now(); let news = 0;
   try { news = await look(); fine++ } catch (e) { wrong++; console.log('::warning::' + e.message) }
   if (!DRY && key) try { await welcome() } catch (e) { console.log('::warning::welcome: ' + String(e.message).slice(0, 200)) }
+  if (!DRY && key) try { await version() } catch (e) { console.log('::warning::version: ' + String(e.message).slice(0, 200)) }
   if (!DRY) try { refresh(news) } catch (e) { console.log('::warning::refresh: ' + String(e.message).slice(0, 200)) }
   if (Date.now() + EVERY > end) break;
   await sleep(Math.max(1000, EVERY - (Date.now() - began)));

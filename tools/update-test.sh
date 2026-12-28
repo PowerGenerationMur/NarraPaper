@@ -35,7 +35,7 @@ adb shell am start -W -n app.narrapaper/.MainActivity; sleep 8; snap 5-newest; a
 echo "{\"code\":$BUILD_NO}" > web-update/version.json
 # A slow phone may still count the app as open right after Home, and then the check rightly leaves it alone. Look again, as a phone does every six hours.
 for i in $(seq 40); do [ $((i % 10)) = 1 ] && adb shell cmd jobscheduler run -f app.narrapaper 2; [ "$(version)" = "$BUILD_NO" ] && break; sleep 1; done
-[ "$(version)" = "$BUILD_NO" ] && echo "ok   the closed app updated itself" || fail "the closed app stays at $(version)"
+[ "$(version)" = "$BUILD_NO" ] && echo "ok   the closed app updated itself" && sleep 4 && { adb shell dumpsys notification --noredact | grep -qE 'NarraPaper was updated|تم تحديث NarraPaper' && echo "ok   it says so" || echo "::warning::no notification of the update (the test phone may not have allowed them)"; } || fail "the closed app stays at $(version)"
 adb logcat -d | grep -E -A2 'NP_UPDATE|FATAL|Silent|PackageInstallerSession' | cut -c1-220
 # No answer from the site: the app opens as usual.
 kill $server; adb uninstall app.narrapaper; adb logcat -c; adb install old.apk; adb shell am start -W -n app.narrapaper/.MainActivity; sleep 8; snap 6-offline

@@ -5,7 +5,7 @@ jobs:
   say:
     runs-on: ubuntu-latest
     timeout-minutes: 40
-    strategy: { fail-fast: false, matrix: { job: ["iq d1", "iq d2", "iq d3", "iq d3k", "iq e1", "iq e1k", "iq e2", "iq n1p", "iq n1q", "iq n2p", "iq n2q"] } }
+    strategy: { fail-fast: false, matrix: { job: ["iq t1", "iq t2", "iq tt", "iq h1", "iq h1k", "iq h2", "iq h2k", "iq h3", "iq j1", "iq j1k", "iq j1s"] } }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-python@v5
@@ -32,5 +32,5 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/download-artifact@v4
-        with: { pattern: "tvc-*", path: tvc/sealed/fourth, merge-multiple: true }
-      - run: git config user.name bot && git config user.email bot@users.noreply.github.com && git add tvc/sealed/fourth && git commit -m "Voices of the advert, sealed" && git pull --rebase && git push
+        with: { pattern: "tvc-*", path: tvc/sealed/fifth, merge-multiple: true }
+      - run: git config user.name bot && git config user.email bot@users.noreply.github.com && git add tvc/sealed/fifth && git commit -m "Voices of the advert, sealed" && git pull --rebase && git push

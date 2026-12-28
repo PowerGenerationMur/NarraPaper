@@ -6,7 +6,9 @@ let all = json('voice/index.json'); const before = Object.keys(all).length;
 for (const d of existsSync('new') ? readdirSync('new') : []) for (const f of readdirSync('new/' + d)) {
   if (f.endsWith('.json')) Object.assign(all, json(`new/${d}/${f}`)); else copyFileSync(`new/${d}/${f}`, 'voice/' + f);
 }
-// Recordings by an earlier announcer go, so that a language never has two voices.
+// Recordings by an earlier announcer go, so that a language never has two voices. voice-kept.json names the older Arabic ones that were found to be
+// in the owner's voice in every line on 28 December 2026; they stay until the new readings take their place. It can go when they are older than the three days that recordings are kept.
+for (const k of [json('tools/voice-kept.json')].flat()) if (all[k]) all[k].v = Math.max(all[k].v ?? 1, 8.5);
 const since = json('tools/voice-version.json').sameAnnouncerSince; for (const k in all) if ((all[k].v ?? 1) < since[k.slice(0, 2)]) delete all[k];
 const wanted = json('voice-want.json'); if (Array.isArray(wanted)) for (const k of wanted) if (all[k]) all[k].seen = Math.round(Date.now() / 1000);
 let size = 0; const kept = {};

@@ -44,7 +44,7 @@ let n = 0;
 const get = url => new Promise((ok, no) => { const id = 'g' + ++n; waiting[id] = [ok, no]; N.get(id, url) });
 /* Only the start of a web page: enough to find its picture. */
 const head = url => new Promise((ok, no) => { const id = 'h' + ++n; waiting[id] = [ok, no]; N.head(id, url) }), looked = new Set();
-const text = html => { const d = new DOMParser().parseFromString(String(html || '').replace(/<\?xml[^>]*\?>/g, '').replace(/<(br|\/p|\/div|\/li|\/h\d)[^>]*>/gi, '\n$&'), 'text/html'); d.querySelectorAll('script,style,figure,blockquote,iframe,figcaption').forEach(e => e.remove()); return d.body.textContent.replace(/[^\S\n]+/g, ' ').replace(/\s*\n\s*/g, '\n').trim() };
+const text = html => { const d = new DOMParser().parseFromString(String(html || '').replace(/<\?xml[^>]*\?>/g, '').replace(/<(br|\/p|\/div|\/li|\/h\d)[^>]*>/gi, '\n$&'), 'text/html'); d.querySelectorAll('script,style,figure,blockquote,iframe,figcaption').forEach(e => e.remove()); const t = d.createElement('textarea'); t.innerHTML = d.body.textContent.replace(/<\//g, '&lt;/'); /* some outlets escape a sign twice: &amp;ldquo; */ return t.value.replace(/[^\S\n]+/g, ' ').replace(/\s*\n\s*/g, '\n').trim() };
 const flat = s => s.replace(/\s+/g, ' ');
 const plain = s => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
 /* Agency datelines ("Shafaq News- Baghdad") are often a paragraph of their own. */

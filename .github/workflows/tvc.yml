@@ -1,16 +1,25 @@
 name: Voices of the advert
-# Brings the sealed recordings of two finished runs to this branch. Only the maker of the advert can open them.
-on: { push: { branches: ["claude/project-thread-66xrwm"], paths: [".github/workflows/tvc.yml"] } }
+on: { push: { branches: ["claude/project-thread-66xrwm"], paths: ["tvc/lines.json", "tvc/say.py", ".github/workflows/tvc.yml"] } }
 permissions: { contents: read }
 jobs:
-  keep:
+  say:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions: { contents: write, actions: read }
+    timeout-minutes: 40
+    strategy: { fail-fast: false, matrix: { job: ["iq a1", "iq a1k", "iq a2", "iq b1", "iq b1k", "iq b2", "iq r1", "iq n1", "iq n2"] } }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/download-artifact@v4
-        with: { pattern: "tvc-*", path: tvc/sealed, merge-multiple: true, run-id: 52232233891, github-token: "${{ github.token }}" }
-      - uses: actions/download-artifact@v4
-        with: { pattern: "tvc-*", path: tvc/sealed, merge-multiple: true, run-id: 52230425793, github-token: "${{ github.token }}" }
-      - run: git config user.name bot && git config user.email bot@users.noreply.github.com && git add tvc/sealed && git commit -m "Voices of the advert, sealed" && git pull --rebase && git push
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: actions/cache/restore@v4
+        with: { path: "~/.cache", key: "announcer-ar-5" }
+      - run: |
+          pip install -q uv; sudo apt-get install -y -q espeak-ng > /dev/null
+          uv pip install --system -q 'torch==2.8.*' 'torchaudio==2.8.*' --index-url https://download.pytorch.org/whl/cpu && uv pip install --system -q voxcpm==2.0.3 'torchcodec==0.7.*' 'transformers<5' catt-tashkeel==1.0.2 speechbrain==1.1.2
+          uv pip install --system -q imageio-ffmpeg==0.6.0 && sudo ln -sf "$(python -c 'import imageio_ffmpeg as f; print(f.get_ffmpeg_exe())')" /usr/local/bin/ffmpeg
+      - run: python tvc/say.py ${{ matrix.job }}
+        env: { SIGNING_KEY: "${{ secrets.SIGNING_KEY }}" }
+      # Only the maker of the advert can open the recordings.
+      - run: tar cf t.tar out && openssl smime -encrypt -binary -aes256 -outform DER -in t.tar -out "$NAME.p7" tvc/cert.pem
+        env: { NAME: "${{ strategy.job-index }}" }
+      - uses: actions/upload-artifact@v4
+        with: { name: "tvc-${{ strategy.job-index }}", path: "${{ strategy.job-index }}.p7" }

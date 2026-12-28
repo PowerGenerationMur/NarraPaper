@@ -1,19 +1,34 @@
-{"ar":{
-"1":"شابٌّ في أوَّلِ العُمر، سَيّارةٌ سَريعة، وبَغدادُ كُلُّها أمامَه!",
-"2":"رَنَّ الهاتف. خَبَرٌ عاجل! قالَ لِنفسِه: نَظرةٌ واحدةٌ فقط!",
-"3":"خَبَرٌ عاجل: إصابةُ شابٍّ في حادثِ سَير، بعدَ انشغالِهِ بهاتِفِهِ أثناءَ القِيادة.",
-"4":"أرادَ أن يَقرأَ الخَبَر، فَصارَ هوَ الخَبَر!",
-"5":"هل تَذكُرونَ الراديو؟ كُنّا نَسمَعُ الخَبَر، وعُيونُنا على الطَّريق.",
-"6":"في مِثلِ عُمرِه، لكن مِن جيلٍ سَبَقَه. سَيّارةٌ كلاسيكيّة، أناقةٌ وهُدوء، والأخبارُ تَأتيهِ بِالصَّوت.",
-"7":"نارا بيبَر! الراديو القَديم، يَعودُ من جَديد.",
-"7b":"NarraPaper! الراديو القَديم، يَعودُ من جَديد.",
-"8":"لا تَكُنِ الخَبَر. اِسمَعهُ!"},
-"en":{
-"1":"A young man. A fast car. And all of Baghdad ahead of him!",
-"2":"His phone lights up. Breaking news! Just one look, he told himself.",
-"3":"Breaking news. A young man has been injured in a car crash, after looking at his phone while driving.",
-"4":"He wanted to read the news. He became the news!",
-"5":"Remember the radio? We used to hear the news, with our eyes on the road.",
-"6":"Same age. Another generation. A classic car, style and calm, and the news comes to him by voice.",
-"7":"Narra Paper! The old radio, made new again.",
-"8":"Don't become the news. Hear it!"}}
+{
+"ar": {
+"1": "شابٌّ في أوَّلِ العُمر، سَيّارةٌ سَريعة، وبَغدادُ كُلُّها أمامَه!",
+"2": "رَنَّ الهاتف. خَبَرٌ عاجل! قالَ لِنفسِه: نَظرةٌ واحدةٌ فقط!",
+"3": "خَبَرٌ عاجل: إصابةُ شابٍّ في حادثِ سَير، بعدَ انشغالِهِ بهاتِفِهِ أثناءَ القِيادة.",
+"4": "أرادَ أن يَقرأَ الخَبَر، فَصارَ هوَ الخَبَر!",
+"5": "هل تَذكُرونَ الراديو؟ كُنّا نَسمَعُ الخَبَر، وعُيونُنا على الطَّريق.",
+"6": "في مِثلِ عُمرِه، لكن مِن جيلٍ سَبَقَه. سَيّارةٌ كلاسيكيّة، أناقةٌ وهُدوء، والأخبارُ تَأتيهِ بِالصَّوت.",
+"7": "نارا بيبَر! الراديو القَديم، يَعودُ من جَديد.",
+"7b": "NarraPaper! الراديو القَديم، يَعودُ من جَديد.",
+"8": "لا تَكُنِ الخَبَر. اِسمَعهُ!"
+},
+"en": {
+"1": "A young man. A fast car. And all of Baghdad ahead of him!",
+"2": "His phone lights up. Breaking news! Just one look, he told himself.",
+"3": "Breaking news. A young man has been injured in a car crash, after looking at his phone while driving.",
+"4": "He wanted to read the news. He became the news!",
+"5": "Remember the radio? We used to hear the news, with our eyes on the road.",
+"6": "Same age. Another generation. A classic car, style and calm, and the news comes to him by voice.",
+"7": "Narra Paper! The old radio, made new again.",
+"8": "Don't become the news. Hear it!"
+},
+"iq": {
+"a1": "أوَيلِييي.. الطَّريق شگَد مُمِلّ وطَويل! وبَغداد كِلها ازدِحامات.",
+"a1k": "أوَيلي! الطَّريق شكَد مُمِلّ وطَويل، وبَغداد كُلها ازدِحامات.",
+"a2": "خَلّ أشوف، شَكو ماكو بِالأخبار.",
+"b1": "اليوم هُدوووء.. وماكو أيّ ازدِحام، والشَّوارِع فارغة.",
+"b1k": "اليومَ هُدوء، وماكو أيّ ازدِحام، والشَّوارع فارغة.",
+"b2": "خَلّ نِسمَع، شَكو ماكو بِالراديو.",
+"r1": "إلَيكُمُ الأخبار. ازدِحامٌ شَديدٌ على الطَّريقِ السَّريع، بعدَ حادِثٍ بَسيط. السّائقُ بِخَير، لكنَّهُ كانَ يَقرَأُ الأخبارَ وهوَ يَقود!",
+"n1": "نارا بيبَر! مُرتاح؟ اِقرَأِ الأخبار. مَشغول؟ اِسمَعها!",
+"n2": "نارا بيبَر! الأخبارُ كما تُحِبّ: اِقرَأها في راحَتِك، واسمَعها في زَحمَتِك!"
+}
+}

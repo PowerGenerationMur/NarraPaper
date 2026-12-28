@@ -1,0 +1,15 @@
+name: Voice check
+on: { push: { branches: [claude/voice-check] } }
+permissions: { contents: read }
+jobs:
+  c:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy: { fail-fast: false, matrix: { part: [0, 1, 2, 3, 4, 5, 6, 7] } }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -q uv && sudo apt-get install -y -q espeak-ng ffmpeg > /dev/null; uv pip install --system -q 'torch==2.8.*' 'torchaudio==2.8.*' --index-url https://download.pytorch.org/whl/cpu && uv pip install --system -q speechbrain 'transformers<5' 'huggingface_hub<1' soundfile numpy requests
+      - run: python check.py ${{ matrix.part }} 8
+        env: { SIGNING_KEY: "${{ secrets.SIGNING_KEY }}" }

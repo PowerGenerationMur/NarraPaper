@@ -323,9 +323,10 @@ function announce(a,w0,b,c,my){return new Promise((ok,no)=>{const cost=x=>x.n+1+
 /* How strong eight bands of the music are, twenty times a second (tools/break-music.py makes both). The lights follow it. */
 const MUSIC='7910015687304477753044675430656744404977373549891646498835363999251528991714799926028787150275651402644415355878135438971452367504304654353155448658956774578355535761544246514432897578126983662159836411589242119986991187668810964486207622641056405520657055204382552051846535406343972043448532355463302557712013455053778740549776403596642045845220469476104892871046928510467273003552650597398904951787049306650381064498600555864024337431355452213443401224363003535430027455110254531213425502498366033873441448624214274134134525581323335613214154122051329921766898017556890163456700633456125567351588893428687715194766141845550246465602563434024536550043244300424656042064550500565603004554790184469901934577018344650182235302723636057568351754662416434514164244075728780556165704650455045503340855345708371346061803450506024458450257978343899591267873802778627036764271265542622676424325542232347822202556121035352221134722232125212324372114034521141333210332352004323320041011210201012100000021100000212000002131100022431000225320002352300023421000234120002441200014301000142000001410100014120000140200001400000013000000130100000201000002000000021000000110000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000',MSEC=8.2,band=(T,b)=>{const x=T*20,i=Math.floor(x),v=k=>+(MUSIC[k*8+b]||0);return T<0?0:(v(i)+(v(i+1)-v(i))*(x-i))/9},beat=T=>(band(T,0)+band(T,1)+band(T,4)+band(T,6))/4;
 /* A short break after every few stories: the announcer says so, some music or somebody's advertisement, and he is back. What is played and shown comes from the site (web/breaks), so a new advertisement needs no new version of the app.
-   Nobody passes it: each story that begins counts, however the listener came to it, also after the app was closed; the break plays at its own speed over the whole app; and one that is left halfway starts again before the next story. */
-let br=null,brk=null,since=+mem.get('since',0)||0,told='';
-const due=()=>{const id=q[at];if(id!==told){told=id;since++;mem.set('since',since)}return !!au&&!!br?.[L]?.length&&since>(br.every||5)};
+   Nobody passes it: each story that begins counts, however the listener came to it; the break plays at its own speed over the whole app; and one that is left halfway starts again before the next story.
+   An app that was just opened never begins with one: the stories are counted from its opening. */
+let br=null,brk=null,since=0,told='';
+const due=()=>{const id=q[at];if(id!==told){told=id;since++}return !!au&&!!br?.[L]?.length&&since>(br.every||5)};
 const shield=on=>{for(const x of document.body.children)if(x!==$('ad')&&x.tagName!=='SCRIPT')x.inert=on;if(!on)solo()};
 /* The break takes the places of the story: its picture, and its words. */
 function seat(){const e=$('ad');if(e.hidden)return;const R=x=>x.getBoundingClientRect(),put=(x,b)=>Object.assign(x.style,{left:b.left+'px',top:b.top+'px',width:b.width+'px',height:b.height+'px'}),pic=R($('pic'));e.classList.toggle('page',full);e.classList.toggle('dim',!full&&(!$('list').hidden||!$('info').hidden||!$('rates').hidden));
@@ -349,7 +350,7 @@ async function interlude(){const x=br[L];hush();const my=run,n=+mem.get('breaks'
  e.innerHTML=`<div id="adv">${okUrl(ad?.url)?`<a href="${esc(ad.url)}" target="_blank" rel="noopener sponsored">${see}</a>`:see}</div><div id="adt"><p class="rq"><span>${t.brk}</span><span id="left"></span></p><h2>${b.open.say.split(/\s+/).map(w=>`<span>${esc(w)}</span>`).join(' ')}</h2><i></i><button class="go" hidden>${t.cont}</button></div>`;e.querySelector('.go').onclick=()=>brk?.go();
  e.hidden=false;if(full)$('page').scrollTop=0;seat();shield(true);console.log('NP_BREAK '+(ad?.name||'music'));
  let sum0=0;for(const p of parts){if(!await piece(p,my,sum0,sum,p===main)||my!==run)return false;sum0+=p.sec||5}
- since=1;mem.set('since',1);mem.set('breaks',n+1);over();console.log('NP_BREAK_OVER');return true}
+ since=1;mem.set('breaks',n+1);over();console.log('NP_BREAK_OVER');return true}
 
 /* ---------- the page about the app: a tap on its name ---------- */
 let infoAt='app';

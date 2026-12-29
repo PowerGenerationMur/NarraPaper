@@ -349,6 +349,12 @@ def foreign(text):
         return m[0]
     return WORD.sub(one, text)
 
+def spoken(text):
+    """What the voice gets in place of the right spelling, where the owner heard on 29 December 2026 that it reads the right one wrong:
+    the ظ of مظلوم came out as a ز, and the doubling of رَجَّحَ was lost. The listener still compares with the right spelling."""
+    text = re.sub(f'(م[{MARK}]*)ظ([{MARK}]*ل[{MARK}]*وم)', r'\1ض\2', text)
+    return re.sub('(ر\u064e)ج(?:\u0651\u064e|\u064e\u0651)(?=ح)', '\\1ج\u0652ج\u064e', text)
+
 def front_of(word):
     """How many letters stand before the word that pronunciation.txt knows."""
     at = article(word)

@@ -81,7 +81,11 @@ for text, one, two, want in (
         print('FAIL name or end', got, '\n  wanted', want)
 from sounds import faults, lengths
 want = [lengths(w) for w in ('sajjara', 'kaːtib', 'madiːna', 'qalb', 'huna')]
-from arabic import foreign
+from arabic import foreign, spoken
+for said, right in (('قَالَ مَظْلُومْ عَبْدِي', 'قَالَ مَضْلُومْ عَبْدِي'), ('رَجَّحَ مَصْدَرٌ وَرَجَّحَتْ', 'رَجْجَحَ مَصْدَرٌ وَرَجْجَحَتْ'), ('يُرَجِّحُ نِظَامُ الْحِفَاظِ', 'يُرَجِّحُ نِظَامُ الْحِفَاظِ')):
+    if spoken(said) != right:
+        bad += 1
+        print('FAIL spoken', spoken(said))
 for said, right in (('الْبِنْتَاغُونْ وَغُوغِلْ وجوجل', 'الْبِنْتَاگُونْ وَگُوگِلْ وگوگل'), ('لُغَة بَغْدَاد وَغَزَّة وَجَمِيل', 'لُغَة بَغْدَاد وَغَزَّة وَجَمِيل'), ('للكونغرس ميغاواط', 'للكونگرس ميگاواط')):
     if foreign(said) != right:
         bad += 1

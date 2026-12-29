@@ -328,6 +328,27 @@ def vowels(text, first, second, doubts=None):
         at = m.end()
     return ''.join(parts) + text[at:]
 
+def loans(file=os.path.join(os.path.dirname(os.path.abspath(__file__)), 'foreign.txt')):
+    said = [w for line in open(file, encoding='utf-8') if not line.startswith('#') for w in line.split()]
+    return {w.replace('گ', c): w for w in said for c in 'غج'}
+
+LOANS = loans()
+
+def foreign(text):
+    """The last step before the voice: foreign names have the hard G that the owner chose by ear, البنتاگون. The marks stay as they are."""
+    def one(m):
+        word = bare(m[0])
+        for front in sorted(FRONTS + ARTICLES, key=len, reverse=True):
+            said = LOANS.get(word[len(front):]) if word.startswith(front) else None
+            if said:
+                hard, n, out = front + said, -1, ''
+                for c in m[0]:
+                    n += not MARKS.match(c)
+                    out += 'گ' if c in 'غج' and hard[n] == 'گ' else c
+                return out
+        return m[0]
+    return WORD.sub(one, text)
+
 def front_of(word):
     """How many letters stand before the word that pronunciation.txt knows."""
     at = article(word)

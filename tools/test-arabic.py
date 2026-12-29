@@ -81,6 +81,12 @@ for text, one, two, want in (
         print('FAIL name or end', got, '\n  wanted', want)
 from sounds import faults, lengths
 want = [lengths(w) for w in ('sajjara', 'kaːtib', 'madiːna', 'qalb', 'huna')]
+from arabic import foreign
+for said, right in (('الْبِنْتَاغُونْ وَغُوغِلْ وجوجل', 'الْبِنْتَاگُونْ وَگُوگِلْ وگوگل'), ('لُغَة بَغْدَاد وَغَزَّة وَجَمِيل', 'لُغَة بَغْدَاد وَغَزَّة وَجَمِيل'), ('للكونغرس ميغاواط', 'للكونگرس ميگاواط')):
+    if foreign(said) != right:
+        bad += 1
+        print('FAIL hard G', foreign(said))
+
 def heard(text, quick=()):
     out, at = [], 0
     for i, (s, long) in enumerate(lengths(text)):

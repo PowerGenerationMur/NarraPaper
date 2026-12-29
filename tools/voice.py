@@ -81,7 +81,7 @@ def arabic():
     print(re.search('model name.*', open('/proc/cpuinfo').read())[0], torch.get_num_threads(), flush=True)
     vox = VoxCPM.from_pretrained(snapshot_download(MODEL[0], revision=MODEL[1]), load_denoiser=False, optimize=False, device='cpu')
     from catt_tashkeel import CATTEncoderDecoder, CATTEncoderOnly
-    from arabic import vowels
+    from arabic import foreign, vowels
     from listen import Listener
     from owner import Owner
     if hashlib.sha256(open(os.path.join(HERE, 'announcer.sealed'), 'rb').read()).hexdigest() != LOCK:
@@ -94,7 +94,7 @@ def arabic():
     def one(x, written=False, tries=4):
         letters, best, began = len(re.sub('[\u064b-\u0652]', '', x) if written else x), None, time.time()
         if not written:
-            x = vowels(x, first.do_tashkeel(x, verbose=False), second.do_tashkeel(x, verbose=False), say.doubts)
+            x = foreign(vowels(x, first.do_tashkeel(x, verbose=False), second.do_tashkeel(x, verbose=False), say.doubts))
         for seed in seeds[:tries]:
             torch.manual_seed(seed)
             a = tidy(vox.generate(text=x, reference_wav_path=voice))
@@ -102,7 +102,7 @@ def arabic():
             # A pace no announcer has means that words were lost or repeated.
             heard = ear.hear(a, RATE)
             wrong = ear.wrong(x, a, RATE, heard) + (0 if letters < 20 or 7 < pace < 19 else 1)
-            missed = ear.words(x, a, RATE, heard)
+            missed = ear.words(x.replace('گ', 'غ'), a, RATE, heard)
             like, his = owner.like(a, RATE)
             print(f'{letters} letters, {pace:.0f} a second, {wrong:.0%} of the sounds differ, {like} the owner{"" if his else ": NOT THE VOICE"}, after {(time.time() - began) / len(a) * RATE:.0f} times its length', flush=True)
             if missed:

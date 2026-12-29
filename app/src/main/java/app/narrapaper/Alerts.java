@@ -62,11 +62,14 @@ public class Alerts extends JobService {
     static void show(Context c, String title, String text, String story, int id, long time) {
         Intent open = new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).setAction("story" + id);
         if (story != null) open.putExtra("story", story);
-        Notification n = new Notification.Builder(c, CHANNEL).setSmallIcon(R.drawable.ic_note).setColor(0xffc4170c)
+        Notification.Builder n = new Notification.Builder(c, CHANNEL).setSmallIcon(R.drawable.ic_note).setColor(0xffc4170c)
             .setContentTitle(title).setContentText(text).setStyle(new Notification.BigTextStyle().bigText(text))
             .setCategory(Notification.CATEGORY_RECOMMENDATION).setWhen(time).setShowWhen(true).setAutoCancel(true)
-            .setContentIntent(PendingIntent.getActivity(c, id, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE)).build();
-        c.getSystemService(NotificationManager.class).notify(id, n);
+            .setContentIntent(PendingIntent.getActivity(c, id, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
+        // A story can be heard from its notification, without opening the app (Car.hear).
+        if (story != null) n.addAction(new Notification.Action.Builder(android.graphics.drawable.Icon.createWithResource(c, R.drawable.car_play), prefs(c).getString("lang", "en").equals("ar") ? "استمع" : "Listen",
+            PendingIntent.getForegroundService(c, id, new Intent(c, Car.class).setAction(Car.HEAR).putExtra("story", story).putExtra("note", id), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE)).build());
+        c.getSystemService(NotificationManager.class).notify(id, n.build());
     }
 
     @Override

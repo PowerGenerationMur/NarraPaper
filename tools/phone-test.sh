@@ -47,6 +47,7 @@ alerts() {
   adb shell dumpsys notification --noredact | grep -q 'Breaking news alerts are on' || { echo "No notification was shown"; return 1; }
   adb shell cmd jobscheduler run -f app.narrapaper 1; for _ in $(seq 20); do adb logcat -d | grep -q 'NP_CHECK' && break; sleep 2; done
   adb logcat -d | grep NP_CHECK; adb logcat -d | grep -q 'NP_CHECK read [1-9]' || { echo "The background check read nothing"; return 1; }
+  adb logcat -d | grep 'NP_CHECK read' | grep -q 'alert: none' || adb shell dumpsys notification --noredact | grep -q '"Listen"' || { echo "The alert has no key to listen"; return 1; }
 }
 if grep -q '"alert":true' app/src/main/assets/feeds.json; then step alerts || failed=1; else echo "No outlet to watch for breaking news, so no alerts are offered."; fi
 # Pulling the left knob down makes the phone quieter.

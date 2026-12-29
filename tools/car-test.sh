@@ -23,6 +23,16 @@ want "the break comes after five stories" 'BREAK'
 [ "$(grep -c 'NEXT ' shots/car.txt)" = 5 ] && echo "ok   and not before" || { echo "CAR FAIL the break came after $(grep -c 'NEXT ' shots/car.txt)"; bad=1; }
 grep -q 'SHOWS Test story number 6' shots/car.txt && { echo "CAR FAIL the break was passed"; bad=1; } || echo "ok   nobody passes it"
 want "it holds" 'DONE 2'
+# "Listen" on a notification: that story is read without the app, and then the radio goes away. One that the announcer has not read yet is waited for, until the listener stops it.
+adb shell am force-stop app.narrapaper.cartest; adb shell am force-stop app.narrapaper; sleep 1; adb logcat -c
+hear() { adb shell "am start-foreground-service -n app.narrapaper/.Car -a $1 --es story '{\"id\":\"$2\",\"lang\":\"en\",\"iraq\":true,\"h\":\"Test story number 4\"}' --ei note 5" > /dev/null; }
+sees() { for _ in $(seq "$2"); do adb logcat -d | grep -q "$1" && return 0; sleep 1; done; return 1; }
+gone() { for _ in $(seq "$1"); do adb shell dumpsys activity services app.narrapaper | grep -q 'ServiceRecord.*/.Car' || return 0; sleep 1; done; return 1; }
+hear app.narrapaper.HEAR s3; sees 'NP_CAR plays voice/entest3.mp3' 12 && echo "ok   a story is heard from its notification" || { echo "CAR FAIL the notification's key is silent"; bad=1; }
+adb shell cmd statusbar expand-notifications; sleep 2; adb exec-out screencap -p > shots/h-hear.png; adb shell cmd statusbar collapse
+gone 20 && ! adb logcat -d | grep -q 'NP_CAR plays voice/entest4' && echo "ok   only that one, and the radio goes away" || { echo "CAR FAIL the radio stays after the story"; bad=1; }
+hear app.narrapaper.HEAR none; sees 'NP_HEAR waits' 12 && hear app.narrapaper.KEY none && gone 8 && echo "ok   it waits for the announcer, and stops when asked" || { echo "CAR FAIL waiting for the announcer"; bad=1; }
+adb logcat -d | grep -E 'NP_HEAR|NP_CAR|FATAL|AndroidRuntime|ForegroundService' | cut -c1-220 | tail -30
 # The whole app on a screen as wide as a car's, which this phone shows as a window.
 adb shell am force-stop app.narrapaper; adb shell am force-stop app.narrapaper.cartest; adb shell settings put global overlay_display_devices 1280x720/160; sleep 3
 screen=$(adb shell dumpsys display | grep -o 'mDisplayId=[0-9]*' | cut -d= -f2 | sort -un | tail -1); adb logcat -c
@@ -32,6 +42,6 @@ adb logcat -d | grep -E 'NP_READY|NP_RADIO|FATAL' | cut -c1-200; adb shell setti
 adb uninstall app.narrapaper; adb uninstall app.narrapaper.cartest; rm -rf web-car
 python3 -c "
 import base64, io; from PIL import Image
-for n, f in (('CARSHEET', 'e-car'), ('PARKSHEET', 'f-parked')):
+for n, f in (('CARSHEET', 'e-car'), ('HEARSHEET', 'h-hear'), ('PARKSHEET', 'f-parked')):
     im = Image.open(f'shots/{f}.png').convert('RGB'); im.thumbnail((900, 1600)); b = io.BytesIO(); im.save(b, 'JPEG', quality=70); print(n + ' ' + base64.b64encode(b.getvalue()).decode())"
 exit $bad

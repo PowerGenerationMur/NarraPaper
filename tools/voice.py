@@ -90,7 +90,7 @@ def arabic():
     # Other readings than in the last run, in case none of those was good enough.
     seeds = [int(os.environ.get('GITHUB_RUN_NUMBER', 0)) * 10 + i for i in range(1, 5)]
     def one(x, spoken=False, tries=4):
-        letters, best, began, extra = len(x), None, time.time(), 0
+        letters, best, began = len(x), None, time.time()
         if not spoken:  # The speech of Baghdad has no endings, and the models know only the written language.
             x = vowels(x, first.do_tashkeel(x, verbose=False), second.do_tashkeel(x, verbose=False), say.doubts)
         for seed in seeds[:tries]:
@@ -108,11 +108,9 @@ def arabic():
                 print('  not sure of', ' '.join(f'{w} ({what})' for w, what in missed), flush=True)
             # The words he may have missed choose between readings that are good enough. They never make one bad: the listener errs too.
             if his and wrong < (1 if spoken else WORST) and (best is None or wrong + .03 * len(missed) < best[0]):
-                best = wrong + .03 * len(missed), a, wrong, missed
+                best = wrong + .03 * len(missed), a, wrong
             if best and best[2] < GOOD:
-                if not any(what == 'حرف' for _, what in best[3]) or extra:
-                    break
-                extra += 1
+                break
         if best is None:
             raise ValueError('no reading was good enough')
         return brighter(flowing(best[1], .3 if '،' in x else .13))

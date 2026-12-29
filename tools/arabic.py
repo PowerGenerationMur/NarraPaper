@@ -239,9 +239,10 @@ def vowels(text, first, second, doubts=None):
         if w[0] == 'ا' and k and not mine[0][1]:
             marks[0] = ''  # The first ا of a word is not heard inside a sentence.
             unsure = [q for q in unsure if q]
-        out.append((marks, unsure))
+        # An entry that ends in a written sukun is always read without an ending, and the voice is told so.
+        out.append((marks, unsure, bool(said) and said[-1][1] == SUKUN and marks[-1] == SUKUN))
     for k, m in enumerate(found):
-        marks, unsure = out[k]
+        marks, unsure, quiet = out[k]
         w, after = bare(m[0]), text[m.end():]
         ends = not after.strip() or re.match('[\\s"»)]*[.،؛:!؟]', after)
         if ends:
@@ -258,12 +259,12 @@ def vowels(text, first, second, doubts=None):
             elif marks[-1] == SUKUN or not marks[-1] and {letters(q[k])[-1][1] if letters(q[k]) else '' for q in (a, b)} == {SUKUN, KASRA}:
                 marks[-1] = KASRA
             unsure = [q for q in unsure if q != len(w) - 1 or not marks[-1]]
-        out[k] = marks, unsure
+        out[k] = marks, quiet and marks[-1] == SUKUN
         if doubts is not None and unsure:
             doubts.append((w, a[k], b[k]))
     parts, at = [], 0
-    for (marks, _), m in zip(out, found):
-        parts += [text[at:m.start()], spell([(c, d) for c, d in zip(bare(m[0]), marks)])]
+    for (marks, quiet), m in zip(out, found):
+        parts += [text[at:m.start()], spell([(c, d) for c, d in zip(bare(m[0]), marks)]) + (SUKUN if quiet else '')]
         at = m.end()
     return ''.join(parts) + text[at:]
 

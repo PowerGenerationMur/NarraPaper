@@ -90,7 +90,7 @@ def arabic():
     # Other readings than in the last run, in case none of those was good enough.
     seeds = [int(os.environ.get('GITHUB_RUN_NUMBER', 0)) * 10 + i for i in range(1, 5)]
     def one(x, written=False, tries=4):
-        letters, best, began = len(x), None, time.time()
+        letters, best, began = len(re.sub('[\u064b-\u0652]', '', x) if written else x), None, time.time()
         if not written:
             x = vowels(x, first.do_tashkeel(x, verbose=False), second.do_tashkeel(x, verbose=False), say.doubts)
         for seed in seeds[:tries]:
@@ -144,7 +144,7 @@ def attempt():
     for i, x in enumerate(todo['news'], 1):
         keep(f'news-{i}', lambda: say(x))
     for i, x in enumerate(todo.get('written', []), 1):  # Exactly as it is written there, to compare ways of writing.
-        keep(f'written-{i}', lambda: say.one(x, True, 1))
+        keep(f'written-{i}', lambda: say.one(x, True, 2))
     tell_doubts(say)
 
 def together(parts):

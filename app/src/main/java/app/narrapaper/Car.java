@@ -566,14 +566,14 @@ public class Car extends MediaBrowserService {
         pool.execute(() -> {
             Bitmap p = null;
             if (x.picture != null) try { p = small(get(address(x.picture), 6_000_000), 640); } catch (IOException | RuntimeException ignored) { }
-            Bitmap c = radio(p, rest ? (arabic() ? "فاصل إعلاني قصير" : "A short break") : title(section));
+            Bitmap c = radio(p, rest ? (arabic() ? (Update.STORE ? "فاصل قصير" : "فاصل إعلاني قصير") : "A short break") : title(section));
             main.post(() -> { if (my != turn || rest != brk) return; cover = c; tell(x); if (front) state(); });
         });
     }
 
     private void tell(Item x) {
         MediaMetadata.Builder b = new MediaMetadata.Builder().putString(MediaMetadata.METADATA_KEY_MEDIA_ID, String.valueOf(x.id)).putString(MediaMetadata.METADATA_KEY_TITLE, x.title).putString(MediaMetadata.METADATA_KEY_DISPLAY_TITLE, x.title)
-            .putString(MediaMetadata.METADATA_KEY_ARTIST, brk ? (arabic() ? "فاصل إعلاني قصير" : "A short break") : title(section) + (arabic() ? "، " : ", ") + age(x, arabic()))
+            .putString(MediaMetadata.METADATA_KEY_ARTIST, brk ? (arabic() ? (Update.STORE ? "فاصل قصير" : "فاصل إعلاني قصير") : "A short break") : title(section) + (arabic() ? "، " : ", ") + age(x, arabic()))
             .putString(MediaMetadata.METADATA_KEY_ALBUM, "NarraPaper").putLong(MediaMetadata.METADATA_KEY_DURATION, (long) (x.seconds * 1000));
         b.putString(MediaMetadata.METADATA_KEY_DISPLAY_SUBTITLE, brk ? "NarraPaper" : age(x, arabic()));
         if (cover != null) b.putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, cover);

@@ -55,8 +55,11 @@ quieter() {
   name=$1; set --; for _ in $(seq 6); do adb shell uiautomator dump /sdcard/ui.xml > /dev/null && adb pull /sdcard/ui.xml shots/ui.xml > /dev/null; set -- $(python3 tools/find-button.py "$name"); [ $# = 2 ] && break; sleep 1; done; [ $# = 2 ] || return 1
   adb shell input swipe $1 $(($2 - 60)) $1 $(($2 + 70)) 500; sleep 2; b=$(loudness); echo "The volume knob moved the phone from $a to $b"; [ "$b" -lt "$a" ]
 }
+# A press on it only clicks: it neither starts nor stops the reading.
+pressed() { was=$(adb logcat -d | grep -c NP_SPEAKS || true); tap "Volume. Turn it" && sleep 5; now=$(adb logcat -d | grep -c NP_SPEAKS || true); [ "$now" = "$was" ]; }
 loudness() { adb shell cmd media_session volume --stream 3 --get | grep -o 'volume is [0-9]*' | grep -o '[0-9]*'; }
-step quieter "Volume. Turn it, or press it to start and pause" || { echo "The volume knob did nothing"; failed=1; }
+step quieter "Volume. Turn it" || { echo "The volume knob did nothing"; failed=1; }
+pressed || { echo "A press on the volume knob started the reading"; failed=1; }
 moved() { adb logcat -d | grep -c 'NP_AT ' || true; }
 for ms in 200 400 800; do was=$(moved); adb shell input swipe 900 800 150 800 $ms; sleep 2; echo "A swipe of $ms ms moved the news $(($(moved) - was)) time(s)"; done
 snap 2-swiped

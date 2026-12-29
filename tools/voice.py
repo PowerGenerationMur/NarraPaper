@@ -8,14 +8,15 @@ its story waits for a better reading.
 The announcer gets the vowel marks that two models agree on (arabic.py) and reads a line up to four times until a listener finds it right (listen.py).
 American English: Kokoro, am_michael (Apache 2.0).
 A story that has just come in is wanted at once: "now" shares out its lines in pieces, one or two for each machine, and "join" puts them together first (now.yml).
-Usage: voice.py LANG PART PARTS MINUTES, voice.py now PART PARTS, or voice.py join"""
+Usage: voice.py LANG PART PARTS MINUTES, voice.py now PART PARTS, voice.py join, or voice.py try"""
 import glob, hashlib, html, json, os, re, shutil, subprocess, sys, tempfile, time
 import numpy as np
 import seal
 
 JOIN = sys.argv[1] == 'join'
 NOW = sys.argv[1] == 'now'
-LANG = 'ar' if JOIN or NOW else sys.argv[1]
+TRY = sys.argv[1] == 'try'
+LANG = 'ar' if JOIN or NOW or TRY else sys.argv[1]
 RATE = {'ar': 48000, 'en': 24000}[LANG]
 HERE = os.path.dirname(os.path.abspath(__file__))
 # Raise a language's number to have its stories recorded again.
@@ -43,7 +44,7 @@ def words(text):
     text = text.translate(str.maketrans('٠١٢٣٤٥٦٧٨٩٫٬٪', '0123456789.,%'))
     text = re.sub(r'(?<=\d),(?=\d{3})', '', text)
     # News that opens with this word reports a death: "was killed", not "killed".
-    text = re.sub(r'^قتل(ت?)(?= )', r'قُتل\1', text)
+    text = re.sub(r'^قتل(ت?)(?= )', r'قُتِل\1', text)
     text = re.sub(r'\d{1,3}(?:\.\d{3}){2,}', lambda m: m[0].replace('.', ''), text)
     text = re.sub(r'(\d+(?:\.\d+)?)\s*%', r'\1 بالمئة', text)
     text = re.sub(r'\$\s*(\d+(?:\.\d+)?)((?:\s+(?:ألف|آلاف|مليون|ملايين|مليار|مليارات|تريليون))?)|(\d+(?:\.\d+)?)((?:\s+(?:ألف|آلاف|مليون|ملايين|مليار|مليارات|تريليون))?)\s*\$', lambda m: (m[1] or m[3]) + (m[2] or m[4] or '') + ' دولار', text)
@@ -88,28 +89,67 @@ def arabic():
     first, second, ear, owner = CATTEncoderDecoder(), CATTEncoderOnly(), Listener(), Owner(voice)
     # Other readings than in the last run, in case none of those was good enough.
     seeds = [int(os.environ.get('GITHUB_RUN_NUMBER', 0)) * 10 + i for i in range(1, 5)]
-    def one(x):
-        letters, best, began = len(x), None, time.time()
-        x = vowels(x, first.do_tashkeel(x, verbose=False), second.do_tashkeel(x, verbose=False))
-        for seed in seeds:
+    def one(x, spoken=False, tries=4):
+        letters, best, began, extra = len(x), None, time.time(), 0
+        if not spoken:  # The speech of Baghdad has no endings, and the models know only the written language.
+            x = vowels(x, first.do_tashkeel(x, verbose=False), second.do_tashkeel(x, verbose=False), say.doubts)
+        for seed in seeds[:tries]:
             torch.manual_seed(seed)
             a = tidy(vox.generate(text=x, reference_wav_path=voice))
             pace = letters / (len(a) / RATE)
             # A pace no announcer has means that words were lost or repeated.
-            wrong = ear.wrong(x, a, RATE) + (0 if letters < 20 or 7 < pace < 19 else 1)
+            heard = ear.hear(a, RATE)
+            text = x.replace('چ', 'تش') if spoken else x
+            wrong = ear.wrong(text, a, RATE, heard) + (0 if letters < 20 or 7 < pace < 19 else 1)
+            missed = [] if spoken else ear.words(text, a, RATE, heard)
             like, his = owner.like(a, RATE)
             print(f'{letters} letters, {pace:.0f} a second, {wrong:.0%} of the sounds differ, {like} the owner{"" if his else ": NOT THE VOICE"}, after {(time.time() - began) / len(a) * RATE:.0f} times its length', flush=True)
-            if his and wrong < WORST and (best is None or wrong < best[0]):
-                best = wrong, a
-            if best and best[0] < GOOD:
-                break
+            if missed:
+                print('  not sure of', ' '.join(f'{w} ({what})' for w, what in missed), flush=True)
+            # The words he may have missed choose between readings that are good enough. They never make one bad: the listener errs too.
+            if his and wrong < (1 if spoken else WORST) and (best is None or wrong + .03 * len(missed) < best[0]):
+                best = wrong + .03 * len(missed), a, wrong, missed
+            if best and best[2] < GOOD:
+                if not any(what == 'حرف' for _, what in best[3]) or extra:
+                    break
+                extra += 1
         if best is None:
             raise ValueError('no reading was good enough')
         return brighter(flowing(best[1], .3 if '،' in x else .13))
     def say(line):
         return together([one(x) for x in pieces(words(line))])
-    say.one = one
+    say.one, say.doubts = one, []
     return say
+
+def tell_doubts(say):
+    """Words that no rule and no model could settle, for pronunciation.txt."""
+    seen = {}
+    for w, a, b in say.doubts:
+        seen.setdefault(w, [0, a, b])[0] += 1
+    json.dump(seen, open(f'out/doubts-{os.getpid()}.json', 'w'), ensure_ascii=False)
+    for w, (n, a, b) in sorted(seen.items(), key=lambda q: -q[1][0])[:15]:
+        print(f'DOUBT {n} {w}: {a} / {b}')
+
+def attempt():
+    """Samples for the owner's ear, published nowhere: news, and breaks in the speech of Baghdad."""
+    import base64
+    from dialect import spoken
+    say, began, took = arabic(), time.time(), {}
+    def keep(name, make):
+        t = time.time()
+        try:
+            a = make()
+        except ValueError as e:
+            return print('SAMPLE', name, 'none:', e, flush=True)
+        took[name] = time.time() - t
+        ffmpeg(a, f'out/{name}.mp3', '-ar', '24000', '-b:a', '40k')
+        print(f'SAMPLE {name} {took[name]:.0f}s', base64.b64encode(open(f'out/{name}.mp3', 'rb').read()).decode(), flush=True)
+    todo = json.load(open(os.path.join(HERE, 'samples.json')))
+    for i, x in enumerate(todo['news'], 1):
+        keep(f'news-{i}', lambda: say(x))
+    for i, x in enumerate(todo['breaks'], 1):
+        keep(f'break-{i}', lambda: say.one(spoken(x), True))
+    tell_doubts(say)
 
 def together(parts):
     out = []
@@ -193,6 +233,7 @@ def read_lines(part, parts, minutes):
             continue
         done += 1
         sound += len(a) / RATE
+    tell_doubts(say)
     print(f'ar {part + 1}/{parts}: {done} of {len(lines)} lines, {sound / 60:.1f} minutes of sound in {(time.time() - began) / 60:.1f} minutes')
     if not done:
         sys.exit(1)
@@ -212,6 +253,7 @@ def read_now(part, parts):
     say = arabic()
     for n, i, x in mine:  # A piece without a good reading fails the story here. The next refresh of the site tries it again.
         ffmpeg(say.one(x), f'out/{n}-{i}.flac')
+    tell_doubts(say)
 
 def sound(f):
     return np.frombuffer(subprocess.run(['ffmpeg', '-loglevel', 'error', '-i', f, '-f', 'f32le', '-ar', str(RATE), '-ac', '1', '-'], capture_output=True, check=True).stdout, dtype='<f4')
@@ -265,7 +307,9 @@ def read_stories(part, parts, minutes):
 
 if __name__ == '__main__':
     os.makedirs('out', exist_ok=True)
-    if JOIN:
+    if TRY:
+        attempt()
+    elif JOIN:
         join()
     elif NOW:
         read_now(int(sys.argv[2]), int(sys.argv[3]))

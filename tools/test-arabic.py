@@ -23,5 +23,52 @@ got = vowels('كشفت وزارة النفط في الكرادة عن الخطة
 if unicodedata.normalize('NFC', got) != unicodedata.normalize('NFC', 'كَشَفَت وِزَارَة النِّفطِ فِي الكَرّادةِ عَنِ الخُطَّة.'):
     bad += 1
     print('FAIL vowels', got)
-print('figures: all as an announcer says them' if not bad else f'{bad} wrong')
+# The rules of reading, each with what the two models said: (text, first, second, what the announcer gets).
+for rule, text, one, two, want in (
+    ('وقف: آخر الجملة ساكن', 'وصل الوزير، ثم غادر.', 'وَصَلَ الوَزِيرُ، ثُمَّ غَادَرَ.', 'وَصَلَ الوَزِيرُ، ثُمَّ غَادَرَ.', 'وَصَلَ الوَزِير، ثُمَّ غَادَر.'),
+    ('وقف: تنوين الفتح يصير ألف', 'عاش طويلا.', 'عَاشَ طَوِيلًا.', 'عَاشَ طَوِيلًا.', 'عَاشَ طَوِيلَا.'),
+    ('وصل: التنوين يبقى', 'وفد كبير وصل', 'وَفْدٌ كَبِيرٌ وَصَلَ', 'وَفْدٌ كَبِيرٌ وَصَلَ', 'وَفدٌ كَبِيرٌ وَصَل'),
+    ('وصل: من ال', 'من المدينة إلى', 'مِنْ الْمَدِينَةِ إِلَى', 'مِنْ الْمَدِينَةِ إِلَى', 'مِنَ المَدِينَةِ إِلَى'),
+    ('وصل: من اجتماع', 'من اجتماع إلى', 'مِنْ اجْتِمَاعٍ إِلَى', 'مِنْ اجْتِمَاعٍ إِلَى', 'مِنِ اجتِمَاعٍ إِلَى'),
+    ('وصل: تاء التأنيث', 'قالت الشرطة إن', 'قَالَتْ الشُّرْطَةُ إِنَّ', 'قَالَتْ الشُّرْطَةُ إِنَّ', 'قَالَتِ الشُّرطةُ إِنّ'),
+    ('همزة الوصل ما تنسمع', 'بعد انتهاء العمل', 'بَعْدَ اِنْتِهَاءِ الْعَمَلِ', 'بَعْدَ اِنْتِهَاءِ الْعَمَلِ', 'بَعدَ انتِهَاءِ العَمَل'),
+    ('لام شمسية', 'مع السفير هنا', 'مَعَ السَّفِيرِ هُنَا', 'مَعَ السَفِيرِ هُنَا', 'مَعَ السَّفِيرِ هُنَا'),
+    ('لام أصلية', 'قرر الالتزام هنا', 'قَرَّرَ الِالْتِزَامَ هُنَا', 'قَرَّرَ الِالْتِزَامَ هُنَا', 'قَرَّرَ الِالتِزَامَ هُنَا'),
+    ('قبل المد فتحة', 'قال هنا', 'قَالَ هُنَا', 'قِالَ هُنَا', 'قَالَ هُنَا'),
+    ('حرف الجر', 'في البيت هنا', 'فِي الْبَيْتِ هُنَا', 'فِي الْبَيْتَ هُنَا', 'فِي البَيتِ هُنَا'),
+    ('حركة النص تبقى والباقي ينضبط', 'قُتِل شخص هنا', 'قَتَلَ شَخْصٌ هُنَا', 'قَتَلَ شَخْصٌ هُنَا', 'قُتِل شَخصٌ هُنَا'),
+    ('الاختلاف يبقى بلا حركة', 'علم هنا', 'عَلِمَ هُنَا', 'عِلْمٌ هُنَا', 'علم هُنَا'),
+    ('الصدر مدينة، وصدر فعل', 'صدر في الصدر قرار', 'صَدَرَ فِي الصَّدْرِ قَرَارٌ', 'صَدَرَ فِي الصُّدُرِ قَرَارٌ', 'صَدَرَ فِي الصَّدرِ قَرَار'),
+):
+    got = vowels(text, one, two)
+    if unicodedata.normalize('NFC', got) != unicodedata.normalize('NFC', want):
+        bad += 1
+        print('FAIL', rule, '\n  said  ', got, '\n  wanted', want)
+doubts = []
+vowels('علم هنا', 'عَلِمَ هُنَا', 'عِلْمٌ هُنَا', doubts)
+if [d[0] for d in doubts] != ['علم']:
+    bad += 1
+    print('FAIL a word in doubt is not noted', doubts)
+import teach
+bad += teach.check()
+from dialect import spoken
+for line, want in (('وگفة زغيّرة، ونرجع نحچيلكم.', 'وگفة زغيّرة، ونرجع نحچيلكم.'), ('شكراً لكمُ', 'شكرا لكم.')):
+    if spoken(line) != want:
+        bad += 1
+        print('FAIL dialect', spoken(line))
+from sounds import faults, lengths
+want = [lengths(w) for w in ('sajjara', 'kaːtib', 'madiːna', 'qalb', 'huna')]
+def heard(text, quick=()):
+    out, at = [], 0
+    for i, (s, long) in enumerate(lengths(text)):
+        step = .16 if long and i not in quick else .08
+        out.append((s, long and i not in quick, at + step / 2))
+        at += step
+    return out
+for what, said, quick, right in (('right', 'sajjarakaːtibmadiːnaqalbhuna', (), []), ('no doubling', 'sajjarakaːtibmadiːnaqalbhuna', (2,), [(0, 'شدة')]), ('no long vowel', 'sajjarakaːtibmadiːnaqalbhuna', (7,), [(1, 'مد')]),
+                                 ('other letters', 'sajjarakaːtibmadiːnakafmhuna', (), [(3, 'حرف')])):
+    if faults(want, heard(said, quick)) != right:
+        bad += 1
+        print('FAIL listener:', what, faults(want, heard(said, quick)))
+print('figures, vowels, rules, dictionary: all as an announcer says them' if not bad else f'{bad} wrong')
 sys.exit(bad > 0)

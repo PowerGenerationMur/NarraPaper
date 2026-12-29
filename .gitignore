@@ -20,3 +20,4 @@ old.apk
 voice-car.json
 web-car/
 cartest.apk
+__pycache__/

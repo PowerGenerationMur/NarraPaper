@@ -1,6 +1,6 @@
 """Prepares Arabic news for the announcer. Figures become words as he would say them: the number agrees with what it counts (ثلاث محافظات, ثلاثة أشخاص),
 takes the right case (بعد عشرين عاماً), and becomes "the thirteenth" or "four o'clock" where that is meant."""
-import re
+import os, re
 
 ONES = ['', 'واحد', 'اثنان', 'ثلاثة', 'أربعة', 'خمسة', 'ستة', 'سبعة', 'ثمانية', 'تسعة', 'عشرة']
 FEM = ['', 'واحدة', 'اثنتان', 'ثلاث', 'أربع', 'خمس', 'ست', 'سبع', 'ثماني', 'تسع', 'عشر']
@@ -118,42 +118,158 @@ def figures(text):
 
 MARK = '\u064b-\u0652\u0670'
 WORD = re.compile(f'[ء-ي][ء-ي{MARK}]*')
-# Words of the news that the models misread, without their endings.
-KNOWN = {re.sub(f'[{MARK}]', '', w): w for w in """نِفط نِفطي نِفطية كُردستان كُوردستان كُردي كُردية كُوردي كُوردية كَرّادة مُلتزِم مُلتزِمة رُصافة كَرخ أَنبار نَينوى نِينَوى دُهوك أَربيل سُليمانية كَركوك
-مَيسان ذِي قار ناصِرية سَماوة مُثنّى دِيوانية حِلّة كَربلاء نَجَف كُوت واسِط دِيالى بَعقوبة فَلّوجة رَمادي مَوصِل سِنجار تَلعفر زاخو بَيشمركة حَشد حُوثي حُوثيون حُوثيين هُرمُز قُدس ضِفّة غَزّة رَفَح
-دُولار دُولارات أَمِيركي أَمِيركية أَمريكي أَمريكية تِرامب بِرميل مُسيَّرة مُسيَّرات مِليشيا دِرهَم شَفَق صَدر سُوداني زَيدي بارزاني طالَباني مالِكي حَلبوسي خَزعلي تُركمان تُركمانية إِيزيدي إِيزيدية""".split()}
+FATHA, DAMMA, KASRA, SHADDA, SUKUN = '\u064e\u064f\u0650\u0651\u0652'
+SUN = 'تثدذرزسشصضطظلن'
+FRONTS = ('', 'و', 'ف', 'ب', 'ل', 'ك', 'وب', 'ول', 'فب', 'فل')
+ARTICLES = ('ال', 'لل', 'بال', 'وال', 'فال', 'كال', 'ولل', 'فلل', 'وبال', 'وكال', 'فبال')
+
+def bare(word):
+    return re.sub(f'[{MARK}]', '', word)
 
 def letters(word):
-    return [(m[1], ''.join(sorted(m[2].replace('\u0652', '')))) for m in re.finditer(f'([ء-ي])([{MARK}]*)', word)]
+    return [(m[1], ''.join(sorted(m[2]))) for m in re.finditer(f'([ء-ي])([{MARK}]*)', word)]
 
 def spell(word):
-    return ''.join(c + ''.join(sorted(d, key=lambda q: q != '\u0651')) for c, d in word)
+    """Written out, the doubling first. A letter without a vowel stays bare, as the announcer has always had it."""
+    return ''.join(c + ''.join(sorted(d.replace(SUKUN, ''), key=lambda q: q != SHADDA)) for c, d in word)
+
+def dictionary(file=os.path.join(os.path.dirname(os.path.abspath(__file__)), 'pronunciation.txt')):
+    """{word: (the word with its marks, an example)}. A word written with ال there is meant only with ال."""
+    out = {}
+    for line in open(file, encoding='utf-8'):
+        said, _, example = line.split('#')[0].partition('|')
+        if said.strip():
+            out[bare(said.strip())] = said.strip(), example.strip()
+    return out
+
+KNOWN = dictionary()
 
 def known(word):
-    """The marks inside a word from the list above, also behind و, ب, ل or ال."""
-    for front in ('', 'ال', 'لل', 'بال', 'وال', 'فال', 'كال', 'و', 'ب', 'ل', 'وب', 'ول'):
-        if word.startswith(front) and word[len(front):] in KNOWN:
-            inside = letters(KNOWN[word[len(front):]])
-            sun = front.endswith('ل') and front != 'ل' and front != 'ول' and inside[0][0] in 'تثدذرزسشصضطظلن'
-            if sun:
-                inside[0] = (inside[0][0], ''.join(sorted(inside[0][1] + '\u0651')))
+    """The marks of a word from pronunciation.txt, also behind و, ف, ب, ل, ك or ال. It comes before what any model thinks."""
+    if word in KNOWN and not word.startswith('ال'):
+        return letters(KNOWN[word][0])
+    for front in sorted(ARTICLES, key=len, reverse=True):
+        rest = word[len(front):]
+        if word.startswith(front) and (rest in KNOWN or 'ال' + rest in KNOWN):
+            inside = letters(KNOWN['ال' + rest][0])[2:] if 'ال' + rest in KNOWN else letters(KNOWN[rest][0])
+            if inside[0][0] in SUN and SHADDA not in inside[0][1]:
+                inside[0] = (inside[0][0], ''.join(sorted(inside[0][1] + SHADDA)))
             return [(c, '') for c in front] + inside
+    for front in sorted(FRONTS[1:], key=len, reverse=True):
+        if word.startswith(front) and word[len(front):] in KNOWN and not word[len(front):].startswith('ال'):
+            return [(c, '') for c in front] + letters(KNOWN[word[len(front):]][0])
     return None
 
-def vowels(text, first, second):
-    """The text with the vowel marks that two models agree on; where they differ the voice reads as it thinks best. What ends a sentence is read without its ending."""
+def article(word):
+    """Where the word begins behind its ال, or 0."""
+    for front in sorted(ARTICLES, key=len, reverse=True):
+        if word.startswith(front) and len(word) > len(front) + 1:
+            return len(front)
+    return 0
+
+GENITIVE = set('في من إلى على عن حتى منذ خلال بعد قبل بين ضد نحو عند تحت فوق ضمن وفي ومن وإلى وعلى وعن'.split())
+ACCUSATIVE = set('إن أن لكن لأن كأن لعل وإن وأن بأن'.split())
+
+def settle(i, word, one, two, before):
+    """What a letter must have where the two models differ, or None if nobody can tell."""
+    after, last = word[i + 1:i + 2], i == len(word) - 1
+    if after and after in 'اىة' and not (i == 0 and word[0] in 'ا'):
+        keep = SHADDA if SHADDA in one and SHADDA in two else ''
+        return None if (SHADDA in one) != (SHADDA in two) else ''.join(sorted(FATHA + keep))
+    if i == 0 and word[0] == 'إ':
+        return KASRA
+    if last and before:  # The words before it decide its ending, when one of the models heard that too.
+        for these, mark in ((GENITIVE, KASRA), (ACCUSATIVE, FATHA)):
+            # With and without tanwin is a question of meaning, and names may take neither: those stay open.
+            if bare(before) in these and mark in one + two and not re.search('[\u064b-\u064d]', one + two) and not known(word):
+                return ''.join(sorted(mark + (SHADDA if SHADDA in one and SHADDA in two else '')))
+        if bare(before) in ('لن', 'كي', 'لكي') and FATHA in one + two:
+            return FATHA
+        if bare(before) in ('لم', 'ولم') and SUKUN in one + two:
+            return SUKUN
+    return None
+
+def vowels(text, first, second, doubts=None):
+    """The text with its vowel marks. What the text itself has stays, then pronunciation.txt decides, then what both models say, then the rules of reading.
+    What nobody can tell is left bare and put in doubts as (word, first model, second model). What ends a sentence is read without its ending."""
     a, b = WORD.findall(first.replace('ٱ', 'ا')), WORD.findall(second.replace('ٱ', 'ا'))
-    if len(a) != len(WORD.findall(text)) or len(a) != len(b):
-        return text
-    i = -1
-    def one(m):
-        nonlocal i
-        i += 1
-        x, y, mine = letters(a[i]), letters(b[i]), letters(m[0])
-        if [c for c, _ in x] != [c for c, _ in mine] or [c for c, _ in y] != [c for c, _ in mine] or any(d for _, d in mine):
-            return m[0]
-        out, k = [(c, d if d == e else '') for (c, d), (_, e) in zip(x, y)], known(m[0])
-        if k:
-            out = [(c, d) for c, d in k[:-1]] + [(out[-1][0], out[-1][1])]
-        return spell(out)
-    return re.sub('[\u064c-\u0650\u0652]+(?=\\s*(?:[.،؛:!؟]|$))', '', WORD.sub(one, text))
+    found = list(WORD.finditer(text))
+    if len(a) != len(found) or len(a) != len(b):
+        a = b = [''] * len(found)
+    out = []
+    for k, m in enumerate(found):
+        mine, x, y, w = letters(m[0]), letters(a[k]), letters(b[k]), bare(m[0])
+        same = [[c for c, _ in q] == [c for c, _ in mine] for q in (x, y)]
+        x, y = (q if ok else [(c, '') for c, _ in mine] for q, ok in zip((x, y), same))
+        # A mark of the text that goes against the models means another word than they read, as قُتل and قَتَلَ: then theirs are worth nothing.
+        if any(g.strip(SHADDA) and x[i][1] and set(g) - set(x[i][1]) and set(g) - set(y[i][1]) for i, (_, g) in enumerate(mine)):
+            x = y = [(c, '') for c, _ in mine]
+            same = [False, False]
+        marks, unsure = [], []
+        for i, (c, given) in enumerate(mine):
+            one, two = x[i][1], y[i][1]
+            if given:
+                # The text has only a doubling: the vowel on it still comes from the models.
+                got = ''.join(sorted(given + one.replace(SHADDA, ''))) if given == SHADDA and one.replace(SHADDA, '') == two.replace(SHADDA, '') else given
+            elif one.replace(SUKUN, '') == two.replace(SUKUN, ''):
+                got = one if SUKUN in one else two
+                if not all(same):
+                    unsure.append(i)
+            else:
+                got = settle(i, w, one, two, found[k - 1][0] if k and not re.search('[.!؟:]', text[found[k - 1].end():m.start()]) else '')
+                if got is None:
+                    unsure.append(i)
+                    got = ''
+            marks.append(got)
+        said = known(w)
+        if said and not any(d for _, d in mine):
+            for i in range(front_of(w), len(w)):
+                if said[i][1] or i < len(w) - 1:  # Its ending depends on the sentence, unless the entry has one.
+                    marks[i] = said[i][1] or SUKUN
+                    unsure = [q for q in unsure if q != i]
+        at = article(w)
+        if at:
+            if w[at] != 'ا':
+                marks[at - 1] = ''
+            if w[at] in SUN and not marks[at] and x[at][1].replace(SHADDA, '') == y[at][1].replace(SHADDA, ''):
+                marks[at] = x[at][1].replace(SHADDA, '')
+                unsure = [q for q in unsure if q != at]
+            if w[at] in SUN and (SHADDA in x[at][1] or SHADDA in y[at][1] or not all(same)) and SHADDA not in marks[at] and not (SUKUN in x[at - 1][1] and SUKUN in y[at - 1][1]):
+                marks[at] = ''.join(sorted(marks[at].replace(SUKUN, '') + SHADDA))
+        if w[0] == 'ا' and k and not mine[0][1]:
+            marks[0] = ''  # The first ا of a word is not heard inside a sentence.
+            unsure = [q for q in unsure if q]
+        out.append((marks, unsure))
+    for k, m in enumerate(found):
+        marks, unsure = out[k]
+        w, after = bare(m[0]), text[m.end():]
+        ends = not after.strip() or re.match('[\\s"»)]*[.،؛:!؟]', after)
+        if ends:
+            marks[-1] = SHADDA if SHADDA in marks[-1] else ''
+            if w[-1] == 'ا' and len(w) > 1:
+                marks[-2] = marks[-2].replace('\u064b', FATHA)
+            unsure = [q for q in unsure if q != len(w) - 1]
+        elif k + 1 < len(found) and found[k + 1][0][0] == 'ا' and not re.search('[اىوي]$', w):
+            # Two letters without a vowel can't meet: من المدينة is mina l-madina.
+            if w in ('من', 'ومن') and marks[0 if w == 'من' else 1] in (KASRA, ''):
+                marks[-1] = FATHA if article(bare(found[k + 1][0])) else KASRA
+            elif re.search('(هم|كم|تم)$', w) and marks[-1] in ('', SUKUN) and len(w) > 2:
+                marks[-1] = DAMMA
+            elif marks[-1] == SUKUN or not marks[-1] and {letters(q[k])[-1][1] if letters(q[k]) else '' for q in (a, b)} == {SUKUN, KASRA}:
+                marks[-1] = KASRA
+            unsure = [q for q in unsure if q != len(w) - 1 or not marks[-1]]
+        out[k] = marks, unsure
+        if doubts is not None and unsure:
+            doubts.append((w, a[k], b[k]))
+    parts, at = [], 0
+    for (marks, _), m in zip(out, found):
+        parts += [text[at:m.start()], spell([(c, d) for c, d in zip(bare(m[0]), marks)])]
+        at = m.end()
+    return ''.join(parts) + text[at:]
+
+def front_of(word):
+    """How many letters stand before the word that pronunciation.txt knows."""
+    at = article(word)
+    if at and (word[at:] in KNOWN or 'ال' + word[at:] in KNOWN):
+        return at
+    return 0 if word in KNOWN else max((len(f) for f in FRONTS if f and word.startswith(f) and word[len(f):] in KNOWN), default=0)

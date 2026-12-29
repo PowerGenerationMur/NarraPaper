@@ -187,6 +187,10 @@ KNOWN = dictionary()
 # Words that are only sure beside each other, as صَدَرَ قَرارٌ.
 PHRASES = {k: KNOWN.pop(k) for k in list(KNOWN) if ' ' in k}
 
+# Words that look as if they began with ال and do not follow its rules: their doubling is on the ل. They are read in one way only.
+WHOLE = {bare(w): w for w in 'الَّتِي الَّذِي الَّذِينَ اللَّذَانِ اللَّذَيْنِ اللَّتَانِ اللَّتَيْنِ اللَّاتِي اللَّوَاتِي لِلَّتِي لِلَّذِي لِلَّذِينَ'.split()}
+WHOLE.update({f + k: m + w for k, w in list(WHOLE.items()) for f, m in (('و', 'وَ'), ('ف', 'فَ'), *((('ب', 'بِ'), ('ك', 'كَ'), ('وب', 'وَبِ')) if k[0] == 'ا' else ()))})
+
 def known(word):
     """The marks of a word from pronunciation.txt, also behind و, ف, ب, ل, ك or ال. It comes before what any model thinks."""
     if word in KNOWN and not word.startswith('ال'):
@@ -206,9 +210,12 @@ def known(word):
 # التقى and التزام begin with الت of their own: there is no ال, and the ل is heard.
 OWN = re.compile('^[وفبلك]?الت(ق(ى$|ت$|وا$|يا$|اء|ينا|ط|اط(?!ع))|زم|زام|حق(?![يق])|حاق|مس(?!ك)|ماس(?!ك)|هاب|هام|هب|فت(?!ي)|فات|فاف)')
 
+# للجنة is ل and اللجنة: the ل of the word itself is doubled.
+TWICE = re.compile('^([وف]?)لل(جنة|جان|جنتين|اعب|اعبين|اعبات|اعبي|غة|غات|غوي|قاء|قاءات|واء|يل|يلة|يالي|اجئ|اجئين|حظة|حظات|حوم)$')
+
 def article(word):
     """Where the word begins behind its ال, or 0."""
-    if OWN.match(word):
+    if OWN.match(word) or word in WHOLE or TWICE.match(word):
         return 0
     for front in sorted(ARTICLES, key=len, reverse=True):
         if word.startswith(front) and len(word) > len(front) + 1:
@@ -226,6 +233,8 @@ def settle(i, word, one, two, before):
         return None if (SHADDA in one) != (SHADDA in two) else ''.join(sorted(FATHA + keep))
     if i == 0 and word[0] == 'إ':
         return KASRA
+    if word[i] == 'أ' and not (one and two):  # One of the models leaves the vowel of أ out where it is plain: أنْدِيَة beside أَنْدِيَة.
+        return one or two
     if last and before:  # The words before it decide its ending, when one of the models heard that too.
         for these, mark in ((GENITIVE, KASRA), (ACCUSATIVE, FATHA)):
             # With and without tanwin is a question of meaning, and names may take neither: those stay open.
@@ -269,7 +278,7 @@ def vowels(text, first, second, doubts=None):
                 got = settle(i, w, one, two, found[k - 1][0] if k and not re.search('[.!؟:]', text[found[k - 1].end():m.start()]) else '')
                 if got is None:
                     unsure.append(i)
-                    got = ''
+                    got = SHADDA if SHADDA in one and SHADDA in two and not (c in 'يو' and i == len(w) - 1) else ''  # They differ only in the vowel: the doubling is sure.
             marks.append(got)
         said = known(w)
         if said and not any(d for _, d in mine):
@@ -288,6 +297,12 @@ def vowels(text, first, second, doubts=None):
                 unsure = [q for q in unsure if q != at]
             if w[at] in SUN and (SHADDA in x[at][1] or SHADDA in y[at][1] or not all(same)) and SHADDA not in marks[at] and not (SUKUN in x[at - 1][1] and SUKUN in y[at - 1][1]):
                 marks[at] = ''.join(sorted(marks[at].replace(SUKUN, '') + SHADDA))
+        if TWICE.match(w) and not any(d for _, d in mine):
+            n = w.index('لل')
+            marks[n], marks[n + 1] = KASRA, ''.join(sorted(SHADDA + (marks[n + 1].replace(SHADDA, '').replace(SUKUN, '') or {'غ': DAMMA, 'ق': KASRA, 'و': KASRA, 'ح': FATHA, 'ي': FATHA, 'ا': FATHA}.get(w[n + 2], FATHA))))
+            unsure = [q for q in unsure if q not in (n, n + 1)]
+        if w in WHOLE and not any(d for _, d in mine):
+            marks, unsure = [d for _, d in letters(WHOLE[w])], []
         if w[0] == 'ا' and k and not mine[0][1]:
             marks[0] = ''  # The first ا of a word is not heard inside a sentence.
             unsure = [q for q in unsure if q]

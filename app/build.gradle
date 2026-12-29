@@ -1,7 +1,7 @@
 plugins { id 'com.android.application' }
 android {
     namespace 'app.narrapaper'
-    compileSdk 35
+    compileSdk 36
     defaultConfig {
         applicationId 'app.narrapaper'
         minSdk 26
@@ -12,6 +12,9 @@ android {
         resValue 'string', 'site', System.getenv('TEST_SITE') ?: 'https://narrapaper.pages.dev/'
         manifestPlaceholders = [plain: System.getenv('TEST_SITE') ? 'true' : 'false']
     }
+    // site: the app that people download from its own address, which updates itself. play: the same app for Google Play, which the store updates.
+    flavorDimensions = ['where']
+    productFlavors { site { dimension 'where' }; play { dimension 'where'; targetSdk 36 } }
     signingConfigs {
         if (System.getenv('KEYSTORE_FILE')) {
             // The key file itself is the secret, kept in the repository's SIGNING_KEY secret.

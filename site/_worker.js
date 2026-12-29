@@ -54,7 +54,7 @@ export default {
     if (path === 'count') return count(q, url, env.COUNTS);
     if (path === 'numbers' && q.method === 'GET') return numbers(q, env);
     if (q.method !== 'GET' && q.method !== 'HEAD') return new Response('', { status: 405 });
-    if (path === 'get' || path === 'get.html') return env.ASSETS.fetch(q);
+    if (/^(get|privacy)(\.html)?$/.test(path)) return env.ASSETS.fetch(q);
     // The agency that agreed, as it is this minute. If it refuses, the page takes the copy on the site.
     if (path === 'live/ar' || path === 'live/en') {
       const r = await fetch((env.AGENCY || 'https://shafaq.com/rss/') + path.slice(5), { headers: { 'user-agent': 'Mozilla/5.0 (Android) NarraPaper/1.0' }, cf: { cacheEverything: true, cacheTtlByStatus: { '200-299': 45, '300-599': 0 } } }).catch(() => null), x = r?.ok ? await r.text() : '';

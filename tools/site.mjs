@@ -22,7 +22,7 @@ execFileSync('npx', ['--yes', 'wrangler@4.177.0', 'pages', 'deploy', 'site', '--
 const base = `https://${project.subdomain}/`; console.log('::notice::The app is at ' + base);
 // The page, the app and the box answer, and nothing in the headers names GitHub.
 let bad = 0;
-for (const [path, min] of [['get', 1500], ['', 50000], ['push.json', 50], ['phones', 2], ['NarraPaper.apk', 100000]]) {
+for (const [path, min] of [['get', 1500], ['privacy', 1500], ['', 50000], ['push.json', 50], ['phones', 2], ['NarraPaper.apk', 100000]]) {
   let r, n; for (let i = 0; i < 12; i++) { try { r = await fetch(base + path); n = (await r.arrayBuffer()).byteLength; if (r.ok) break } catch { } await new Promise(x => setTimeout(x, 10000)) }
   const h = JSON.stringify([...(r?.headers || [])]), ok = r?.ok && n >= min && !/github|powergeneration/i.test(h); console.log(ok ? 'ok  ' : 'BAD ', path || '/', r?.status, n, ok ? '' : h); if (!ok) bad++;
 }

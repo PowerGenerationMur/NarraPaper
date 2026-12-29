@@ -32,17 +32,22 @@ jobs:
           else
             echo "::warning::No signing key, so this build is for testing only."
           fi
-          gradle --no-daemon :app:assembleRelease
-          cp app/build/outputs/apk/release/app-release.apk NarraPaper.apk
+          gradle --no-daemon :app:assembleSiteRelease :app:assemblePlayRelease :app:bundlePlayRelease
+          cp app/build/outputs/apk/site/release/app-site-release.apk NarraPaper.apk
+          # The edition for Google Play: a bundle for the store, and the same as an app for the test.
+          cp app/build/outputs/bundle/playRelease/app-play-release.aab NarraPaper-play.aab; cp app/build/outputs/apk/play/release/app-play-release.apk play.apk
+          "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/aapt2" dump permissions play.apk | tee permissions.txt; ! grep -q "INSTALL_PACKAGES\|UPDATE_PACKAGES" permissions.txt
           # The same app as version 1, for the test of updates only.
-          BUILD_NO=1 TEST_SITE=http://10.0.2.2:8000/ gradle --no-daemon :app:assembleRelease :cartest:assembleDebug
+          BUILD_NO=1 TEST_SITE=http://10.0.2.2:8000/ gradle --no-daemon :app:assembleSiteRelease :cartest:assembleDebug
           cp cartest/build/outputs/apk/debug/cartest-debug.apk cartest.apk
-          cp app/build/outputs/apk/release/app-release.apk old.apk
+          cp app/build/outputs/apk/site/release/app-site-release.apk old.apk
           rm -f "$RUNNER_TEMP/key.p12"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: apk, path: NarraPaper.apk }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: old-apk, path: "old.apk\ncartest.apk" }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: play, path: "NarraPaper-play.aab\nplay.apk" }
   phone:
     timeout-minutes: 25
     needs: build
@@ -67,6 +72,31 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with: { name: phone-test, path: shots }
+  # The edition for Google Play on the Android version that it is made for.
+  play:
+    timeout-minutes: 25
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: gh run download ${{ github.run_id }} -n play
+        env: { GH_TOKEN: "${{ github.token }}" }
+      - run: echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: ReactiveCircus/android-emulator-runner@c9c93e6ba9c4194322e114c40970d5983d9a07cc # v2.38.0
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          cores: 4
+          ram-size: 4096M
+          disable-animations: true
+          # The emulator's older renderer crashes on the page's gradients, and takes the whole virtual phone with it.
+          emulator-options: -no-window -gpu swangle_indirect -no-snapshot -noaudio -no-boot-anim
+          script: bash tools/play-test.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with: { name: play-test, path: shots }
   iphone:
     runs-on: macos-26
     steps:
@@ -120,3 +150,12 @@ jobs:
     env: { GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}" }
     steps:
       - run: gh run download ${{ github.run_id }} -n ipa && gh release upload "v1.$BUILD_NO" NarraPaper-iPhone.ipa --clobber
+  # The bundle for Google Play lies beside the releases, where nobody's phone looks.
+  play-release:
+    needs: [release, play]
+    if: needs.release.outputs.made && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions: { contents: write, actions: read }
+    env: { GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}" }
+    steps:
+      - run: gh run download ${{ github.run_id }} -n play && { gh release view play > /dev/null 2>&1 || gh release create play --prerelease --target "$GITHUB_SHA" --title "For Google Play" --notes "The newest bundle for the store. Not for phones."; } && gh release upload play NarraPaper-play.aab --clobber

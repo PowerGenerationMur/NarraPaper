@@ -6,8 +6,6 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
-    <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
@@ -15,17 +13,12 @@
         <intent><action android:name="android.intent.action.TTS_SERVICE" /></intent>
     </queries>
     <application android:label="NarraPaper" android:icon="@mipmap/ic_launcher" android:appCategory="audio" android:theme="@style/App"
-        android:allowBackup="true" android:supportsRtl="true" android:usesCleartextTraffic="${plain}">
+        android:enableOnBackInvokedCallback="false" android:allowBackup="true" android:supportsRtl="true" android:usesCleartextTraffic="${plain}">
         <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|uiMode|density|fontScale|locale|layoutDirection">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-            <!-- The app's own radio on the car's screen while the car is parked (Android 15 and later). Android Auto closes it when the car moves. -->
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.CAR_LAUNCHER" />
             </intent-filter>
             <!-- A voice that is asked for news in the car finds the app by this. -->
             <intent-filter>
@@ -42,9 +35,5 @@
         </service>
         <provider android:name=".Art" android:authorities="app.narrapaper.art" android:exported="true" />
         <service android:name=".Alerts" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="false" />
-        <service android:name=".Update" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="false" />
-        <receiver android:name=".Update$Done" android:exported="false">
-            <intent-filter><action android:name="android.intent.action.MY_PACKAGE_REPLACED" /></intent-filter>
-        </receiver>
     </application>
 </manifest>

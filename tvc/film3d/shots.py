@@ -1,6 +1,6 @@
 """shots.py NAME [frames 1,5-9] [percent] [samples] [outdir] : builds one shot of the film and renders its frames."""
 import sys, time; from cast import *; from fx import *
-LEN = dict(A1=62, A2=36, A3=46, B1=84, B2=112, B3=30, C1=18, C2=72, C3=46, D1=144, D2=84, E0=60, E1=84, E2=54, E4=50, E3=36, F1=158, F3=48, F2=86, G=104, NEWS=1)
+LEN = dict(A1=62, A2=36, A3=46, B1=84, B2=112, B3=30, C1=18, C2=72, C3=46, D1=144, D2=84, E0=60, E1=84, E2=54, E4=50, E3=36, F1=158, F3=48, F2=86, G=104, NEWS=1, T1=72)
 DAY = 'kloofendal_48d_partly_cloudy_puresky'; EVE = 'qwantani_late_afternoon_puresky'; SET = 'qwantani_sunset_puresky'
 def look(exp=0., con='AgX - Medium High Contrast'): S = bpy.context.scene; S.view_settings.exposure = exp; S.view_settings.look = con
 def dof(c, dist, f): c.data.dof.use_dof = True; c.data.dof.focus_distance = dist; c.data.dof.aperture_fstop = f; c.data.dof.aperture_blades = 9
@@ -34,6 +34,30 @@ def A1(n):  # he comes at us, low over the asphalt
     M = Move(n); d = baghdad(2.3); c = modern(); L = traffic(d, -20); k = camera(30); x = d['x']; [M.key(o, 'location') for o in [c['root'], k] + [e for e, _, _ in L]]; [M.key(w, 'rotation_euler') for w in c['wheels']]; M.key(k, 'rotation_quaternion'); M.key(k.data, 'lens')
     def f_(f):
         t = f / FPS; y = 40 - 27 * t; c['root'].location = (x, y, 0); wheels(c, -27 * t); flow(L, t); u = ss(0, n, f); p = Vector((x + 2.5 - 3.3 * u, y - 8.2 + 3.7 * u, .34 + .30 * u)) + shake(f, .02, 1, 2.); shot(k, M, f, p, Vector((x - .05, y + .2, .72 + .10 * u)) + shake(f, .015, 5, 2.), 47 - 6 * u, .03 * math.sin(f * .05))
+    M.run(f_)
+def wet(amount=.5, base=.16):
+    """a washed road: puddles by formula, where the grain of the asphalt drowns and the lights lie mirrored"""
+    m = bpy.data.materials['tarmac']; n = N(m.node_tree); t = m.node_tree; b = next(q for q in t.nodes if q.type == 'BSDF_PRINCIPLED'); src = lambda k: b.inputs[k].links[0].from_socket; P = n('ShaderNodeNewGeometry').outputs['Position']
+    a = n('ShaderNodeTexNoise', {'Vector': n('ShaderNodeMapping', {'Vector': P, 'Scale': (1., .38, 1.)}).outputs[0], 'Scale': .55, 'Detail': 5, 'Roughness': .55, 'Distortion': .4}).outputs[0]; pud = n.ramp(a, [(1 - amount - .06, 0.), (1 - amount + .03, 1.)]); damp = n.ramp(a, [(1 - amount - .28, 0.), (1 - amount, 1.)])
+    crack = n('ShaderNodeTexVoronoi', {'Vector': n('ShaderNodeVectorMath', {0: P, 1: n('ShaderNodeVectorMath', {0: n('ShaderNodeTexNoise', {'Vector': P, 'Scale': 2.2, 'Detail': 6}).outputs['Color'], 1: (.55, .55, 0)}, operation='MULTIPLY').outputs[0]}, operation='ADD').outputs[0], 'Scale': .33}, feature='DISTANCE_TO_EDGE').outputs[0]; ck = n.ramp(crack, [(0., 1.), (.006, 0.)])
+    c = n.mix(n.math('MULTIPLY', damp, .55), src('Base Color'), (.018, .018, .02)); c = n.mix(n.math('MULTIPLY', ck, .8), c, (.008, .008, .008)); r = n.mix(damp, src('Roughness'), (base,) * 3); r = n.mix(pud, r, (.012,) * 3); nm = src('Normal').node; nm.inputs['Strength'].default_value = 1.
+    t.links.new(n.math('MULTIPLY', n.math('SUBTRACT', 1., pud), 1.), nm.inputs['Strength']); rip = n('ShaderNodeBump', {'Height': n('ShaderNodeTexNoise', {'Vector': P, 'Scale': 14, 'Detail': 2}).outputs[0], 'Strength': .03, 'Distance': .01, 'Normal': nm.outputs[0]}).outputs[0]
+    for v, k in ((c, 'Base Color'), (r, 'Roughness'), (rip, 'Normal')): t.links.new(v, b.inputs[k])
+def tunnel(d, y0, y1):
+    """an underpass: tiled walls with a normal map, ribs and lamps planted along it, light lines on the walls"""
+    c = coll('tunnel'); L = y1 - y0; ym = (y0 + y1) / 2; xl, xr, zt = -d['far'] + .2, -.62, 5.4
+    m, n, o = material('tiles'); P = n('ShaderNodeNewGeometry').outputs['Position']; q = n('ShaderNodeSeparateXYZ', {'Vector': P}); uv = n('ShaderNodeCombineXYZ', {0: q.outputs[1], 1: q.outputs[2], 2: 0.}).outputs[0]; b = n('ShaderNodeTexBrick', {'Vector': uv, 'Color1': (.62, .56, .46, 1), 'Color2': (.50, .44, .35, 1), 'Mortar': (.12, .11, .10, 1), 'Scale': 1., 'Mortar Size': .008, 'Brick Width': .6, 'Row Height': .3, 'Bias': 0.}); dirt = n('ShaderNodeTexNoise', {'Vector': P, 'Scale': .8, 'Detail': 7}).outputs[0]; low = n.ramp(n.math('ADD', q.outputs[2], n.math('MULTIPLY', dirt, 1.2)), [(.5, 1.), (1.0, 0.)]); band = n.math('MULTIPLY', n.math('GREATER_THAN', q.outputs[2], 1.5), n.math('LESS_THAN', q.outputs[2], 1.8)); cc = n.mix(band, b.outputs['Color'], (.015, .20, .24)); cc = n.mix(n.math('MULTIPLY', low, .75), cc, (.05, .042, .034)); cc = n.mix(n.ramp(dirt, [(.5, 0.), (.8, .5)]), cc, (.16, .13, .10))
+    n.t.links.new(n('ShaderNodeBsdfPrincipled', {'Base Color': cc, 'Roughness': n.math('ADD', .16, n.math('MULTIPLY', dirt, .28)), 'Normal': n('ShaderNodeBump', {'Height': n.math('MULTIPLY', b.outputs['Fac'], -1.), 'Strength': .7, 'Distance': .006}).outputs[0], 'Coat Weight': .4}).outputs[0], o.inputs[0])
+    for x, s in ((xl - .15, 1), (xr + .15, -1)): move(box('wall', (.3, L, zt), (x, ym, zt / 2), m), c)
+    move(box('roof', (xr - xl + .6, L, .5), ((xl + xr) / 2, ym, zt + .25), PM['conc']), c); wm = plain('warm', (1., .74, .44), emit=26.); bl = plain('line', (.10, .75, 1.), emit=7.)
+    ys = np.arange(y0 + 2, y1, 4.); k = len(ys); W = xr - xl; rib = box('rib', (W, .35, .4), (0, 0, 0), PM['conc'], .02); scatter('ribs', [rib], [((xl + xr) / 2, a + 2, zt - .2) for a in ys], np.zeros((k, 3)), np.ones((k, 3)), [0] * k, c)
+    hs = join([(*cube(-.16, .16, -1., 1., 0, .10), 0), (*cube(-.12, .12, -.94, .94, -.015, 0), 1)], 'tube', [PM['steel'], wm]); pts = [(x, a, zt - .30) for a in ys for x in (xl + W * .2, xl + W * .5, xl + W * .8)]; scatter('tubes', [hs], pts, np.zeros((len(pts), 3)), np.ones((len(pts), 3)), [0] * len(pts), c)
+    for x in (xl + .03, xr - .03): move(box('ledline', (.05, L, .05), (x, ym, 2.5), bl), c)
+    return c
+def T1(n):  # the underpass: lamps run over the paint, the wet road doubles them
+    M = Move(n); d = baghdad(1.45, sun=4.); c = modern(); x = d['x']; wet(.50); tunnel(d, -150, 66); haze(.015, (1., .9, .78), (14.4, 215, 5.3), (-8, -42, 2.66), .55); L = traffic(d, 120, 5); k = camera(30); [M.key(o, 'location') for o in [c['root'], k] + [e for e, _, _ in L]]; [M.key(w, 'rotation_euler') for w in c['wheels']]; M.key(k, 'rotation_quaternion'); M.key(k.data, 'lens'); dof(k, 6., 4.); M.key(k.data.dof, 'focus_distance'); look(.3)
+    def f_(f):
+        t = f / FPS; y = 44 - 27 * t; c['root'].location = (x, y, 0); wheels(c, -27 * t); flow(L, t); u = ss(-6, n + 6, f); p = Vector((x + 2.7 - 4.9 * u, y - 7.2 + 1.7 * math.sin(math.pi * u), .24 + .55 * u)) + shake(f, .014, 1, 2.); T_ = Vector((x + .1, y - .9, .66)); shot(k, M, f, p, T_ + shake(f, .01, 5, 2.), 34 + 7 * u, .035 * math.sin(f * .07)); k.data.dof.focus_distance = (p - Vector((x, y - 2., .6))).length
     M.run(f_)
 def A2(n):  # beside the wheel, the road a river of speed
     M = Move(n); d = baghdad(2.6); c = modern(); k = camera(24); x = d['x']; [M.key(o, 'location') for o in (c['root'], k)]; [M.key(w, 'rotation_euler') for w in c['wheels']]; M.key(k, 'rotation_quaternion')

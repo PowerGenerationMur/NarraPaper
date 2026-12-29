@@ -683,8 +683,8 @@ if(LIVE){const load=v=>{$('load').style.setProperty('--v',v);$('load').classList
  let going=null;const fresh=q=>going??=renew(q===true).finally(()=>{going=null});const renew=async quiet=>{b=true;failed=false;if(!ed)draw();$('fresh').classList.add('busy');load(.02);let x=null;const had=!!ed;try{x=await LIVE.refresh((a,n)=>load(.02+.97*a/n),quiet);take(x);recordings()}catch(e){console.log('NP_REFRESH '+e)}
   b=false;load(1);$('fresh').classList.remove('busy');if(ed&&!quiet)want();if(!ed){failed=true;draw()}else if(had&&!opened()&&(!quiet||x?.added)){if(x?.ok)toast(t.got(x.added),x.added&&moved?t.see:'',()=>{cur={};moved=false;draw()});else toast(t.off)}};
  window.NP_TAKE=take;window.NP_FRESH=$('fresh').onclick=fresh;take(LIVE.cached());recordings();if(LIVE.stale())fresh();else want();document.addEventListener('visibilitychange',()=>{if(document.hidden){hi?.(true);unmusic();return}if(gain)awaken();if(brk)brk.go();realVol();tune();askPrices();recordings();if(LIVE.stale(5))fresh(true)});
- /* While the app is open it looks again every few minutes, so that breaking news shows without a tap. */
- setInterval(()=>{if(!document.hidden&&!opened()&&!sheetUp()&&LIVE.stale(4))fresh(true)},6e4)}
+ /* While the app is open it looks again every few minutes, also while it reads a story, so that breaking news shows without a tap. */
+ setInterval(()=>{if(!document.hidden&&LIVE.stale(4))fresh(true)},6e4)}
 else fetch('news.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{data=j;ed=j.editions[0];draw();if(Date.now()-new Date(ed.updated)>27*36e5)toast(t.old(when(ed.updated,DAY)))}).catch(()=>{$('rh').textContent=t.err});
 }
 </script>

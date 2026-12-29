@@ -14,7 +14,7 @@ tap() {
 }
 tap "Not now"; sleep 1; tap "Listen or pause" || tap "Volume*"
 for _ in $(seq 10); do sleep 2; adb logcat -d | grep -q 'NP_SPEAKS' && break; done; adb logcat -d | grep -q 'NP_SPEAKS' && ok "it reads aloud" || fail "it is silent"; snap p2-reads
-grep -q 'Ads. Will be here' shots/ui.xml && fail "it shows empty places for advertisements" || ok "no empty places for advertisements"
+grep -q 'Will be here' shots/ui.xml && fail "it promises advertisements" || ok "no word about advertisements to come"
 adb shell dumpsys window displays | grep -m2 -E 'cur=|mRotation='
 # The page itself must begin under the clock of the phone and end above its lower bar.
 python3 - <<'P' && ok "it keeps clear of the bars" || fail "it lies under the bars"

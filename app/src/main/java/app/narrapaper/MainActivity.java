@@ -599,10 +599,6 @@ public class MainActivity extends Activity {
             return Car.link;
         }
 
-        /** Whether this is the edition for Google Play. */
-        @JavascriptInterface
-        public boolean store() { return Update.STORE; }
-
         /** The car's radio is speaking. */
         @JavascriptInterface
         public boolean carSpeaks() { return Car.playing; }

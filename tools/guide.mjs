@@ -1,9 +1,8 @@
 // Films the moving picture that explains the app (guide-ar.webp, guide-en.webp): a finger uses the real app, on sample stories, and a few words say what each part does.
 // Run it after the radio's face has changed:  node tools/build-web.mjs && node tools/guide.mjs [ar|en]   (needs Playwright and sharp)
-// STORE=1 films it for the edition for Google Play, which has no places for advertisements.
 import { createServer } from 'node:http'; import { createRequire } from 'node:module'; import { existsSync, readFileSync, writeFileSync } from 'node:fs'; import { extname } from 'node:path';
 const need = createRequire(import.meta.url), { chromium } = need('playwright'), sharp = need('sharp'), kinds = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.woff2': 'font/woff2', '.wav': 'audio/wav' };
-const STORE = !!process.env.STORE, W = 440, H = 868, WIDE = 616, X = 20, Y = 20, BAR = 20;
+const W = 440, H = 868, WIDE = 616, X = 20, Y = 20, BAR = 20;
 /* Drawings for the sample stories. */
 const sky = (a, b, c) => `<defs><linearGradient id="s" x2="0" y2="1"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><rect width="600" height="400" fill="url(#s)"/>${c}`;
 const palm = (x, y, k) => `<g transform="translate(${x} ${y}) scale(${k})" fill="none" stroke="#2a1508" stroke-linecap="round"><path stroke-width="9" d="M0 0c6-50 2-90 8-130"/><path stroke-width="8" d="M8-130c-20-30-50-28-70-8M8-130c-10-36-34-48-62-46M8-130c0-36 22-52 48-52M8-130c22-28 50-24 68-4M8-130c-24-12-46 0-54 24M8-130c26-8 44 4 52 28"/></g>`;
@@ -38,7 +37,7 @@ async function film(lang) {
     Object.defineProperty(window, 'NP_LIVE', { get: () => v, set: x => { v = x; x.cached = () => ({ date: 'live', updated: new Date().toISOString(), stories }); x.stale = () => false; x.page = async () => { throw 0 }; x.refresh = async f => { for (let i = 0; i < 10; i++) { f(i, 10); await new Promise(r => setTimeout(r, 90)) } f(10, 10); return { ...x.cached(), ok: 1, added: 0 } }; x.breaks = async () => { throw 0 }; x.voices = async () => Object.fromEntries(stories.map(s => [x.clip(lang, [s[lang].h, ...s[lang].body]), { t: [0, 2.6, 7.6, 11, 14], at: 1, v: 1 }])); x.clipUrl = () => 'sample.wav' } }) }, { lang, stories });
   await p.goto(base + 'host-' + lang); await p.waitForFunction(() => document.querySelector('iframe').contentDocument?.querySelector('#pic img')); await p.waitForTimeout(1800);
   // The strip of prices stands still, because everything that moves makes the picture bigger.
-  await p.evaluate(store => { const d = document.querySelector('iframe').contentDocument, s = d.createElement('style'); s.textContent = '#tick span{animation-play-state:paused!important}' + (store ? '.gad{visibility:hidden}.adx{display:none!important}' : ''); d.head.append(s) }, STORE);
+  await p.evaluate(() => { const d = document.querySelector('iframe').contentDocument, s = d.createElement('style'); s.textContent = '#tick span{animation-play-state:paused!important}'; d.head.append(s) });
   const c = await ctx.newCDPSession(p), touch = (type, x, y) => c.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
   const at = (q, x = .5, y = .5) => p.evaluate(([q, x, y, X, Y]) => { const e = document.querySelector('iframe').contentDocument.querySelector(q); if (!e) throw Error('no ' + q); const r = e.getBoundingClientRect(); return { x: X + r.left + r.width * x, y: Y + r.top + r.height * y, l: X + r.left, t: Y + r.top, w: r.width, h: r.height } }, [q, x, y, X, Y]);
   // One picture after another, each with the moment it was taken.
@@ -77,7 +76,7 @@ async function film(lang) {
   // A picture that did not change makes the one before it stay longer.
   const frames = [], delay = []; for (let i = 0; i < shots.length; i++) { const ms = (shots[i + 1]?.[0] ?? shots[i][0] + 900) - shots[i][0]; if (frames.length && frames.at(-1).equals(shots[i][1])) delay[delay.length - 1] += ms; else { frames.push(shots[i][1]); delay.push(ms) } }
   if (process.env.FRAMES) { let t = 0; frames.forEach((f, i) => { writeFileSync(`${process.env.FRAMES}/${lang}-${String(t).padStart(6, '0')}.png`, f); t += delay[i] }) }
-  const out = await sharp(frames, { join: { animated: true } }).webp({ quality: 50, effort: 2, delay, loop: 0, mixed: true }).toBuffer(); writeFileSync(`app/src/${STORE ? 'play' : 'main'}/assets/guide-${lang}.webp`, out);
+  const out = await sharp(frames, { join: { animated: true } }).webp({ quality: 50, effort: 2, delay, loop: 0, mixed: true }).toBuffer(); writeFileSync(`app/src/main/assets/guide-${lang}.webp`, out);
   console.log(lang, WIDE + 'x' + Math.round(H * WIDE / W), frames.length + ' pictures', Math.round(delay.reduce((a, x) => a + x) / 1000) + ' s', Math.round(out.length / 1024) + ' KB');
 }
 for (const lang of process.argv[2] ? [process.argv[2]] : ['ar', 'en']) await film(lang);

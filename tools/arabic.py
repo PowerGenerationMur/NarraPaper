@@ -168,6 +168,8 @@ def whole(w, marks):
             out[i] = out[i].replace(SUKUN, '')
     if at and w[at] not in SUN + 'ا' and w[at - 1] == 'ل':
         out[at - 1] = SUKUN
+    if len(w) > 1 and w[-1] == 'ا' and '\u064b' in out[-1] and '\u064b' in out[-2]:  # متراً: written on the ا and given by the models before it, it is one tanwin.
+        out[-1] = ''
     if OWN.match(w):
         out[w.index('الت') + 1] = SUKUN
     return out

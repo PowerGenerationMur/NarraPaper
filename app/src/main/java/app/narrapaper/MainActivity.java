@@ -111,6 +111,7 @@ public class MainActivity extends Activity {
         web = new WebView(this);
         root = new FrameLayout(this);
         root.addView(web);
+        web.setBackgroundColor(getColor(R.color.page));
         setContentView(root);
         if (Build.VERSION.SDK_INT >= 35 && getApplicationInfo().targetSdkVersion >= 35) edges();
         WebSettings s = web.getSettings();
@@ -137,7 +138,7 @@ public class MainActivity extends Activity {
         super.onStart();
         now = this;
         if (update != null) { if (failed != null) updateFailed(); else if (!installing) demand(); return; }
-        if (later || System.currentTimeMillis() - asked < 600_000) return;
+        if (Update.STORE || later || System.currentTimeMillis() - asked < 600_000) return;
         look(6);
     }
 

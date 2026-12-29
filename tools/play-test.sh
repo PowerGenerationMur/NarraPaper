@@ -15,14 +15,15 @@ tap() {
 tap "Not now"; sleep 1; tap "Listen or pause" || tap "Volume*"
 for _ in $(seq 10); do sleep 2; adb logcat -d | grep -q 'NP_SPEAKS' && break; done; adb logcat -d | grep -q 'NP_SPEAKS' && ok "it reads aloud" || fail "it is silent"; snap p2-reads
 grep -q 'Ads. Will be here' shots/ui.xml && fail "it shows empty places for advertisements" || ok "no empty places for advertisements"
+adb shell dumpsys window displays | grep -m2 -E 'cur=|mRotation='
 # The page itself must begin under the clock of the phone and end above its lower bar.
 python3 - <<'P' && ok "it keeps clear of the bars" || fail "it lies under the bars"
 import re, sys, xml.etree.ElementTree as E
 b = [list(map(int, re.findall(r'\d+', n.get('bounds')))) for n in E.parse('shots/ui.xml').iter('node') if n.get('class') == 'android.webkit.WebView']
 print('     the page:', b[:1]); sys.exit(not b or b[0][1] < 60 or b[0][3] > 2390)
 P
-adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1; sleep 4; snap p3-side; adb logcat -d | grep -q NP_RADIO && ok "it turns on its side" || fail "it does not turn"
-adb shell settings put system user_rotation 0; sleep 3; tap "NarraPaper*"; sleep 2; snap p4-about; tap "Privacy and rights"; sleep 1; tap "The full privacy policy*" && sleep 6; snap p5-privacy; adb logcat -d | grep -q 'NP_READER narrapaper' && ok "the privacy policy opens inside the app" || fail "no privacy policy"
+adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1; sleep 4; snap p3-side; sleep 6; snap p3-side-later; adb logcat -d | grep -q NP_RADIO && ok "it turns on its side" || fail "it does not turn"
+adb shell settings put system user_rotation 0; sleep 3; tap "NarraPaper, about the app"; sleep 2; snap p4-about; tap "Privacy and rights"; sleep 1; tap "The full privacy policy*" && sleep 6; snap p5-privacy; adb logcat -d | grep -q 'NP_READER narrapaper' && ok "the privacy policy opens inside the app" || fail "no privacy policy"
 adb shell input keyevent BACK; sleep 2; adb logcat -d | grep -q NP_SHUT && ok "the back key closes it" || fail "the back key does nothing"
 adb shell input keyevent BACK; sleep 1; adb shell dumpsys activity activities | grep -m1 -E 'topResumedActivity|mResumedActivity' | grep -q 'app.narrapaper/' && ok "and does not leave the app at once" || fail "the back key leaves the app"; snap p6-back
 adb logcat -d | grep -q NP_UPDATE && fail "it looks for updates" || ok "it leaves updates to the store"

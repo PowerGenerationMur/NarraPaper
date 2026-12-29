@@ -121,11 +121,10 @@ def arabic():
     return say
 
 def tell_doubts(say):
-    """Words that no rule and no model could settle, for pronunciation.txt."""
+    """Words that no rule and no model could settle, for pronunciation.txt. Only in the log: voice-merge.mjs takes every file in out for a recording."""
     seen = {}
     for w, a, b in say.doubts:
         seen.setdefault(w, [0, a, b])[0] += 1
-    json.dump(seen, open(f'out/doubts-{os.getpid()}.json', 'w'), ensure_ascii=False)
     for w, (n, a, b) in sorted(seen.items(), key=lambda q: -q[1][0])[:15]:
         print(f'DOUBT {n} {w}: {a} / {b}')
 

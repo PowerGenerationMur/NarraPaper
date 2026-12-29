@@ -16,6 +16,6 @@ jobs:
       - run: python3 tools/test-arabic.py
       - run: pip install -q uv && sudo apt-get install -y -q espeak-ng > /dev/null; uv pip install --system -q 'torch==2.8.*' 'torchaudio==2.8.*' --index-url https://download.pytorch.org/whl/cpu && uv pip install --system -q voxcpm==2.0.3 'torchcodec==0.7.*' 'transformers<5' catt-tashkeel==1.0.2 speechbrain==1.1.2
       - run: pip install -q --break-system-packages imageio-ffmpeg==0.6.0 && sudo ln -sf "$(python3 -c 'import imageio_ffmpeg as f; print(f.get_ffmpeg_exe())')" /usr/local/bin/ffmpeg
-      - run: git fetch -q --depth 1 origin main && git show FETCH_HEAD:tools/arabic.py > /tmp/before_arabic.py && BEFORE=/tmp/before_arabic.py SHOW=now python tools/measure.py
+      - run: git fetch -q --depth 1 origin main && mkdir /tmp/before && git archive FETCH_HEAD tools | tar x -C /tmp/before && BEFORE=/tmp/before/tools/arabic.py SHOW=now python tools/measure.py
       - run: python tools/voice.py try
         env: { SIGNING_KEY: "${{ secrets.SIGNING_KEY }}" }

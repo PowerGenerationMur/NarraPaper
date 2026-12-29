@@ -19,6 +19,7 @@ import android.graphics.Path;
 import android.graphics.RectF;
 import android.graphics.Shader;
 import android.graphics.Typeface;
+import android.graphics.drawable.Icon;
 import android.media.AudioAttributes;
 import android.media.AudioFocusRequest;
 import android.media.AudioManager;
@@ -60,10 +61,12 @@ import org.json.JSONObject;
  * plays them one after the other, and hangs the story's picture in a wooden radio. It works without the app being open. The stories come from car/ar.json and car/en.json (tools/car.mjs).
  * There is only one radio: while the app is on the phone's screen its page plays, the car shows the same story at the same second, and the car's keys work the page (follow, key).
  * When the app leaves the screen this goes on from there (left), and when it comes back the page takes over again (offer).
+ * A notification's "Listen" comes here as well (hear): that one story is read, and then this goes away.
  * What it hands out is public news, so any app that asks may browse it.
  */
 public class Car extends MediaBrowserService {
     private static final String TAG = "NarraPaper", CHANNEL = "radio", SPEED = "speed", SECTION = "section";
+    static final String HEAR = "app.narrapaper.HEAR", KEY = "app.narrapaper.KEY";
     private static final float[] RATES = {1f, 1.2f, 1.4f, 0.8f};
     private static final int BREAK_AFTER = 5;
     /** True while it speaks: an update then waits (Update). */
@@ -96,6 +99,9 @@ public class Car extends MediaBrowserService {
     private Item shown;
     private double onSpot;
     private long onTime;
+    /** The story that was asked for from its notification, and what keeps the phone awake until its recording is there. */
+    private String one;
+    private PowerManager.WakeLock awake;
     /** Where in the story to begin, in milliseconds. */
     private int from;
 
@@ -295,6 +301,7 @@ public class Car extends MediaBrowserService {
 
     private void lead() {
         led = true;
+        one = null;
         shown = null;
         want = again = playing = brk = false;
         from = 0;
@@ -362,6 +369,7 @@ public class Car extends MediaBrowserService {
 
     /** Opens a section at one story, or at its newest. */
     private void open(String where, String story) {
+        one = null;
         if (!where.matches("(en-)?(iraq|world)")) where = where.startsWith("en") ? "en-iraq" : "iraq";
         String s = where;
         opening = true;
@@ -372,6 +380,7 @@ public class Car extends MediaBrowserService {
     }
 
     private void seek(String query) {
+        one = null;
         opening = true;
         if (!led) want = true;
         state(PlaybackState.STATE_CONNECTING);
@@ -419,6 +428,7 @@ public class Car extends MediaBrowserService {
     /** Nobody passes the break. */
     private void move(int by) {
         if (brk || queue.isEmpty()) return;
+        one = null;
         if (at + by >= queue.size()) { open(section, null); return; }
         at = Math.max(0, at + by);
         from = 0;
@@ -464,7 +474,7 @@ public class Car extends MediaBrowserService {
             since = 1;
             prefs().edit().putInt("breaks", prefs().getInt("breaks", 0) + 1).apply();
             play(queue.get(at));
-        } else move(1);
+        } else if (one != null && (link & 1) == 0) leave(); else move(1);
     }
 
     private void play(Item x) {
@@ -500,6 +510,7 @@ public class Car extends MediaBrowserService {
     }
 
     private void hold() {
+        if (one != null && opening) { leave(); return; }
         want = again = false;
         playing = false;
         if (prepared && player.isPlaying()) player.pause();
@@ -526,6 +537,7 @@ public class Car extends MediaBrowserService {
     private void fail() {
         drop();
         want = playing = brk = false;
+        if (one != null) { leave(); return; }
         session.setPlaybackState(new PlaybackState.Builder().setActions(PlaybackState.ACTION_PLAY | PlaybackState.ACTION_PLAY_FROM_MEDIA_ID).setState(PlaybackState.STATE_ERROR, 0, 0)
             .setErrorMessage(ar() ? "تعذّر الوصول إلى الأخبار. تحقق من الاتصال." : "The news can't be reached. Check your connection.").build());
     }
@@ -533,7 +545,10 @@ public class Car extends MediaBrowserService {
     private void leave() {
         turn++;
         drop();
-        brk = opening = false;
+        want = again = playing = brk = opening = false;
+        one = null;
+        wake(false);
+        quiet();
         getSystemService(AudioManager.class).abandonAudioFocusRequest(focus);
         session.setActive(false);
         stopForeground(STOP_FOREGROUND_REMOVE);
@@ -566,14 +581,14 @@ public class Car extends MediaBrowserService {
         pool.execute(() -> {
             Bitmap p = null;
             if (x.picture != null) try { p = small(get(address(x.picture), 6_000_000), 640); } catch (IOException | RuntimeException ignored) { }
-            Bitmap c = radio(p, rest ? (arabic() ? "فاصل إعلاني قصير" : "A short break") : title(section));
+            Bitmap c = radio(p, rest ? (arabic() ? (Update.STORE ? "فاصل قصير" : "فاصل إعلاني قصير") : "A short break") : title(section));
             main.post(() -> { if (my != turn || rest != brk) return; cover = c; tell(x); if (front) state(); });
         });
     }
 
     private void tell(Item x) {
         MediaMetadata.Builder b = new MediaMetadata.Builder().putString(MediaMetadata.METADATA_KEY_MEDIA_ID, String.valueOf(x.id)).putString(MediaMetadata.METADATA_KEY_TITLE, x.title).putString(MediaMetadata.METADATA_KEY_DISPLAY_TITLE, x.title)
-            .putString(MediaMetadata.METADATA_KEY_ARTIST, brk ? (arabic() ? "فاصل إعلاني قصير" : "A short break") : title(section) + (arabic() ? "، " : ", ") + age(x, arabic()))
+            .putString(MediaMetadata.METADATA_KEY_ARTIST, brk ? (arabic() ? (Update.STORE ? "فاصل قصير" : "فاصل إعلاني قصير") : "A short break") : title(section) + (arabic() ? "، " : ", ") + age(x, arabic()))
             .putString(MediaMetadata.METADATA_KEY_ALBUM, "NarraPaper").putLong(MediaMetadata.METADATA_KEY_DURATION, (long) (x.seconds * 1000));
         b.putString(MediaMetadata.METADATA_KEY_DISPLAY_SUBTITLE, brk ? "NarraPaper" : age(x, arabic()));
         if (cover != null) b.putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, cover);
@@ -653,15 +668,75 @@ public class Car extends MediaBrowserService {
     private Notification note() {
         getSystemService(NotificationManager.class).createNotificationChannel(new NotificationChannel(CHANNEL, ar() ? "الراديو" : "Radio", NotificationManager.IMPORTANCE_LOW));
         MediaMetadata m = session.getController().getMetadata();
+        Notification.MediaStyle style = new Notification.MediaStyle().setMediaSession(session.getSessionToken());
         Notification.Builder b = new Notification.Builder(this, CHANNEL).setSmallIcon(R.drawable.ic_note).setColor(0xff61331a).setContentTitle(m == null ? "NarraPaper" : m.getString(MediaMetadata.METADATA_KEY_TITLE))
             .setContentText(m == null ? "" : m.getString(MediaMetadata.METADATA_KEY_ARTIST)).setContentIntent(session.getController().getSessionActivity()).setOngoing(want)
-            .setStyle(new Notification.MediaStyle().setMediaSession(session.getSessionToken()));
+            .setStyle(style);
         if (cover != null) b.setLargeIcon(cover);
+        // From Android 13 on the system draws the keys itself.
+        if (Build.VERSION.SDK_INT < 33) {
+            b.addAction(new Notification.Action.Builder(Icon.createWithResource(this, want ? R.drawable.car_pause : R.drawable.car_play), want ? ar() ? "إيقاف" : "Pause" : ar() ? "استمع" : "Listen",
+                PendingIntent.getForegroundService(this, 0, new Intent(this, Car.class).setAction(KEY), PendingIntent.FLAG_IMMUTABLE)).build());
+            style.setShowActionsInCompactView(0);
+        }
         return b.build();
     }
 
     @Override
-    public int onStartCommand(Intent i, int flags, int id) { return START_NOT_STICKY; }
+    public int onStartCommand(Intent i, int flags, int id) {
+        String a = i == null ? null : i.getAction();
+        if (HEAR.equals(a)) hear(i);
+        else if (KEY.equals(a)) {
+            stand();
+            if (want) hold(); else if (queue.isEmpty()) leave(); else go();
+        }
+        return START_NOT_STICKY;
+    }
+
+    /** Android wants to see a notification within seconds after a tap that starts this. */
+    private void stand() {
+        try {
+            if (Build.VERSION.SDK_INT >= 29) startForeground(7, note(), ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK); else startForeground(7, note());
+            front = true;
+        } catch (RuntimeException e) { Log.w(TAG, "NP_CAR can't stand: " + e); }
+    }
+
+    /** "Listen" on a notification. A breaking story may be there before the announcer has read it: then this waits for him, at most ten minutes. */
+    private void hear(Intent i) {
+        if (brk) { stand(); return; }
+        try {
+            JSONObject s = new JSONObject(String.valueOf(i.getStringExtra("story")));
+            String id = s.getString("id"), en = s.optString("lang").equals("en") ? "en-" : "";
+            getSystemService(NotificationManager.class).cancel(i.getIntExtra("note", -1));
+            drop();
+            one = id;
+            opening = want = true;
+            cover = null;
+            session.setMetadata(new MediaMetadata.Builder().putString(MediaMetadata.METADATA_KEY_TITLE, s.optString("h")).putString(MediaMetadata.METADATA_KEY_ARTIST, en.isEmpty() ? "المذيع يستعد لقراءة الخبر" : "The announcer is getting ready").build());
+            state(PlaybackState.STATE_CONNECTING);
+            session.setActive(true);
+            stand();
+            wake(true);
+            look(++turn, id, s.optBoolean("iraq", true) ? new String[] {en + "iraq", en + "world"} : new String[] {en + "world", en + "iraq"}, 0);
+        } catch (JSONException e) { stand(); leave(); }
+    }
+
+    private void look(int my, String id, String[] where, int times) {
+        pool.execute(() -> {
+            if (times > 0) synchronized (kept) { read.remove(lang(where[0])); }
+            for (String s : where) { List<Item> a = list(s); for (Item x : a) if (x.id.equals(id)) { main.post(() -> { if (my != turn) return; Log.i(TAG, "NP_HEAR " + x.title); wake(false); fill(s, a, id); }); return; } }
+            main.post(() -> {
+                if (my != turn) return;
+                Log.i(TAG, "NP_HEAR waits for the announcer");
+                if (times >= 20) fail(); else main.postDelayed(() -> { if (my == turn) look(my, id, where, times + 1); }, 30_000);
+            });
+        });
+    }
+
+    private void wake(boolean on) {
+        if (awake != null) { if (awake.isHeld()) awake.release(); awake = null; }
+        if (on) { awake = getSystemService(PowerManager.class).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "narrapaper:hear"); awake.acquire(11 * 60_000L); }
+    }
 
     /** The app was swiped away: a radio that is silent goes with it. */
     @Override
@@ -675,6 +750,7 @@ public class Car extends MediaBrowserService {
         turn++;
         drop();
         quiet();
+        wake(false);
         getSystemService(AudioManager.class).abandonAudioFocusRequest(focus);
         session.release();
         pool.shutdownNow();

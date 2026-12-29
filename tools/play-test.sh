@@ -12,9 +12,9 @@ tap() {
   for _ in $(seq 12); do adb shell 'rm -f /sdcard/ui.xml; uiautomator dump /sdcard/ui.xml' > /dev/null 2>&1; adb pull /sdcard/ui.xml shots/ui.xml > /dev/null 2>&1 || { sleep 1; continue; }
     at=$(python3 tools/find-button.py "$1"); if [ -n "$at" ]; then adb shell input tap $at; return 0; fi; sleep 1; done; echo "Could not find: $1"; return 1
 }
-tap "Not now"; sleep 1; tap "Listen or pause" || tap "Volume*"
+tap "Not now"; sleep 1; tap "Listen or pause"
 for _ in $(seq 10); do sleep 2; adb logcat -d | grep -q 'NP_SPEAKS' && break; done; adb logcat -d | grep -q 'NP_SPEAKS' && ok "it reads aloud" || fail "it is silent"; snap p2-reads
-grep -q 'Ads. Will be here' shots/ui.xml && fail "it shows empty places for advertisements" || ok "no empty places for advertisements"
+grep -q 'Shafaq News\|VOA News\|Global Voices' shots/ui.xml && ok "the radio names the outlet" || fail "no outlet on the radio"
 adb shell dumpsys window displays | grep -m2 -E 'cur=|mRotation='
 # The page itself must begin under the clock of the phone and end above its lower bar.
 python3 - <<'P' && ok "it keeps clear of the bars" || fail "it lies under the bars"

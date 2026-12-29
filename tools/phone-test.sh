@@ -47,6 +47,7 @@ alerts() {
   adb shell dumpsys notification --noredact | grep -q 'Breaking news alerts are on' || { echo "No notification was shown"; return 1; }
   adb shell cmd jobscheduler run -f app.narrapaper 1; for _ in $(seq 20); do adb logcat -d | grep -q 'NP_CHECK' && break; sleep 2; done
   adb logcat -d | grep NP_CHECK; adb logcat -d | grep -q 'NP_CHECK read [1-9]' || { echo "The background check read nothing"; return 1; }
+  adb logcat -d | grep 'NP_CHECK read' | grep -q 'alert: none' || adb shell dumpsys notification --noredact | grep -q '"Listen"' || { echo "The alert has no key to listen"; return 1; }
 }
 if grep -q '"alert":true' app/src/main/assets/feeds.json; then step alerts || failed=1; else echo "No outlet to watch for breaking news, so no alerts are offered."; fi
 # Pulling the left knob down makes the phone quieter.
@@ -55,16 +56,25 @@ quieter() {
   name=$1; set --; for _ in $(seq 6); do adb shell uiautomator dump /sdcard/ui.xml > /dev/null && adb pull /sdcard/ui.xml shots/ui.xml > /dev/null; set -- $(python3 tools/find-button.py "$name"); [ $# = 2 ] && break; sleep 1; done; [ $# = 2 ] || return 1
   adb shell input swipe $1 $(($2 - 60)) $1 $(($2 + 70)) 500; sleep 2; b=$(loudness); echo "The volume knob moved the phone from $a to $b"; [ "$b" -lt "$a" ]
 }
+# A press on it only clicks: it neither starts nor stops the reading.
+pressed() { was=$(adb logcat -d | grep -c NP_SPEAKS || true); tap "Volume. Turn it" && sleep 5; now=$(adb logcat -d | grep -c NP_SPEAKS || true); [ "$now" = "$was" ]; }
 loudness() { adb shell cmd media_session volume --stream 3 --get | grep -o 'volume is [0-9]*' | grep -o '[0-9]*'; }
-step quieter "Volume. Turn it, or press it to start and pause" || { echo "The volume knob did nothing"; failed=1; }
+step quieter "Volume. Turn it" || { echo "The volume knob did nothing"; failed=1; }
+pressed || { echo "A press on the volume knob started the reading"; failed=1; }
 moved() { adb logcat -d | grep -c 'NP_AT ' || true; }
 for ms in 200 400 800; do was=$(moved); adb shell input swipe 900 800 150 800 $ms; sleep 2; echo "A swipe of $ms ms moved the news $(($(moved) - was)) time(s)"; done
 snap 2-swiped
 [ "$(moved)" -gt 0 ] || { echo "Swiping did not move the news"; failed=1; }
 save() {
   tap "Read the full story" && sleep 2 && snap 2b-story || return 1
-  # The button stands at the end of the story.
-  tap "Save this story as a photo" || { for _ in $(seq 6); do adb shell input swipe 540 1700 540 400 120; done; sleep 2; tap "Save this story as a photo"; } || return 1
+  # The button stands at the end of the story. Slow swipes with a look after each: a quick one on a slow phone counts as a tap,
+  # and on the story's last lines that opens the e-mail to the developer.
+  for _ in $(seq 12); do
+    adb shell 'rm -f /sdcard/ui.xml; uiautomator dump /sdcard/ui.xml' > /dev/null 2>&1; adb pull /sdcard/ui.xml shots/ui.xml > /dev/null 2>&1 || { sleep 1; continue; }
+    [ -z "$(python3 tools/find-button.py "Save this story as a photo")" ] || break
+    adb shell input swipe 540 1500 540 700 600; sleep 1
+  done
+  tap "Save this story as a photo" || return 1
   sleep 6; snap 3-saved; adb shell input keyevent BACK; sleep 1  # only the story lies over the radio: one more would leave the app
   adb shell content query --uri content://media/external/images/media --projection _display_name:relative_path | tee shots/photos.txt
   grep -q 'NarraPaper-' shots/photos.txt || { echo "No photo was saved"; return 1; }

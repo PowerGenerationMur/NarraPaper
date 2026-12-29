@@ -38,11 +38,13 @@ def words(text):
         text = re.sub('[^\\s]*[\u0600-\u06ff\u0750-\u077f\ufb50-\ufdff\ufe70-\ufefc][^\\s]*', ' ', html.unescape(html.unescape(text)))
         return re.sub(r'\s+', ' ', text).strip()
     from arabic import figures
+    from short import expand
     text = re.sub('[\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]', '', text)
     for a, b in {'؛': '،', 'ژ': 'ج', 'گ': 'ك', 'ک': 'ك', 'چ': 'تش', 'پ': 'ب', 'ڤ': 'ف', 'ی': 'ي', 'ھ': 'ه', 'ە': 'ه', 'ێ': 'ي', 'ۆ': 'و', 'ڕ': 'ر', 'ڵ': 'ل'}.items():
         text = text.replace(a, b)
     text = text.translate(str.maketrans('٠١٢٣٤٥٦٧٨٩٫٬٪', '0123456789.,%'))
     text = re.sub(r'(?<=\d),(?=\d{3})', '', text)
+    text = expand(text)
     # News that opens with this word reports a death: "was killed", not "killed".
     text = re.sub(r'^قتل(ت?)(?= )', r'قُتِل\1', text)
     text = re.sub(r'\d{1,3}(?:\.\d{3}){2,}', lambda m: m[0].replace('.', ''), text)

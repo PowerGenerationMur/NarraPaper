@@ -12,7 +12,7 @@ MARKS = re.compile('[\u064b-\u0652\u0670\u0640]')
 # Broken plurals whose singular is feminine, and sound plurals in ات whose singular is masculine: neither shows in the word.
 FEMALE = set('''مدن دول قرى نساء ليال ليالي فرق مدارس قنابل جثث بنادق آبار أسر عوائل قطع مناطق قوائم وظائف جزر غرف لجان كتل سفن نقاط مواد طوابق رسائل عواصم حدائق
 حقائب قذائف صفحات سنين فئات نسخ جوائز شحنات قضايا خطط حصص مزارع منشآت وثائق صور شقق بؤر محطات مواقع'''.split()) - {'طوابق', 'مواقع'}
-MALE = set('''ملفات مطارات قطاعات حسابات مليارات تريليونات دولارات يوروات كيلومترات كيلوغرامات مترات لترات بلاغات صراعات نزاعات خطابات قرارات خلافات نداءات لقاءات
+MALE = set('''ملفات مطارات قطاعات حسابات مليارات تريليونات دولارات يوروات كيلومترات كيلوغرامات مترات لترات سنتيمترات مليمترات غرامات ملليغرامات ملليلترات بلاغات صراعات نزاعات خطابات قرارات خلافات نداءات لقاءات
 هواتف مخيمات معسكرات مستشفيات مؤتمرات مشروعات مسلسلات مقترحات منتخبات محركات مؤشرات مصابات ممرات مستودعات مخططات برلمانات باصات حمامات جنيهات ريالات
 إعلانات إجراءات إضرابات إنذارات إصدارات إنجازات إعدامات إيرادات أعوام'''.split())
 # After these a number is the one who acts, or is counted: عشرون, not عشرين.
@@ -123,6 +123,29 @@ SUN = 'تثدذرزسشصضطظلن'
 FRONTS = ('', 'و', 'ف', 'ب', 'ل', 'ك', 'وب', 'ول', 'فب', 'فل')
 ARTICLES = ('ال', 'لل', 'بال', 'وال', 'فال', 'كال', 'ولل', 'فلل', 'وبال', 'وكال', 'فبال')
 
+def names(file=os.path.join(os.path.dirname(os.path.abspath(__file__)), 'names.txt')):
+    out, part = {}, None
+    for line in open(file, encoding='utf-8'):
+        line = line.split('#')[0].strip()
+        if line.startswith('['):
+            part = out.setdefault(line.strip('[]'), set())
+        else:
+            part is not None and part.update(line.split())
+    return out
+
+NAMES = names()
+TITLES = set('الرئيس الوزير النائب القائد اللواء الفريق العميد العقيد المقدم الرائد النقيب الدكتور السيد السيدة الشيخ المهندس الأستاذ المحامي القاضي الجنرال السفير المدعو الشهيد الشاعر الفنان اللاعب المدرب الصحفي'.split())
+
+def people(words):
+    """Which of these words belong to the name of a person. A name that is a common word too counts only beside another name or a title."""
+    sure = [w in NAMES['أشخاص'] or w[:1] in 'ولب' and w[1:] in NAMES['أشخاص'] for w in words]
+    for k, w in enumerate(words):
+        if not sure[k] and w in NAMES['مشترك'] and (k and (sure[k - 1] or words[k - 1] in TITLES or words[k - 1] == 'عبد') or k + 1 < len(words) and (sure[k + 1] or words[k + 1] in NAMES['مشترك'] and words[k + 1] not in ('باسم', 'صباح', 'نجم', 'رياض', 'أمل', 'نور') and w not in ('باسم', 'صباح', 'نجم', 'رياض', 'أمل', 'نور', 'مدينة'))):
+            sure[k] = True
+        elif not sure[k] and k and sure[k - 1] and re.fullmatch('(ال)?[ء-ي]{3,}ي', w) and not w.startswith('ي') and w not in ('الذي', 'التي', 'الماضي', 'الحالي', 'التالي'):
+            sure[k] = True  # A family name: عبدي, الحلبوسي.
+    return sure
+
 def bare(word):
     return re.sub(f'[{MARK}]', '', word)
 
@@ -145,6 +168,8 @@ def whole(w, marks):
             out[i] = out[i].replace(SUKUN, '')
     if at and w[at] not in SUN + 'ا' and w[at - 1] == 'ل':
         out[at - 1] = SUKUN
+    if OWN.match(w):
+        out[w.index('الت') + 1] = SUKUN
     return out
 
 def dictionary(file=os.path.join(os.path.dirname(os.path.abspath(__file__)), 'pronunciation.txt')):
@@ -176,8 +201,13 @@ def known(word):
             return [(c, '') for c in front] + letters(KNOWN[word[len(front):]][0])
     return None
 
+# التقى and التزام begin with الت of their own: there is no ال, and the ل is heard.
+OWN = re.compile('^[وفبلك]?الت(ق(ى$|ت$|وا$|يا$|اء|ينا|ط|اط(?!ع))|زم|زام|حق(?![يق])|حاق|مس(?!ك)|ماس(?!ك)|هاب|هام|هب|فت(?!ي)|فات|فاف)')
+
 def article(word):
     """Where the word begins behind its ال, or 0."""
+    if OWN.match(word):
+        return 0
     for front in sorted(ARTICLES, key=len, reverse=True):
         if word.startswith(front) and len(word) > len(front) + 1:
             return len(front)
@@ -242,7 +272,9 @@ def vowels(text, first, second, doubts=None):
         said = known(w)
         if said and not any(d for _, d in mine):
             for i in range(front_of(w), len(w)):
-                if said[i][1] or i < len(w) - 1:  # Its ending depends on the sentence, unless the entry has one.
+                if i == len(w) - 1 and said[i][1] == SHADDA:  # يَفُكّ: the doubling is sure, the vowel on it comes from the sentence.
+                    marks[i] = ''.join(sorted(SHADDA + marks[i].replace(SHADDA, '').replace(SUKUN, '')))
+                elif said[i][1] or i < len(w) - 1:  # Its ending depends on the sentence, unless the entry has one.
                     marks[i] = said[i][1] or SUKUN
                     unsure = [q for q in unsure if q != i]
         at = article(w)
@@ -258,14 +290,19 @@ def vowels(text, first, second, doubts=None):
             marks[0] = ''  # The first ا of a word is not heard inside a sentence.
             unsure = [q for q in unsure if q]
         out.append((marks, unsure))
+    person = people([bare(m[0]) for m in found])
     for k, m in enumerate(found):
         marks, unsure = out[k]
         w, after = bare(m[0]), text[m.end():]
-        ends = not after.strip() or re.match('[\\s"»)]*[.،؛:!؟]', after)
+        ends = not after.strip() or re.match('[\\s"”»)]*(?:[.،,؛;:!؟?…(\\n]|[-–—]\\s)', after)
         if ends:
             marks[-1] = SHADDA if SHADDA in marks[-1] else ''
             if w[-1] == 'ا' and len(w) > 1:
                 marks[-2] = marks[-2].replace('\u064b', FATHA)
+            unsure = [q for q in unsure if q != len(w) - 1]
+        elif person[k] and not (k + 1 < len(found) and found[k + 1][0][0] == 'ا'):
+            # The announcer rests on a name and gives it no tanwin: مظلومْ عبدي.
+            marks[-1] = (SHADDA if SHADDA in marks[-1] else '') + ('' if w[-1] in 'اىويةء' else SUKUN)
             unsure = [q for q in unsure if q != len(w) - 1]
         elif k + 1 < len(found) and found[k + 1][0][0] == 'ا' and not re.search('[اىوي]$', w):
             # Two letters without a vowel can't meet: من المدينة is mina l-madina.
@@ -276,6 +313,9 @@ def vowels(text, first, second, doubts=None):
             elif marks[-1] == SUKUN or not marks[-1] and {letters(q[k])[-1][1] if letters(q[k]) else '' for q in (a, b)} == {SUKUN, KASRA}:
                 marks[-1] = KASRA
             unsure = [q for q in unsure if q != len(w) - 1 or not marks[-1]]
+        if person[k] or w in NAMES['أماكن'] or w[1:] in NAMES['أماكن']:  # No name takes a tanwin.
+            single = {'\u064b': FATHA, '\u064c': DAMMA, '\u064d': KASRA}
+            marks[-1] = ''.join(single[c] if person[k] and c in single else c for c in marks[-1] if person[k] or c not in single)
         out[k] = marks, unsure
         if doubts is not None and unsure:
             doubts.append((w, a[k], b[k]))

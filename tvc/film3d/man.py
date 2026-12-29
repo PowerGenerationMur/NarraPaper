@@ -145,6 +145,7 @@ def build(extra={}, seed=3, hair=1., beard='full', long=0.):
     hs.append(curves('hair', grow(p, nn, fl, L, 10, .30, .05, .30, HAIR[0]), HAIR[1], hm))
     if be.max() > 0:
         p, nn = seeds(be, int((42000 if beard == 'full' else 9000) * hair)); fl = np.tile([0, .15, -1.], (len(p), 1)); fl[:, 0] = np.sign(p[:, 0]) * -.15; fl -= nn * (fl * nn).sum(1)[:, None]; hs.append(curves('beard', grow(p, nn, fl, (.0085 if beard == 'full' else .011), 6, .30, .16, .2, (2600, .55)), .000075, hm))
+        if beard == 'full': p, nn = seeds(S(.033, .027, ax) * S(mz + .005, mz + .010, z) * S(mz + .024, mz + .019, z) * (y < .06), int(7000 * hair)); fl = np.tile([0, .15, -1.], (len(p), 1)); fl[:, 0] = np.sign(p[:, 0]) * -.45; fl -= nn * (fl * nn).sum(1)[:, None]; hs.append(curves('tash', grow(p, nn, fl, .0085, 6, .30, .16, .2, (900, .5)), .0001, hm))
     bx = ax - .034; br = S(.026, .018, np.abs(bx)) * S(.0062, .003, np.abs(z - (.0180 + .0055 * S(-.020, .008, bx) - .0045 * S(.012, .026, bx)))) * (y < .06); p, nn = seeds(br, int(4200)); s = np.sign(p[:, 0]); fl = np.stack([s * .95, .1 * np.ones(len(p)), .30 - 11 * (np.abs(p[:, 0] - E[0]) - .02)], 1); fl -= nn * (fl * nn).sum(1)[:, None]; fl /= np.linalg.norm(fl, axis=1)[:, None]; hs.append(curves('brows', grow(p, nn, fl, .0085, 6, .25, .06), .00006, hm))
     # lashes: along the rim of each lid
     for h in hs: h.parent = rig; h.parent_type = 'BONE'; h.parent_bone = 'head'; b = rig.data.bones['head']; h.matrix_parent_inverse = (rig.matrix_world @ b.matrix_local @ Matrix.Translation((0, b.length, 0))).inverted()

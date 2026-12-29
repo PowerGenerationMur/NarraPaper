@@ -145,6 +145,8 @@ def attempt():
     todo = json.load(open(os.path.join(HERE, 'samples.json')))
     for i, x in enumerate(todo['news'], 1):
         keep(f'news-{i}', lambda: say(x))
+    for i, x in enumerate(todo.get('written', []), 1):  # Exactly as it is written there, to compare ways of writing.
+        keep(f'written-{i}', lambda: say.one(x, True, 1))
     for i, x in enumerate(todo['breaks'], 1):
         keep(f'break-{i}', lambda: say.one(spoken(x), True, 2))
     tell_doubts(say)

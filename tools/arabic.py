@@ -130,8 +130,22 @@ def letters(word):
     return [(m[1], ''.join(sorted(m[2]))) for m in re.finditer(f'([ء-ي])([{MARK}]*)', word)]
 
 def spell(word):
-    """Written out, the doubling first. A letter without a vowel stays bare, as the announcer has always had it."""
-    return ''.join(c + ''.join(sorted(d.replace(SUKUN, ''), key=lambda q: q != SHADDA)) for c, d in word)
+    """Written out, the doubling first."""
+    return ''.join(c + ''.join(sorted(d, key=lambda q: q != SHADDA)) for c, d in word)
+
+def whole(w, marks):
+    """The marks with everything that needs no model: a fatha before ا, ى and ة, and the ل of ال. A letter that has no vowel says so with a sukun
+    (the owner heard on 29 December 2026 that the announcer reads يَمْنَعُ right and يَمنَعُ wrong), but a long vowel and what stands bare in doubt have none."""
+    out, at = list(marks), article(w)
+    for i, c in enumerate(w):
+        before = out[i - 1] if i else ''
+        if i + 1 < len(w) and w[i + 1] in 'اىة' and not out[i].replace(SHADDA, '').replace(SUKUN, '') and c not in 'اىآ' and i >= at and (SUKUN in out[i] or SHADDA in out[i]):
+            out[i] = ''.join(sorted(out[i].replace(SUKUN, '') + FATHA))
+        elif c in 'اىآ' or c == 'و' and DAMMA in before or c == 'ي' and KASRA in before:
+            out[i] = out[i].replace(SUKUN, '')
+    if at and w[at] not in SUN + 'ا' and w[at - 1] == 'ل':
+        out[at - 1] = SUKUN
+    return out
 
 def dictionary(file=os.path.join(os.path.dirname(os.path.abspath(__file__)), 'pronunciation.txt')):
     """{word: (the word with its marks, an example)}. A word written with ال there is meant only with ال."""
@@ -243,10 +257,9 @@ def vowels(text, first, second, doubts=None):
         if w[0] == 'ا' and k and not mine[0][1]:
             marks[0] = ''  # The first ا of a word is not heard inside a sentence.
             unsure = [q for q in unsure if q]
-        # An entry that ends in a written sukun is always read without an ending, and the voice is told so.
-        out.append((marks, unsure, bool(said) and said[-1][1] == SUKUN and marks[-1] == SUKUN))
+        out.append((marks, unsure))
     for k, m in enumerate(found):
-        marks, unsure, quiet = out[k]
+        marks, unsure = out[k]
         w, after = bare(m[0]), text[m.end():]
         ends = not after.strip() or re.match('[\\s"»)]*[.،؛:!؟]', after)
         if ends:
@@ -263,12 +276,13 @@ def vowels(text, first, second, doubts=None):
             elif marks[-1] == SUKUN or not marks[-1] and {letters(q[k])[-1][1] if letters(q[k]) else '' for q in (a, b)} == {SUKUN, KASRA}:
                 marks[-1] = KASRA
             unsure = [q for q in unsure if q != len(w) - 1 or not marks[-1]]
-        out[k] = marks, quiet and marks[-1] == SUKUN
+        out[k] = marks, unsure
         if doubts is not None and unsure:
             doubts.append((w, a[k], b[k]))
     parts, at = [], 0
-    for (marks, quiet), m in zip(out, found):
-        parts += [text[at:m.start()], spell([(c, d) for c, d in zip(bare(m[0]), marks)]) + (SUKUN if quiet else '')]
+    for (marks, _), m in zip(out, found):
+        w = bare(m[0])
+        parts += [text[at:m.start()], spell(zip(w, whole(w, marks)))]
         at = m.end()
     return ''.join(parts) + text[at:]
 

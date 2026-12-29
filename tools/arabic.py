@@ -143,6 +143,8 @@ def dictionary(file=os.path.join(os.path.dirname(os.path.abspath(__file__)), 'pr
     return out
 
 KNOWN = dictionary()
+# Words that are only sure beside each other, as صَدَرَ قَرارٌ.
+PHRASES = {k: KNOWN.pop(k) for k in list(KNOWN) if ' ' in k}
 
 def known(word):
     """The marks of a word from pronunciation.txt, also behind و, ف, ب, ل, ك or ال. It comes before what any model thinks."""
@@ -192,6 +194,8 @@ def settle(i, word, one, two, before):
 def vowels(text, first, second, doubts=None):
     """The text with its vowel marks. What the text itself has stays, then pronunciation.txt decides, then what both models say, then the rules of reading.
     What nobody can tell is left bare and put in doubts as (word, first model, second model). What ends a sentence is read without its ending."""
+    for plain, (said, _) in PHRASES.items():
+        text = re.sub(rf'(?<![ء-ي{MARK}]){plain}(?![ء-ي{MARK}])', said, text)
     a, b = WORD.findall(first.replace('ٱ', 'ا')), WORD.findall(second.replace('ٱ', 'ا'))
     found = list(WORD.finditer(text))
     if len(a) != len(found) or len(a) != len(b):

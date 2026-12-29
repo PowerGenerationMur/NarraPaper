@@ -7,6 +7,8 @@ FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'pronunciation.t
 
 def problem(said, example):
     """What is wrong with an entry, in the owner's words, or None."""
+    if ' ' in said:
+        return next((x for x in (problem(q, q) for q in said.split()) if x), None) or (None if arabic.bare(said) in arabic.bare(example) else 'المثال ما بيه العبارة')
     w, plain = arabic.letters(said), arabic.bare(said)
     if not said or arabic.spell(w) != arabic.spell(arabic.letters(re.sub(f'[^ء-ي{arabic.MARK}]', '', said))) or len(''.join(c + d for c, d in w)) != len(said):
         return 'اكتب كلمة وحدة عربية بحركاتها، بلا رموز أو مسافات'
@@ -36,8 +38,8 @@ def reads(said, example):
 
 def check():
     bad = 0
-    for plain, (said, example) in arabic.KNOWN.items():
-        wrong = problem(said, example) or (None if reads(said, example) else 'المذيع ما ياخذها مثل ما مكتوبة')
+    for plain, (said, example) in [*arabic.KNOWN.items(), *arabic.PHRASES.items()]:
+        wrong = problem(said, example) or (None if ' ' in said and arabic.spell(arabic.letters(said.split()[0])) in arabic.vowels(example, '', '') or ' ' not in said and reads(said, example) else 'المذيع ما ياخذها مثل ما مكتوبة')
         if wrong:
             bad += 1
             print('FAIL', said, '|', example, ':', wrong)
@@ -54,7 +56,9 @@ if __name__ == '__main__':
     lines, plain = open(FILE, encoding='utf-8').read().rstrip('\n').split('\n'), arabic.bare(said)
     kept = [x for x in lines if x.startswith('#') or arabic.bare(x.partition('|')[0].strip()) != plain]
     open(FILE, 'w', encoding='utf-8').write('\n'.join(kept + [f'{said} | {example}']) + '\n')
-    arabic.KNOWN.clear(); arabic.KNOWN.update(arabic.dictionary())
+    arabic.KNOWN.clear(); arabic.PHRASES.clear()
+    for k, v in arabic.dictionary().items():
+        (arabic.PHRASES if ' ' in k else arabic.KNOWN)[k] = v
     if check():
         open(FILE, 'w', encoding='utf-8').write('\n'.join(lines) + '\n')
         sys.exit('ما انضافت')

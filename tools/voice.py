@@ -146,7 +146,7 @@ def attempt():
     for i, x in enumerate(todo['news'], 1):
         keep(f'news-{i}', lambda: say(x))
     for i, x in enumerate(todo['breaks'], 1):
-        keep(f'break-{i}', lambda: say.one(spoken(x), True))
+        keep(f'break-{i}', lambda: say.one(spoken(x), True, 2))
     tell_doubts(say)
 
 def together(parts):

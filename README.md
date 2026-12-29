@@ -72,4 +72,4 @@ Releases are signed with the key in the `SIGNING_KEY` repository secret (a PKCS1
 
 ## Google Play
 
-The same app is built twice. `site` is the one that people download from its own address; it updates itself (`app/src/site`). `play` is for Google Play: it targets Android 16, has no permission to install anything, and leaves updates to the store (`app/src/play`, tested by `tools/play-test.sh`). Both have the same key. Every release puts the bundle `NarraPaper-play.aab` into the prerelease `play`. The privacy policy is `site/privacy.html`.
+The same app is built twice. `site` is the one that people download from its own address; it updates itself (`app/src/site`). `play` is for Google Play: it targets Android 16, has no permission to install anything, and leaves updates to the store (`app/src/play`, tested by `tools/play-test.sh`). It shows no places for advertisements, also not in its own guide pictures (`STORE=1 node tools/guide.mjs`). Both have the same key. Every release puts the bundle `NarraPaper-play.aab` into the prerelease `play`. The privacy policy is `site/privacy.html`.

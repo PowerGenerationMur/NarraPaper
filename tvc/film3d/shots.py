@@ -67,7 +67,7 @@ def B2(n):  # over his shoulder: into the phone, and a little back; behind it th
         p0 = Vector((-.25, -.40, 1.03)); p1 = Vector((-.115, -.565, .945)); p2 = Vector((-.215, -.435, 1.01)); p = p0.lerp(p1, u).lerp(p2, b) + shake(f, .003, 7, 1.7) * (1 + b); tg = (T + Vector((.02, 0, .02)) * (1 - u)).lerp(T + Vector((.10, -.3, .10)), b); shot(k, M, f, p, tg, 26 + 10 * u - 11 * b); k.data.dof.focus_distance = (p - T).length + 1.6 * ss(84, 104, f)
     M.run(f_)
 def B3(n):  # his face lit by the news
-    M, d, c, k, go = ride(n); A = cabin(c, 'y'); keyman(M, A); dof(k, .5, 2.8); k['foc'] = (0, -.63, 1.0); look(.45); area((-.16, -.95, .80), (0, -.55, 1.), .10, .5, (.8, .9, 1), c['root'])
+    M, d, c, k, go = ride(n); A = cabin(c, 'y'); keyman(M, A); dof(k, .5, 2.8); k['foc'] = (0, -.63, 1.0); look(.45); fill(c, (0, -.62, 1.0)); area((-.16, -.95, .80), (0, -.55, 1.), .10, .5, (.8, .9, 1), c['root'])
     def f_(f):
         go(f); s = shake(f, .004, 3, 1.6); A.look(-.16, .42 + .02 * math.sin(f * .2)); A.eyes(-.06 + .05 * math.sin(f * .33), .16); A.face(squint=.35, frown=.25 * ss(4, 20, f), open=.06, blink=0); blink(A, f, 17); A.hold('L', A.L, (.192, -.842, .655), (-.10, -1, .35), (-1, .05, .1)); A.hold('R', A.R, Vector((-.20, -.70, .66)) + s, (.12, -.35, 1), (.25, 1, .30)); q = f / n; shot(k, M, f, Vector((-.36 + .03 * q, -1.12 + .05 * q, .93)) + shake(f, .003, 7, 1.7), (-.05, -.58, .955), 50 + 7 * q)
     M.run(f_)

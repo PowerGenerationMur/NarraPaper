@@ -12,7 +12,7 @@ def unseal(p, key):
     with tempfile.TemporaryDirectory() as d:
         t = tarfile.open(fileobj=io.BytesIO(raw)); [open(f'{d}/{n}', 'wb').write(t.extractfile(n).read()) for n in ('f.mp4', 'names.txt')]; names = open(d + '/names.txt').read().split(); sh('ffmpeg', '-v', 'error', '-i', d + '/f.mp4', '-pix_fmt', 'rgb48be', d + '/%04d.png'); g = sorted(glob.glob(d + '/[0-9]*.png')); assert len(g) == len(names), (p, len(g), len(names)); [os.replace(a, f'{D7}/{os.path.basename(b)}') if os.stat(d).st_dev == os.stat(D7).st_dev else sh('cp', a, f'{D7}/{os.path.basename(b)}') for a, b in zip(g, names)]
     open(ok, 'w').write(''); print(os.path.basename(p), len(names), flush=True)
-OLD = ('C2_1-36.p7', 'C2_37-72.p7', 'F2_1-43.p7', 'F2_44-86.p7', 'F2_1-29.p7', 'F2_30-58.p7', 'F2_59-86.p7', 'B1_1-42.p7', 'B1_43-84.p7', 'C1_1-18.p7', 'C3_1-46.p7', 'D2_1-42.p7', 'D2_43-84.p7', 'F1_1-40.p7', 'F1_41-79.p7', 'F1_80-118.p7', 'F1_119-158.p7', 'G_1-35.p7', 'G_36-69.p7', 'G_70-104.p7')  # drawn again with finer water and light on his face
+OLD = ('C2_1-36.p7', 'C2_37-72.p7', 'F2_1-43.p7', 'F2_44-86.p7', 'F2_1-29.p7', 'F2_30-58.p7', 'F2_59-86.p7', 'B1_1-42.p7', 'B1_43-84.p7', 'C1_1-18.p7', 'C3_1-46.p7', 'B3_1-30.p7', 'D2_1-42.p7', 'D2_43-84.p7', 'F1_1-40.p7', 'F1_41-79.p7', 'F1_80-118.p7', 'F1_119-158.p7', 'G_1-35.p7', 'G_36-69.p7', 'G_70-104.p7')  # drawn again with finer water and light on his face
 def missing(): return [f'{k}-{f:04d}' for k, n in LEN.items() for f in range(1, n + 1) if not os.path.exists(f'{D7}/{k}-{f:04d}.png')]
 if sys.argv[1] == 'open':
     with ThreadPoolExecutor(3) as ex: list(ex.map(lambda p: unseal(p, sys.argv[2]), sorted(p for p in glob.glob(here + '/film3d/frames/*.p7') if os.path.basename(p) not in OLD)))

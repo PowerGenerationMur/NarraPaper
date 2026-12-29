@@ -33,6 +33,8 @@ public class Update extends JobService {
     private static final String TAG = "NarraPaper";
     private Thread work;
 
+    /** Whether this is the edition for Google Play. */
+    static final boolean STORE = false;
     /** The number of this version. */
     static int mine(Context c) {
         try { return c.getPackageManager().getPackageInfo(c.getPackageName(), 0).versionCode; } catch (PackageManager.NameNotFoundException e) { return Integer.MAX_VALUE; }
@@ -58,6 +60,9 @@ public class Update extends JobService {
     }
 
     static boolean allowed(Context c) { return c.getPackageManager().canRequestPackageInstalls(); }
+
+    /** Where the person allows it. */
+    static Intent permit(Context c) { return new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, android.net.Uri.parse("package:" + c.getPackageName())); }
 
     /** Fetches a version and hands it to Android. What becomes of it arrives at Done. A phone that is just changing its network gets two more tries. */
     static void install(Context c, int code) throws IOException {

@@ -10,6 +10,7 @@ import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
 import android.content.res.Configuration;
 import android.graphics.Bitmap;
+import android.graphics.Insets;
 import android.graphics.drawable.GradientDrawable;
 import android.media.AudioAttributes;
 import android.media.AudioFocusRequest;
@@ -29,6 +30,7 @@ import android.util.Log;
 import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.View;
+import android.view.WindowInsets;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.RenderProcessGoneDetail;
@@ -96,6 +98,8 @@ public class MainActivity extends Activity {
     private AudioFocusRequest focus;
     private String story;
     private boolean loaded;
+    /** The old radio fills the screen. */
+    private boolean whole;
     private String[] wanted;
     private final Map<String, Voice> known = new ConcurrentHashMap<>();
 
@@ -107,7 +111,9 @@ public class MainActivity extends Activity {
         web = new WebView(this);
         root = new FrameLayout(this);
         root.addView(web);
+        web.setBackgroundColor(getColor(R.color.page));
         setContentView(root);
+        if (Build.VERSION.SDK_INT >= 35 && getApplicationInfo().targetSdkVersion >= 35) edges();
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
@@ -132,7 +138,7 @@ public class MainActivity extends Activity {
         super.onStart();
         now = this;
         if (update != null) { if (failed != null) updateFailed(); else if (!installing) demand(); return; }
-        if (later || System.currentTimeMillis() - asked < 600_000) return;
+        if (Update.STORE || later || System.currentTimeMillis() - asked < 600_000) return;
         look(6);
     }
 
@@ -166,7 +172,7 @@ public class MainActivity extends Activity {
         }
         if (Update.allowed(this)) start();
         else say("نسخة جديدة من NarraPaper", "اسمح للتطبيق بتثبيت تحديثاته، ثم ارجع إلى هنا. هذا مرة واحدة فقط.", "Allow NarraPaper to install its updates, then come back here. You do this only once.",
-            "السماح  Allow", () -> open(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName()))), false);
+            "السماح  Allow", () -> open(Update.permit(this)), false);
     }
 
     private void start() {
@@ -304,6 +310,16 @@ public class MainActivity extends Activity {
         return true;
     }
 
+    /** Newer Android draws an app under the bars of the phone. The page keeps clear of them, of the camera and of the keyboard, except as the radio that fills the screen. */
+    private void edges() {
+        root.setBackgroundColor(getColor(R.color.page));
+        root.setOnApplyWindowInsetsListener((v, i) -> {
+            Insets x = i.getInsets(WindowInsets.Type.ime() | (whole ? 0 : WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout()));
+            v.setPadding(x.left, x.top, x.right, x.bottom);
+            return WindowInsets.CONSUMED;
+        });
+    }
+
     private void pause() { js("window.NP_PAUSE&&NP_PAUSE()"); }
 
     private void startVoice() {
@@ -365,6 +381,8 @@ public class MainActivity extends Activity {
     /** The old radio fills the whole screen, also beside the camera. */
     @SuppressWarnings("deprecation")
     private void fill(boolean on) {
+        whole = on;
+        root.requestApplyInsets();
         int all = View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
             | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_LAYOUT_STABLE;
         View v = getWindow().getDecorView();
@@ -580,6 +598,10 @@ public class MainActivity extends Activity {
             });
             return Car.link;
         }
+
+        /** Whether this is the edition for Google Play. */
+        @JavascriptInterface
+        public boolean store() { return Update.STORE; }
 
         /** The car's radio is speaking. */
         @JavascriptInterface

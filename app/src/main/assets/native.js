@@ -38,7 +38,7 @@ readVoices();
 const SITE = window.Native ? 'https://powergenerationmur.github.io/NarraPaper/' : '', OWN = 'https://narrapaper.pages.dev/';
 /* The app's own address also has the recordings of the last minutes (site/_worker.js). Without it the older ones do. */
 let VOICES = SITE + 'voice/';
-const KEEP_DAYS = 30, KEEP_IRAQ = 60, MAX = 2000, KEY = 'np-live';
+const KEEP_DAYS = 30, MAX = 2000, KEY = 'np-live';
 const { IRAQ, hash } = NPBreaking;
 const MIDEAST = /\bgaza|israel|palestin|west bank|lebanon|lebanese|beirut|hezbollah|syria|damascus|\biran|tehran|yemen|houthi|saudi|riyadh|qatar|kuwait|bahrain|emirates|\buae\b|\boman\b|\bjordan\b|egypt|cairo|hormuz|غزة|إسرائيل|اسرائيل|فلسطين|الضفة|لبنان|بيروت|حزب الله|سوريا|سورية|دمشق|إيران|ايران|طهران|اليمن|الحوثي|السعودية|(?<!\p{L})قطر(?!\p{L})|الكويت|البحرين|الإمارات|عمان|الأردن|(?<!\p{L})[بولف]?مصر(?!\p{L})|المصري|القاهرة|هرمز/iu;
 const waiting = {};
@@ -127,7 +127,7 @@ window.NP_LIVE = {
     if (failed === feeds.length) return edition({ ok: false });
     const before = new Set(old.keys());
     for (const s of fresh) { const o = old.get(s.id); if (o && !s.photo && o.photo) s.photo = o.photo; if (!o || o.region !== 'iraq') old.set(s.id, s); else old.set(s.id, { ...s, region: o.region }) }
-    const cut = s => Date.now() - (s.region === 'iraq' ? KEEP_IRAQ : KEEP_DAYS) * 864e5, names = new Set(every.map(f => f.name)), agreed = new Set(every.filter(f => f.agreed).map(f => f.name)), home = new Set(every.filter(f => f.alert).map(f => f.name));
+    const cut = s => Date.now() - KEEP_DAYS * 864e5, names = new Set(every.map(f => f.name)), agreed = new Set(every.filter(f => f.agreed).map(f => f.name)), home = new Set(every.filter(f => f.alert).map(f => f.name));
     const all = [...old.values()].filter(s => Date.parse(s.time) > cut(s) && names.has(s.sources[0].name)).sort((a, b) => b.time.localeCompare(a.time)).filter(s => { const k = (s.en ? 'e' : 'a') + (s.en || s.ar).h.toLowerCase().replace(/[^\p{L}\p{N}]/gu, ''); return !titles.has(k) && titles.add(k) }).slice(0, MAX);
     /* The same rule that sends the alerts decides what the page marks as breaking, who announced it, and what is not confirmed yet. */
     { const now = Date.now(), one = s => s.ar ? 'ar' : 'en', m = new Map(NPBreaking.find(all.map(s => { const lang = one(s); return { id: s.id, h: s[lang].h, lead: s[lang].body.join(' '), lang, name: s.sources[0].name, trust: !!s.sources[0].agreed, url: s.sources[0].url, time: Date.parse(s.time), home: s.region === 'iraq' && home.has(s.sources[0].name) } }), now, true).map(x => [x.id, x]));

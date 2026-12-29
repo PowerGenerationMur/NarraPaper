@@ -246,9 +246,25 @@ def settle(i, word, one, two, before):
             return SUKUN
     return None
 
+# One spelling, two words: وَقَّعَ is to sign, وَقَعَ to fall or to happen. What comes after it tells.
+PAPER = set('اتفاق اتفاقا اتفاقية اتفاقيات اتفاقات عقد عقدا عقود عقودا مذكرة مذكرتي مذكرات مرسوم مرسوما بروتوكول بروتوكولا وثيقة معاهدة'.split())
+SIGNS = PAPER | set('على قرار قرارا قانون قانونا رئيس وزير وزارة حكومة شركة طرفان جانبان بلدان مجلس هيئة عراق'.split())
+FALLS = set('في حادث حادثة حوادث انفجار انفجارات هجوم هجمات زلزال هزة اشتباك اشتباكات مشاجرة خلاف ضحية ضحايا خطأ قتلى جريمة بين قرب داخل عند أمام أسير قصف غارة صباح مساء ليلا أمس ضمن أرضا'.split())
+def sense(text):
+    def one(m):
+        after = [bare(w) for w in WORD.findall(re.split('[.،؛:!؟]', text[m.end():])[0])[:5]]
+        near = [re.sub('^(ال|لل)', '', w) for w in after]
+        if not near or near[0] in FALLS:
+            signs = False if near else None
+        else:
+            signs = True if near[0] in SIGNS or PAPER & set(near) else None
+        return m[0] if signs is None else m[1] + ('وَقَّعَ' if signs else 'وَقَعَ') + ('ت' if m[2] else '')
+    return re.sub(f'(?<![ء-ي{MARK}])([وف]?)وقع(ت?)(?![ء-ي{MARK}])', one, text)
+
 def vowels(text, first, second, doubts=None):
     """The text with its vowel marks. What the text itself has stays, then pronunciation.txt decides, then what both models say, then the rules of reading.
     What nobody can tell is left bare and put in doubts as (word, first model, second model). What ends a sentence is read without its ending."""
+    text = sense(text)
     for plain, (said, _) in PHRASES.items():
         text = re.sub(rf'(?<![ء-ي{MARK}]){plain}(?![ء-ي{MARK}])', said, text)
     a, b = WORD.findall(first.replace('ٱ', 'ا')), WORD.findall(second.replace('ٱ', 'ا'))

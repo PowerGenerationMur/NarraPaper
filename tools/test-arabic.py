@@ -87,7 +87,11 @@ for text, one, two, want in (
         print('FAIL name or end', got, '\n  wanted', want)
 from sounds import faults, lengths
 want = [lengths(w) for w in ('sajjara', 'kaːtib', 'madiːna', 'qalb', 'huna')]
-from arabic import foreign, spoken
+from arabic import foreign, sense, spoken
+for said, right in (('وقع الوزير اتفاقية', 'وَقَّعَ الوزير اتفاقية'), ('ووقعت شركة نفط الشمال عقدا', 'ووَقَّعَت شركة نفط الشمال عقدا'), ('وقع السوداني وترامب مذكرة تفاهم', 'وَقَّعَ السوداني وترامب مذكرة تفاهم'), ('وقع الحادث بعد توقيع عقد', 'وَقَعَ الحادث بعد توقيع عقد'), ('الذي وقع في بغداد', 'الذي وَقَعَ في بغداد'), ('وقعت اشتباكات', 'وَقَعَت اشتباكات'), ('ما وقع كبير', 'ما وقع كبير'), ('موقع توقع يوقع', 'موقع توقع يوقع')):
+    if sense(said) != right:
+        bad += 1
+        print('FAIL sense', sense(said))
 for said, right in (('قَالَ مَظْلُومْ عَبْدِي', 'قَالَ مَضْلُومْ عَبْدِي'), ('رَجَّحَ مَصْدَرٌ وَرَجَّحَتْ', 'رَجْجَحَ مَصْدَرٌ وَرَجْجَحَتْ'), ('يُرَجِّحُ نِظَامُ الْحِفَاظِ', 'يُرَجِّحُ نِظَامُ الْحِفَاظِ')):
     if spoken(said) != right:
         bad += 1

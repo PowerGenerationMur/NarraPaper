@@ -53,11 +53,6 @@ if [d[0] for d in doubts] != ['علم']:
     print('FAIL a word in doubt is not noted', doubts)
 import teach
 bad += teach.check()
-from dialect import spoken
-for line, want in (('وگفة زغيّرة، ونرجع نحچيلكم.', 'وگفة زغيّرة، ونرجع نحچيلكم.'), ('شكراً لكمُ', 'شكرا لكم.')):
-    if spoken(line) != want:
-        bad += 1
-        print('FAIL dialect', spoken(line))
 from sounds import faults, lengths
 want = [lengths(w) for w in ('sajjara', 'kaːtib', 'madiːna', 'qalb', 'huna')]
 def heard(text, quick=()):

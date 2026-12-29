@@ -89,9 +89,9 @@ def arabic():
     first, second, ear, owner = CATTEncoderDecoder(), CATTEncoderOnly(), Listener(), Owner(voice)
     # Other readings than in the last run, in case none of those was good enough.
     seeds = [int(os.environ.get('GITHUB_RUN_NUMBER', 0)) * 10 + i for i in range(1, 5)]
-    def one(x, spoken=False, tries=4):
+    def one(x, written=False, tries=4):
         letters, best, began = len(x), None, time.time()
-        if not spoken:  # The speech of Baghdad has no endings, and the models know only the written language.
+        if not written:
             x = vowels(x, first.do_tashkeel(x, verbose=False), second.do_tashkeel(x, verbose=False), say.doubts)
         for seed in seeds[:tries]:
             torch.manual_seed(seed)
@@ -99,15 +99,14 @@ def arabic():
             pace = letters / (len(a) / RATE)
             # A pace no announcer has means that words were lost or repeated.
             heard = ear.hear(a, RATE)
-            text = x.replace('چ', 'تش') if spoken else x
-            wrong = ear.wrong(text, a, RATE, heard) + (0 if letters < 20 or 7 < pace < 19 else 1)
-            missed = [] if spoken else ear.words(text, a, RATE, heard)
+            wrong = ear.wrong(x, a, RATE, heard) + (0 if letters < 20 or 7 < pace < 19 else 1)
+            missed = ear.words(x, a, RATE, heard)
             like, his = owner.like(a, RATE)
             print(f'{letters} letters, {pace:.0f} a second, {wrong:.0%} of the sounds differ, {like} the owner{"" if his else ": NOT THE VOICE"}, after {(time.time() - began) / len(a) * RATE:.0f} times its length', flush=True)
             if missed:
                 print('  not sure of', ' '.join(f'{w} ({what})' for w, what in missed), flush=True)
             # The words he may have missed choose between readings that are good enough. They never make one bad: the listener errs too.
-            if his and wrong < (1 if spoken else WORST) and (best is None or wrong + .03 * len(missed) < best[0]):
+            if his and wrong < WORST and (best is None or wrong + .03 * len(missed) < best[0]):
                 best = wrong + .03 * len(missed), a, wrong
             if best and best[2] < GOOD:
                 break
@@ -129,9 +128,8 @@ def tell_doubts(say):
         print(f'DOUBT {n} {w}: {a} / {b}')
 
 def attempt():
-    """Samples for the owner's ear, published nowhere: news, and breaks in the speech of Baghdad."""
+    """Samples for the owner's ear, published nowhere."""
     import base64
-    from dialect import spoken
     say, began, took = arabic(), time.time(), {}
     def keep(name, make):
         t = time.time()
@@ -147,8 +145,6 @@ def attempt():
         keep(f'news-{i}', lambda: say(x))
     for i, x in enumerate(todo.get('written', []), 1):  # Exactly as it is written there, to compare ways of writing.
         keep(f'written-{i}', lambda: say.one(x, True, 1))
-    for i, x in enumerate(todo['breaks'], 1):
-        keep(f'break-{i}', lambda: say.one(spoken(x), True, 2))
     tell_doubts(say)
 
 def together(parts):

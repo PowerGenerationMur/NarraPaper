@@ -81,7 +81,7 @@ def arabic():
     print(re.search('model name.*', open('/proc/cpuinfo').read())[0], torch.get_num_threads(), flush=True)
     vox = VoxCPM.from_pretrained(snapshot_download(MODEL[0], revision=MODEL[1]), load_denoiser=False, optimize=False, device='cpu')
     from catt_tashkeel import CATTEncoderDecoder, CATTEncoderOnly
-    from arabic import foreign, vowels
+    from arabic import foreign, spoken, vowels
     from listen import Listener
     from owner import Owner
     if hashlib.sha256(open(os.path.join(HERE, 'announcer.sealed'), 'rb').read()).hexdigest() != LOCK:
@@ -97,7 +97,7 @@ def arabic():
             x = foreign(vowels(x, first.do_tashkeel(x, verbose=False), second.do_tashkeel(x, verbose=False), say.doubts))
         for seed in seeds[:tries]:
             torch.manual_seed(seed)
-            a = tidy(vox.generate(text=x, reference_wav_path=voice))
+            a = tidy(vox.generate(text=x if written else spoken(x), reference_wav_path=voice))
             pace = letters / (len(a) / RATE)
             # A pace no announcer has means that words were lost or repeated.
             heard = ear.hear(a, RATE)

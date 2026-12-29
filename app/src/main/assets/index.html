@@ -126,7 +126,7 @@ h1{position:relative;flex:none;font-size:21px;line-height:1}h1 button{display:bl
 #adv{border-radius:14px;overflow:hidden;border:4px solid;border-color:#e7c587 #a87a3b #7d5524 #c79a55;background:#2a1208;display:grid;box-shadow:0 0 calc(4px + 26px*var(--g,0)) #ffb347}#adv>*{width:100%;height:100%;object-fit:cover;min-height:0}#adv .adx{color:#e6c48c;border:0;border-radius:0;flex-direction:column;font-size:17px;gap:12px;background:radial-gradient(ellipse at 50% 40%,#6d3a17,#2a1208)}#adv .adx svg{width:42px;height:42px}#adv .own{object-fit:contain;padding:14px}
 #adt{border-radius:14px;border:4px solid;border-color:#e7c587 #a87a3b #7d5524 #c79a55;overflow:hidden;display:flex;flex-direction:column;justify-content:center;gap:clamp(6px,1.6vh,14px);padding:10px 18px;color:#2a1508;background:linear-gradient(168deg,#ffffff48,#ffffff12 24%,#0000 25%),radial-gradient(ellipse at 50% 40%,#fff0c4,#ffc862 55%,#e58e2c)}
 #adt .rq::before{background:#e3230f;box-shadow:0 0 8px #ff3b1c}#adt .rq span:first-child{flex:1}#left{font-variant-numeric:tabular-nums}#adt h2{font:700 clamp(18px,min(4.6vh,5.6vw),27px)/1.35 var(--f)}#ad[lang=ar] #adt h2{line-height:1.6}#adt h2 span{border-radius:5px;padding:0 .1em;margin:0 -.1em}#adt h2 .now{background:#7a1c0c;color:#fff3d6}
-#adt>i{flex:none;height:5px;border-radius:3px;background:#2a150833;overflow:hidden}#adt>i::after{content:"";display:block;height:100%;background:#8a1f0e;transform-origin:0 0;transform:scaleX(var(--p,0));transition:transform .25s linear}#ad[dir=rtl] #adt>i::after{transform-origin:100% 0}#adt .go{align-self:center;background:#7a1c0c;color:#fff3d6;padding-inline:28px}
+#adt>i{flex:none;height:5px;border-radius:3px;background:#2a150833;overflow:hidden}#adt>i::after{content:"";display:block;height:100%;background:#8a1f0e;transform-origin:0 0;transform:scaleX(var(--p,0));transition:transform .25s linear}#ad[dir=rtl] #adt>i::after{transform-origin:100% 0}
 #ad.page #adv{border-radius:0;border-width:0 0 4px}#ad.page #adt{border:0;border-radius:0;justify-content:flex-start;padding:16px max(16px,calc(50vw - 344px));color:var(--ink);background:var(--bg)}#ad.page .rq{color:var(--acc)}#ad.page #adt h2 .now{background:var(--acc);color:var(--onacc)}#ad.page #adt>i{background:var(--soft)}#ad.page #adt>i::after{background:var(--acc)}
 /* the welcome: an old radio that lights up with its music */
 #hello{position:fixed;inset:0;z-index:70;overflow:hidden;display:grid;place-items:center;touch-action:none;user-select:none;-webkit-user-select:none;color:#ffd48a;background:radial-gradient(ellipse at 50% 46%,#3a1c0bd0,#0d0502f2 72%),var(--wood) center/cover #1a0d06;transition:opacity .55s}#hello canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}#hr{position:relative;width:min(74vw,50vh,400px);aspect-ratio:320/420;transition:transform .6s var(--ease)}#hr>svg{width:100%;height:100%;overflow:visible;stroke-width:0}
@@ -319,14 +319,14 @@ function announce(a,w0,b,c,my){return new Promise((ok,no)=>{const fs=times(c);
   if(!begun||T<from-.3)return;if(b<lines.length&&T>=c.t[b]-.12){au.onpause=null;au.pause();return stop(ok)}
   let i=b-1;while(i>a&&T<c.t[i])i--;const x=fs[i].findLast(x=>x.at<=T+.04)||fs[i][0];if(x&&(i>a||x.w>=w0)&&(x.s!==sent||x.w!==word||!$('words').querySelector('.now')))lit(x.s,x.w)},80);
  level();if(au.src===new URL(src,location.href).href&&au.readyState>0&&!au.error)seek();else{au.onloadedmetadata=seek;au.src=src}au.defaultPlaybackRate=au.playbackRate=rate;
- au.play().then(()=>{if(my!==run)return;console.log(`NP_SPEAKS ${L} with the announcer`)},e=>{if(my===run)stop(no,Error(e.name==='AbortError'?'paused':'no recording'))})})}
+ au.play().then(()=>{if(my!==run)return;console.log(`NP_SPEAKS ${L} with the announcer`)},e=>{if(my===run)stop(no,Error(/^(Abort|NotAllowed)Error$/.test(e.name)?'paused':'no recording'))})})}
 
 /* How strong eight bands of the music are, twenty times a second (tools/break-music.py makes both). The lights follow it. */
 const MUSIC='7910015687304477753044675430656744404977373549891646498835363999251528991714799926028787150275651402644415355878135438971452367504304654353155448658956774578355535761544246514432897578126983662159836411589242119986991187668810964486207622641056405520657055204382552051846535406343972043448532355463302557712013455053778740549776403596642045845220469476104892871046928510467273003552650597398904951787049306650381064498600555864024337431355452213443401224363003535430027455110254531213425502498366033873441448624214274134134525581323335613214154122051329921766898017556890163456700633456125567351588893428687715194766141845550246465602563434024536550043244300424656042064550500565603004554790184469901934577018344650182235302723636057568351754662416434514164244075728780556165704650455045503340855345708371346061803450506024458450257978343899591267873802778627036764271265542622676424325542232347822202556121035352221134722232125212324372114034521141333210332352004323320041011210201012100000021100000212000002131100022431000225320002352300023421000234120002441200014301000142000001410100014120000140200001400000013000000130100000201000002000000021000000110000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000',MSEC=8.2,band=(T,b)=>{const x=T*20,i=Math.floor(x),v=k=>+(MUSIC[k*8+b]||0);return T<0?0:(v(i)+(v(i+1)-v(i))*(x-i))/9},beat=T=>(band(T,0)+band(T,1)+band(T,4)+band(T,6))/4;
 /* A short break after every few stories: the announcer says so, some music or somebody's advertisement, and he is back. What is played and shown comes from the site (web/breaks), so a new advertisement needs no new version of the app.
-   Nobody passes it: each story that begins counts, however the listener came to it; the break plays at its own speed over the whole app; and one that is left halfway starts again before the next story.
-   An app that was just opened never begins with one: the stories are counted from its opening. */
-let br=null,brk=null,since=0,told='';
+   Nobody passes it: each story that begins counts, however the listener came to it; the break plays at its own speed over the whole app, without a key; when the listener leaves the app it waits, and goes on by itself when they are back. One that is cut short starts again before the next story, also after the app was closed.
+   Otherwise an app that was just opened never begins with one: the stories are counted from its opening. */
+let br=null,brk=null,since=Date.now()-mem.get('cut',0)<18e5?99:0,told='';
 const due=()=>{const id=q[at];if(id!==told){told=id;since++}return !!au&&!!br?.[L]?.length&&since>(br.every||5)};
 const shield=on=>{for(const x of document.body.children)if(x!==$('ad')&&x.tagName!=='SCRIPT')x.inert=on;if(!on)solo()};
 /* The break takes the places of the story: its picture, and its words. */
@@ -335,23 +335,24 @@ function seat(){const e=$('ad');if(e.hidden)return;const R=x=>x.getBoundingClien
 addEventListener('resize',seat);
 function over(){brk=null;$('ad').hidden=true;shield(false)}
 /* One part of the break. A part that can't be loaded still takes its time, if it is the advertisement. */
-function piece(p,my,from,all,main){return new Promise(ok=>{let last=-1,seen=performance.now(),wait=0;
- const end=x=>{clearInterval(timer);au.onended=au.onerror=au.onpause=au.onloadedmetadata=null;ok(x)},lost=()=>{if(!main)return end(true);au.onended=au.onerror=au.onpause=null;wait=performance.now()},hold=()=>{if(brk)$('ad').querySelector('.go').hidden=false};
- brk.go=()=>{$('ad').querySelector('.go').hidden=true;seen=performance.now();if(!wait&&au.paused)au.play().catch(hold)};
- au.onended=()=>end(true);au.onerror=lost;au.onpause=()=>{if(my===run&&!au.ended&&au.currentTime>0)hold()};
+function piece(p,my,from,all,main){return new Promise(ok=>{let last=-1,seen=performance.now(),wait=false,W=0,then=seen,held=false,tried=0;
+ const end=x=>{clearInterval(timer);au.onended=au.onerror=au.onpause=au.onloadedmetadata=null;ok(x)},lost=()=>{if(!main)return end(true);au.onended=au.onerror=null;wait=true},still=T=>{W=T;lost()},again=()=>{tried=seen=performance.now();au.play().catch(e=>{if(my===run&&e.name==='NotAllowedError'&&!document.hidden){if(main)still(au.currentTime);else end(true)}})};
+ brk.go=()=>{held=false;if(!wait&&au.paused)again()};brk.hold=()=>{held=true;au.pause()};
+ au.onended=()=>end(true);au.onerror=lost;
  const show=T=>{$('ad').style.setProperty('--p',Math.min(1,(from+T)/all));$('left').textContent=t.left(Math.max(1,Math.ceil(all-from-T)));$('ad').style.setProperty('--g',p===br.music?beat(T):0);
   if(p.say){const w=[...$('adt').querySelectorAll('h2 span')],n=w.reduce((a,x)=>a+x.textContent.length+1,0);let c=T/(p.sec||5)*n*1.06,k=0;while(k<w.length-1&&(c-=w[k].textContent.length+1)>0)k++;if(!w[k].classList.contains('now')){w.forEach(x=>x.classList.remove('now'));w[k].classList.add('now')}}else $('adt').querySelector('.now')?.classList.remove('now')};
- clearInterval(timer);timer=setInterval(()=>{if(my!==run)return end(false);if(wait){const T=(performance.now()-wait)/1000;show(T);if(T>=(p.sec||5))end(true);return}
+ clearInterval(timer);timer=setInterval(()=>{if(my!==run)return end(false);const n=performance.now(),d=Math.min(.3,(n-then)/1000);then=n;if(document.hidden)return;if(wait){if(!held)W+=d;show(W);if(W>=(p.sec||5))end(true);return}
+  if(au.paused&&!au.ended&&!held&&last>=0&&n-tried>1500)again();
   let T=au.currentTime;if(last>=0&&T-last>4){au.currentTime=T=last}if(au.playbackRate!==1)au.playbackRate=1;if(T!==last){last=T;seen=performance.now();show(T)}else if(!au.paused&&performance.now()-seen>8000)lost()},100);
- level();au.src=LIVE.breakUrl(p.src);au.defaultPlaybackRate=au.playbackRate=1;au.play().catch(e=>{if(my!==run||e.name==='AbortError')return;if(e.name==='NotAllowedError')hold();else lost()})})}
+ level();au.src=LIVE.breakUrl(p.src);au.defaultPlaybackRate=au.playbackRate=1;tried=performance.now();au.play().catch(e=>{if(my===run&&e.name!=='AbortError')lost()})})}
 /* False when the break was cut short, for example because the app was closed. */
 async function interlude(){const x=br[L];hush();const my=run,n=+mem.get('breaks',0)||0,b=x[n%x.length],ads=(br.ads||[]).filter(a=>(!a.lang||a.lang===L)&&!(Date.parse(a.until)<Date.now())),ad=ads[n%(ads.length||1)],main=ad||br.music,parts=[b.open,main,b.back].filter(Boolean),sum=parts.reduce((s,p)=>s+(p.sec||5),0),e=$('ad');
- brk={go(){},say:b.open.say};awake(true,true);set('play');toast();e.dir=L==='ar'?'rtl':'ltr';e.lang=L;e.style.setProperty('--p',0);
+ brk={go(){},hold(){},say:b.open.say};awake(true,true);set('play');toast();e.dir=L==='ar'?'rtl':'ltr';e.lang=L;e.style.setProperty('--p',0);
  const see=ad?.video?`<video src="${esc(LIVE.breakUrl(ad.video))}" muted autoplay loop playsinline></video>`:ad?.image?`<img src="${esc(LIVE.breakUrl(ad.image))}" alt="${esc(ad.name)}">`:ad?`<div class="adx"><span>${esc(ad.name)}</span></div>`:STORE?'<img class="own" src="logo.svg" alt="NarraPaper">':AD('');
- e.innerHTML=`<div id="adv">${okUrl(ad?.url)?`<a href="${esc(ad.url)}" target="_blank" rel="noopener sponsored">${see}</a>`:see}</div><div id="adt"><p class="rq"><span>${t.brk}</span><span id="left"></span></p><h2>${b.open.say.split(/\s+/).map(w=>`<span>${esc(w)}</span>`).join(' ')}</h2><i></i><button class="go" hidden>${t.cont}</button></div>`;e.querySelector('.go').onclick=()=>brk?.go();
+ e.innerHTML=`<div id="adv">${okUrl(ad?.url)?`<a href="${esc(ad.url)}" target="_blank" rel="noopener sponsored">${see}</a>`:see}</div><div id="adt"><p class="rq"><span>${t.brk}</span><span id="left"></span></p><h2>${b.open.say.split(/\s+/).map(w=>`<span>${esc(w)}</span>`).join(' ')}</h2><i></i></div>`;e.onclick=()=>brk?.go();mem.set('cut',Date.now());
  onAir(null);e.hidden=false;if(full)$('page').scrollTop=0;seat();shield(true);console.log('NP_BREAK '+(ad?.name||'music'));
  let sum0=0;for(const p of parts){if(!await piece(p,my,sum0,sum,p===main)||my!==run)return false;sum0+=p.sec||5}
- since=1;mem.set('breaks',n+1);over();console.log('NP_BREAK_OVER');return true}
+ since=1;mem.set('cut',0);mem.set('breaks',n+1);over();console.log('NP_BREAK_OVER');return true}
 
 /* ---------- the page about the app: a tap on its name ---------- */
 let infoAt='app';
@@ -430,7 +431,7 @@ const MS=window.Native||!window.MediaMetadata?null:navigator.mediaSession;
 function onAir(s){if(!MS)return;try{const pic=s?.photo&&(LIVE?.small?.(s.photo.url)||s.photo.url),ic=n=>({src:new URL(`icon-${n}.png`,location.href).href,sizes:`${n}x${n}`,type:'image/png'});
  MS.metadata=new MediaMetadata({title:s?s[L].h:t.brk,artist:s?t.tabs[sec(s)]||'NarraPaper':'NarraPaper',album:'NarraPaper',artwork:pic&&okUrl(new URL(pic,location.href).href)?[{src:new URL(pic,location.href).href}]:[ic(512),ic(192)]});
  const on=(k,f)=>{try{MS.setActionHandler(k,f)}catch{}},step=d=>()=>{const n=at+d;if(n>=0&&n<q.length)turn(d).then(()=>play(d>0))};
- on('play',()=>{if(brk)brk.go();else if(mode!=='play')$('yes').onclick()});on('pause',()=>{if(brk)au.pause();else if(mode==='play')$('yes').onclick()});on('nexttrack',s?step(1):null);on('previoustrack',s?step(-1):null);on('seekforward',null);on('seekbackward',null)}catch(e){console.log('NP_AIR '+e.message)}}
+ on('play',()=>{if(brk)brk.go();else if(mode!=='play')$('yes').onclick()});on('pause',()=>{if(brk)brk.hold();else if(mode==='play')$('yes').onclick()});on('nexttrack',s?step(1):null);on('previoustrack',s?step(-1):null);on('seekforward',null);on('seekbackward',null)}catch(e){console.log('NP_AIR '+e.message)}}
 /* The radio in the car (Car.java) and this page are one: while the app is on the screen the page plays, the car shows the same story at the same second, and its keys arrive here. */
 let car=0,carN=0,carSig='',carQ=null,carOld={},carHeld=false,carBusy=false;
 /* The stories around this one that have a recording, for the car's own list. */
@@ -459,7 +460,7 @@ function carOpen(x){const f=()=>ed.stories.find(s=>s[x.lang]&&(s.id===x.id||s[x.
  console.log(`NP_KEY opened ${s.id} at ${x.pos||0}`);if(x.play!==false)play(true);else set('pause')}finally{carBusy=false}})();return true}
 window.NP_KEY=(k,x)=>{if(!ed||!ids)return false;hi?.(true);unmusic();console.log('NP_KEY '+k);
  /* Nobody passes the break, in the car neither. */
- if(brk){if(k==='play')brk.go();else if(k==='pause')au.pause();return true}
+ if(brk){if(k==='play')brk.go();else if(k==='pause')brk.hold();return true}
  if(k==='take'||k==='story')return carOpen(x);
  const begun=()=>{if(!opened()){if(!ids.length)return false;openStory(ids,ix,'still')}return true},p=reading();
  if(k==='pause'){if(p){hush();set('pause')}return true}

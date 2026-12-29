@@ -33,6 +33,8 @@ public class Update extends JobService {
     private static final String TAG = "NarraPaper";
     private Thread work;
 
+    /** Whether this is the edition for Google Play. */
+    static final boolean STORE = false;
     /** The number of this version. */
     static int mine(Context c) {
         try { return c.getPackageManager().getPackageInfo(c.getPackageName(), 0).versionCode; } catch (PackageManager.NameNotFoundException e) { return Integer.MAX_VALUE; }

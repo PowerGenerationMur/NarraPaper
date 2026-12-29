@@ -7,6 +7,7 @@ import android.content.pm.PackageManager;
 /** The edition for Google Play: the store keeps it up to date, so it neither looks for a new version nor installs anything. */
 final class Update {
     private Update() { }
+    static final boolean STORE = true;
     static int mine(Context c) {
         try { return c.getPackageManager().getPackageInfo(c.getPackageName(), 0).versionCode; } catch (PackageManager.NameNotFoundException e) { return 0; }
     }

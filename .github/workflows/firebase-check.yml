@@ -1,0 +1,11 @@
+name: Look whether the Firebase key works
+on: { push: { branches: [claude/firebase-check] } }
+permissions: { contents: read }
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: node tools/firebase-check.mjs
+        env: { KEY: "${{ secrets.FIREBASE_KEY }}" }

@@ -233,6 +233,8 @@ def settle(i, word, one, two, before):
         return None if (SHADDA in one) != (SHADDA in two) else ''.join(sorted(FATHA + keep))
     if i == 0 and word[0] == 'إ':
         return KASRA
+    if word[i] == 'أ' and not (one and two):  # One of the models leaves the vowel of أ out where it is plain: أنْدِيَة beside أَنْدِيَة.
+        return one or two
     if last and before:  # The words before it decide its ending, when one of the models heard that too.
         for these, mark in ((GENITIVE, KASRA), (ACCUSATIVE, FATHA)):
             # With and without tanwin is a question of meaning, and names may take neither: those stay open.

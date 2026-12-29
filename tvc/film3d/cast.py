@@ -7,7 +7,7 @@ def young(car, **kw):
     A = Actor(**{**YOUNG, **kw}); place(A, car, (0, -.53, .30), .46); A.sit(knee=.95, hip=1.25); A.rots('spine02', [((1, 0, 0), .10)]); A.rots('spine01', [((1, 0, 0), .10)]); A.look(0, .22)
     A.L = A.reach('L', 'hL', car['root'], (.7, -.45, -.3)); A.R = A.reach('R', 'hR', car['root'], (-.7, -.4, -.3))
     A.hold('L', A.L, (.192, -.842, .655), (-.10, -1, .35), (-1, .05, .1)); A.curl('L', [(.9, 1.2, .8)] * 4, (.2, .35, .3))
-    A.hold('R', A.R, (-.20, -.70, .70), (.12, -.35, 1), (.25, 1, .30)); A.curl('R', [(.42, .55, .4), (.40, .5, .4), (.42, .5, .4), (.5, .6, .4)], (.1, .3, .3)); return A
+    A.hold('R', A.R, (-.20, -.70, .70), (.12, -.35, 1), (.25, 1, .30)); A.curl('R', [(-.08, -.02, .0), (-.10, -.04, .0), (-.08, -.02, .0), (-.02, .05, .0)], (.1, .55, .6)); return A
 def older(car, **kw):
     w = car['wheel']; A = Actor(**{**OLDER, **kw}); A.root.scale = (.96,) * 3; place(A, car, (w.x, -.27, .565), .20); A.sit(knee=1.25, hip=1.35); A.rots('spine01', [((1, 0, 0), .10)]); A.look(0, .10)
     A.L = A.reach('L', 'hL', car['root'], (1.0, -.1, .2)); A.R = A.reach('R', 'hR', car['root'], (-.3, -.1, .2))
@@ -28,7 +28,7 @@ def cloth(who):
     if who == 'o':  # a fine stripe of the seventies
         s_ = n.math('GREATER_THAN', n.math('SINE', n.math('MULTIPLY', X.outputs[0], 420.)), .86); c = n.mix(n.math('MULTIPLY', s_, .8), c, (.72, .50, .24))
     b = n('ShaderNodeBump', {'Height': n.math('SUBTRACT', n.math('MULTIPLY', h, .4), seam), 'Strength': .5, 'Distance': .0012}); n.t.links.new(n('ShaderNodeBsdfPrincipled', {'Base Color': c, 'Roughness': .85, 'Sheen Weight': .25, 'Normal': b.outputs[0], 'Subsurface Weight': .05, 'Subsurface Radius': (.01, .01, .01)}).outputs[0], o.inputs[0]); return m
-def in_hand(A, S_, t, thing, along=.118, off=.021, side=.0, turn=0.):
+def in_hand(A, S_, t, thing, along=.112, off=.029, side=.0, turn=0.):
     """lay the phone in the palm: the screen looks out of the palm"""
     f, n, _ = A.h[S_]; i = A.B[f'wrist.{S_}'].matrix_local.to_3x3().inverted(); f, n = i @ f, i @ n; x = f.cross(n); M = Matrix((x, f, n)).transposed() @ Euler((0, 0, turn)).to_matrix(); thing.parent = t; thing.rotation_mode = 'QUATERNION'; thing.rotation_quaternion = M.to_quaternion(); thing.location = f * along + n * off + x * side
 def trousers(A, col=(.018, .022, .035)):

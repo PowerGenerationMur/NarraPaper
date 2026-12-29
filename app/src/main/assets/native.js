@@ -144,4 +144,13 @@ window.NP_LIVE = {
   /* Feeds without pictures: look the picture up on the story's own page when its card comes near. */
   photos(stories, show) { for (const s of stories) { if (looked.has(s.id) || s.sources[0].bare || s.sources[0].open) continue; looked.add(s.id); head(s.sources[0].url).then(h => { const m = h.match(/<meta[^>]+property=["']og:image["'][^>]*content=["']([^"']+)/i) || h.match(/<meta[^>]+content=["']([^"']+)["'][^>]*property=["']og:image["']/i), u = m && https(m[1].replace(/&amp;/g, '&')); if (u) { s.photo = { url: u, credit: s.sources[0].name }; store(box); show(s) } }).catch(() => { }) } }
 };
+/* The first time each day that the app is open, one is added to that day's number (site/_worker.js). Nothing about the phone or the person is sent: only android, iphone or web. The day is remembered here. */
+const tally = () => {
+  const day = new Date(Date.now() + 108e5).toISOString().slice(0, 10), ios = /iPhone|iPad|iPod/.test(navigator.userAgent), test = !window.Native && !/^narrapaper\.pages\.dev$|\.github\.io$/.test(location.hostname);
+  if ((test && !window.NP_TALLY) || document.hidden || !navigator.onLine || tally.busy) return;
+  try { if (localStorage.getItem('np-day') === day) return } catch { return }
+  tally.busy = true;
+  fetch((window.NP_TALLY || OWN) + 'count?on=' + (ios ? 'iphone' : window.Native ? 'android' : 'web'), { method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer' }).then(r => { if (r.ok) localStorage.setItem('np-day', day) }).catch(() => { }).finally(() => { tally.busy = false });
+};
+setTimeout(tally, 4000); document.addEventListener('visibilitychange', tally); addEventListener('online', tally);
 }

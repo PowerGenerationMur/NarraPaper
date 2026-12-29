@@ -9,7 +9,13 @@ const api = async (path, body, method = body ? 'POST' : 'GET') => {
 const accounts = await api('accounts'); if (accounts.length !== 1) throw Error(`the token reaches ${accounts.length} accounts, and must reach one`);
 const at = `accounts/${accounts[0].id}/`; console.log('::add-mask::' + accounts[0].id);
 const title = NAME + '-phones', box = (await api(at + 'storage/kv/namespaces?per_page=100')).find(x => x.title === title) || await api(at + 'storage/kv/namespaces', { title });
-const settings = { compatibility_date: '2026-12-01', kv_namespaces: { PHONES: { namespace_id: box.id } } }, deployment_configs = { production: settings, preview: settings };
+// The daily numbers. A token without "D1: Edit" still puts the site there, only without them.
+let days = null; try {
+  days = (await api(at + 'd1/database?per_page=100')).find(x => x.name === NAME + '-counts') || await api(at + 'd1/database', { name: NAME + '-counts' });
+  await api(at + `d1/database/${days.uuid}/query`, { sql: 'CREATE TABLE IF NOT EXISTS days (day TEXT NOT NULL, kind TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (day, kind)) WITHOUT ROWID' });
+} catch (e) { days = null; console.log('::warning::No daily numbers: add "D1: Edit" to the Cloudflare token. ' + e.message) }
+const secret = process.env.NUMBERS_PASSWORD; if (!secret) console.log('::notice::The page with the numbers needs the secret NUMBERS_PASSWORD.');
+const settings = { compatibility_date: '2026-12-01', kv_namespaces: { PHONES: { namespace_id: box.id } }, ...(days && { d1_databases: { COUNTS: { id: days.uuid } } }), ...(secret && { env_vars: { NUMBERS_PASSWORD: { type: 'secret_text', value: secret } } }) }, deployment_configs = { production: settings, preview: settings };
 const there = await api(at + 'pages/projects/' + NAME).catch(e => { if (e.status !== 404) throw e; return null });
 const project = there ? await api(at + 'pages/projects/' + NAME, { deployment_configs }, 'PATCH') : await api(at + 'pages/projects', { name: NAME, production_branch: 'main', deployment_configs });
 execFileSync('npx', ['--yes', 'wrangler@4.177.0', 'pages', 'deploy', 'site', '--project-name=' + NAME, '--branch=main', '--commit-dirty=true'], { stdio: 'inherit', env: { ...process.env, CLOUDFLARE_ACCOUNT_ID: accounts[0].id } });

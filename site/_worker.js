@@ -24,10 +24,35 @@ async function phones(q, box) {
   await box.put('phone ' + x.id, '', { metadata: { code: x.code } }); if (kept) await write({ ...kept.codes, [x.id]: x.code }); return json({ ok: true });
 }
 
+// How many phones opened the app on each day in Baghdad. Only the day, the kind of phone and a number are kept: no address, no mark of a phone, no time.
+const ON = ['android', 'iphone', 'web'], today = () => new Date(Date.now() + 108e5).toISOString().slice(0, 10);
+async function count(q, url, days) {
+  const cors = { 'access-control-allow-origin': '*', 'cache-control': 'no-store' }, on = url.searchParams.get('on');
+  if (q.method !== 'POST') return new Response('', { status: 405, headers: cors });
+  if (!ON.includes(on)) return new Response('', { status: 400, headers: cors });
+  if (!days) return new Response('', { status: 503, headers: cors });
+  try { await days.prepare('INSERT INTO days (day, kind, n) VALUES (?1, ?2, 1) ON CONFLICT (day, kind) DO UPDATE SET n = n + 1').bind(today(), on).run() } catch { return new Response('', { status: 503, headers: cors }) }
+  return new Response(null, { status: 204, headers: cors });
+}
+const print = async x => new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(x)));
+// The numbers, for the owner alone. Without a password on the site there is no such page.
+async function numbers(q, env) {
+  if (!env.NUMBERS_PASSWORD || !env.COUNTS) return new Response('Not found', { status: 404 });
+  let said = ''; try { said = new TextDecoder().decode(Uint8Array.from(atob((q.headers.get('authorization') || '').replace(/^Basic /, '')), c => c.charCodeAt(0))).replace(/^[^:]*:/, '') } catch { }
+  const [a, b] = await Promise.all([print(said), print(env.NUMBERS_PASSWORD)]); let off = 0; for (let i = 0; i < 32; i++) off |= a[i] ^ b[i];
+  if (off) return new Response('NarraPaper', { status: 401, headers: { 'www-authenticate': 'Basic realm="NarraPaper", charset="UTF-8"', 'cache-control': 'no-store' } });
+  const { results } = await env.COUNTS.prepare('SELECT day, kind, n FROM days WHERE day > ?1 ORDER BY day DESC').bind(new Date(Date.now() + 108e5 - 30 * 864e5).toISOString().slice(0, 10)).all(), by = {};
+  for (const r of results) (by[r.day] ??= {})[r.kind] = r.n;
+  const sum = x => ON.reduce((s, k) => s + (x[k] || 0), 0), rows = Array.from({ length: 30 }, (_, i) => new Date(Date.now() + 108e5 - i * 864e5).toISOString().slice(0, 10)).map(d => [d, by[d] || {}]), most = Math.max(1, ...rows.map(r => sum(r[1]))), week = rows.slice(1, 8).reduce((s, r) => s + sum(r[1]), 0) / 7;
+  return new Response(`<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>أرقام NarraPaper</title><style>body{margin:0;background:#2a1508;color:#fff3d6;font:16px/1.5 system-ui,sans-serif}main{max-width:640px;margin:auto;padding:24px 16px}h1{font-size:22px;margin:0 0 16px}.top{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:20px}.top div{background:#fff3d6;color:#2a1508;border-radius:14px;padding:12px 16px}.top b{display:block;font-size:34px;line-height:1.2}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}td,th{padding:7px 6px;text-align:start;border-bottom:1px solid #ffffff22}th{color:#ffc862;font-weight:600}td:first-child{white-space:nowrap}i{display:block;height:4px;border-radius:2px;background:#ffc862;margin-top:3px}p{color:#e7c587;font-size:14px}</style><main><h1>أرقام NarraPaper</h1><div class="top"><div>اليوم<b>${sum(rows[0][1])}</b></div><div>معدل آخر 7 أيام<b>${Math.round(week)}</b></div></div><table><tr><th>اليوم<th>المجموع<th>أندرويد<th>آيفون<th>ويب</tr>${rows.map(([d, x]) => `<tr><td dir="ltr">${d}<td>${sum(x)}<i style="width:${Math.round(sum(x) / most * 100)}%"></i><td>${x.android || 0}<td>${x.iphone || 0}<td>${x.web || 0}</tr>`).join('')}</table><p>كل جهاز ينحسب مرة باليوم، بتوقيت بغداد. المعدل ما يحسب اليوم لأنه بعده ما كمل. الأرقام تقريبية.</p></main></html>`, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex', 'x-content-type-options': 'nosniff' } });
+}
+
 export default {
   async fetch(q, env) {
     const url = new URL(q.url), path = url.pathname.slice(1);
     if (path === 'phones') return phones(q, env.PHONES);
+    if (path === 'count') return count(q, url, env.COUNTS);
+    if (path === 'numbers' && q.method === 'GET') return numbers(q, env);
     if (q.method !== 'GET' && q.method !== 'HEAD') return new Response('', { status: 405 });
     if (path === 'get' || path === 'get.html') return env.ASSETS.fetch(q);
     // The agency that agreed, as it is this minute. If it refuses, the page takes the copy on the site.

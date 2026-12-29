@@ -113,5 +113,18 @@ for what, said, quick, right in (('right', 'sajjarakaːtibmadiːnaqalbhuna', (),
     if faults(want, heard(said, quick)) != right:
         bad += 1
         print('FAIL listener:', what, faults(want, heard(said, quick)))
+from sounds import RESTS, mark, rests, stops
+for said, right in (('. ', '.'), ('.. ', '..'), ('…', '..'), (': "', ':'), ('،   ', '،'), ('        ', None), ('؛ ', '؛'), (' - ', '-'), ('" ', None), ('! ', '!')):
+    if mark(said) != right:
+        bad += 1
+        print('FAIL sign', repr(said), mark(said))
+passes = stops(want, heard('sajjarakaːtibmadiːnaqalbhuna'), [None, '،', None, None])
+if len(passes) != 1 or passes[0][2] != '،' or not 0 < passes[0][0] < passes[0][1]:
+    bad += 1
+    print('FAIL stops', passes)
+got = rests([(1.0, 1.8), (2.5, 2.6), (3.0, 3.5), (4.0, 4.1)], [(.9, 1.9, ':'), (2.9, 3.6, '.'), (3.95, 4.2, '،')], 3)
+if got != [RESTS[':'], 2.6 - 2.5, RESTS['.'], RESTS['،']] and [round(x, 2) for x in got] != [.3, .1, .46, .24]:
+    bad += 1
+    print('FAIL rests', got)
 print('figures, vowels, rules, dictionary: all as an announcer says them' if not bad else f'{bad} wrong')
 sys.exit(bad > 0)

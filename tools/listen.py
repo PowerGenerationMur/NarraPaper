@@ -1,7 +1,7 @@
 """Hears whether Arabic was read as it is written: the sounds in a recording against the sounds of its text with the vowel marks. Needs espeak-ng."""
 import json, re, subprocess
 import torch, torchaudio
-from sounds import apart, faults, lengths, sounds
+from sounds import apart, faults, lengths, mark, sounds, stops
 
 MODEL = 'facebook/wav2vec2-xlsr-53-espeak-cv-ft'  # Apache 2.0
 
@@ -34,3 +34,10 @@ class Listener:
         want = [lengths(self.written(w)) for w in said]
         got = [(s, long, at) for k, at in heard or self.hear(sound, rate) for s, long in lengths(k)]
         return [(said[w], what) for w, what in faults(want, got)]
+
+    def stops(self, text, sound, rate, heard=None):
+        """([(from, to, sign)], how many signs the text has inside it): where in the recording the announcer passes a full stop, a comma or another sign."""
+        said = list(re.finditer('[\u0621-\u0652\u0670]+', text))
+        marks = [mark(text[a.end():b.start()]) for a, b in zip(said, said[1:])]
+        got = [(s, long, at) for k, at in heard or self.hear(sound, rate) for s, long in lengths(k)]
+        return stops([lengths(self.written(w[0])) for w in said], got, marks), sum(map(bool, marks))

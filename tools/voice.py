@@ -40,7 +40,7 @@ def words(text):
     from arabic import figures
     from short import expand
     text = re.sub('[\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]', '', text)
-    for a, b in {'؛': '،', 'ژ': 'ج', 'گ': 'ك', 'ک': 'ك', 'چ': 'تش', 'پ': 'ب', 'ڤ': 'ف', 'ی': 'ي', 'ھ': 'ه', 'ە': 'ه', 'ێ': 'ي', 'ۆ': 'و', 'ڕ': 'ر', 'ڵ': 'ل'}.items():
+    for a, b in {'ژ': 'ج', 'گ': 'ك', 'ک': 'ك', 'چ': 'تش', 'پ': 'ب', 'ڤ': 'ف', 'ی': 'ي', 'ھ': 'ه', 'ە': 'ه', 'ێ': 'ي', 'ۆ': 'و', 'ڕ': 'ر', 'ڵ': 'ل'}.items():
         text = text.replace(a, b)
     text = text.translate(str.maketrans('٠١٢٣٤٥٦٧٨٩٫٬٪', '0123456789.,%'))
     text = re.sub(r'(?<=\d),(?=\d{3})', '', text)
@@ -57,10 +57,10 @@ def words(text):
     text = re.sub(r' {2,}', ' ', figures(text)).strip()
     return re.sub(r'((?<!ملاي)ين|عشر) (دولار|دينار)(?=[\s،.؛]|$)', r'\1 \2اً', text)
 
-def pieces(text, longest=200):
-    """Long lines in parts of a few sentences or clauses: the voice may lose its way in a very long one."""
+def pieces(text, longest=200, signs=False):
+    """Long lines in parts of a few sentences or clauses: the voice may lose its way in a very long one. With signs: only what each part ends with."""
     out = ['']
-    for x in re.split(r'(?<=[.!؟،:])\s+', text):
+    for x in re.split(r'(?<=[.!؟،؛:])\s+', text):
         if out[-1] and len(out[-1] + x) > longest:
             out.append('')
         out[-1] = (out[-1] + ' ' + x).strip()
@@ -69,7 +69,8 @@ def pieces(text, longest=200):
         out[i - 1:i + 1] = [out[i - 1] + ' ' + out[i]]
     if len(out) == 1 and re.search(r'\w', out[0]) and len(out[0]) < 22:
         out[0] = 'في هذا الخبر: ' + out[0]
-    return [x if x[-1] in '.!؟' else x.rstrip('،:') + '.' for x in out if re.search(r'\w', x)]
+    out = [x for x in out if re.search(r'\w', x)]
+    return [x[-1] for x in out] if signs else [x if x[-1] in '.!؟' else x.rstrip('،؛:') + '.' for x in out]
 
 def arabic():
     import torch
@@ -97,7 +98,7 @@ def arabic():
             x = foreign(vowels(x, first.do_tashkeel(x, verbose=False), second.do_tashkeel(x, verbose=False), say.doubts))
         for seed in seeds[:tries]:
             torch.manual_seed(seed)
-            a = tidy(vox.generate(text=x if written else spoken(x), reference_wav_path=voice))
+            a = tidy(vox.generate(text=(x if written else spoken(x)).replace('؛', '،'), reference_wav_path=voice))
             pace = letters / (len(a) / RATE)
             # A pace no announcer has means that words were lost or repeated.
             heard = ear.hear(a, RATE)
@@ -109,14 +110,15 @@ def arabic():
                 print('  not sure of', ' '.join(f'{w} ({what})' for w, what in missed), flush=True)
             # The words he may have missed choose between readings that are good enough. They never make one bad: the listener errs too.
             if his and wrong < WORST and (best is None or wrong + .03 * len(missed) < best[0]):
-                best = wrong + .03 * len(missed), a, wrong
+                best = wrong + .03 * len(missed), a, wrong, heard
             if best and best[2] < GOOD:
                 break
         if best is None:
             raise ValueError('no reading was good enough')
-        return brighter(flowing(best[1], .3 if '،' in x else .13))
+        return brighter(flowing(best[1], *ear.stops(x.replace('گ', 'غ'), best[1], RATE, best[3])))
     def say(line):
-        return together([one(x) for x in pieces(words(line))])
+        text = words(line)
+        return together([one(x) for x in pieces(text)], pieces(text, signs=True))
     say.one, say.doubts = one, []
     return say
 
@@ -148,10 +150,12 @@ def attempt():
         keep(f'written-{i}', lambda: say.one(x, True, 2))
     tell_doubts(say)
 
-def together(parts):
+def together(parts, signs):
+    """The parts of a line, with the rest between them that the sign at the end of each one asks for."""
+    from sounds import NONE, RESTS
     out = []
-    for a in parts:
-        out += [a, np.zeros(int(RATE * .15), dtype=np.float32)]
+    for a, sign in zip(parts, signs):
+        out += [a, np.zeros(int(RATE * RESTS.get(sign, NONE)), dtype=np.float32)]
     return np.concatenate(out[:-1]) if out else np.zeros(RATE // 5, dtype=np.float32)
 
 def english():
@@ -163,23 +167,30 @@ def brighter(a):
     raw = subprocess.run(['ffmpeg', '-loglevel', 'error', '-f', 'f32le', '-ar', str(RATE), '-ac', '1', '-i', '-', '-af', f'rubberband=pitch={LIFT}:tempo={PACE}:formant=preserved:pitchq=quality', '-f', 'f32le', '-'], input=a.astype('<f4').tobytes(), capture_output=True, check=True).stdout
     return np.frombuffer(raw, dtype='<f4')
 
-def flowing(a, longest):
-    """Long breath: a pause inside a sentence is no longer than this many seconds."""
-    n, keep, parts, start, i = RATE // 100, int(longest * 100), [], 0, 0
+def flowing(a, passes, signs):
+    """Every sign of the text gets its own rest (sounds.py), and no silence stands where there is no sign."""
+    from sounds import rests
+    n, i, quiet = RATE // 100, 0, []
     level = np.sqrt(np.mean(a[:len(a) // n * n].reshape(-1, n) ** 2, axis=1))
-    quiet, fade = level < max(.004, .07 * np.percentile(level, 90)), np.linspace(0, 1, n, dtype=np.float32)
-    while i < len(quiet):
+    still, fade = level < max(.004, .07 * np.percentile(level, 90)), np.linspace(0, 1, n, dtype=np.float32)
+    while i < len(still):
         j = i
-        while j < len(quiet) and quiet[j]:
+        while j < len(still) and still[j]:
             j += 1
-        if j - i > keep and 0 < i and j < len(quiet):
-            parts.append(a[start * n:(i + keep // 2) * n])
-            start = j - (keep - keep // 2)
+        if j - i > 3 and 0 < i and j < len(still):
+            quiet.append((i / 100, j / 100))
         i = max(j, i + 1)
-    out = a[start * n:].copy()
-    for x in reversed(parts):  # The cut lies in silence, and is blended over a hundredth of a second.
-        out = np.concatenate([x[:-n], x[-n:] * (1 - fade) + out[:n] * fade, out[n:]])
-    return out
+    out, start = [], 0
+    for (x, y), long in zip(quiet, rests(quiet, passes, signs)):
+        x, y, long = round(x * 100), round(y * 100), max(4, round(long * 100))
+        half = min(long, y - x) // 2  # What is kept of the silence itself on each side; the rest is added or left out in its middle.
+        one, two = a[start * n:(x + half) * n].copy(), (y - half) * n
+        one[-n:] *= 1 - fade
+        out += [one, np.zeros(max(0, long - 2 * half) * n, dtype=np.float32)]
+        a = a if a.flags.writeable else a.copy()
+        a[two:two + n] = a[two:two + n] * fade
+        start = y - half
+    return np.concatenate(out + [a[start * n:]])
 
 def tidy(a):
     """One loudness for every line, and no silence at its ends."""
@@ -260,7 +271,7 @@ def join():
     for l in dict.fromkeys(l for s in stories() for l in s['lines']):  # Lines that "now" read in pieces.
         files = [(glob.glob(f'new/new-now-*/{name(l)}-{i}.flac') or [None])[0] for i in range(len(pieces(words(l), SHORT)))] if glob.glob('new/new-now-*') else [None]
         if all(files):
-            ffmpeg(together([sound(f) for f in files]), f'lines/{name(l)}.flac')
+            ffmpeg(together([sound(f) for f in files], pieces(words(l), SHORT, True)), f'lines/{name(l)}.flac')
     for f in glob.glob('new/new-ar-*/*.flac'):
         shutil.move(f, 'lines/' + os.path.basename(f))
     os.makedirs('new/joined', exist_ok=True)

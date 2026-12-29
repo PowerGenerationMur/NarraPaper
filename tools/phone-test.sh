@@ -67,8 +67,14 @@ snap 2-swiped
 [ "$(moved)" -gt 0 ] || { echo "Swiping did not move the news"; failed=1; }
 save() {
   tap "Read the full story" && sleep 2 && snap 2b-story || return 1
-  # The button stands at the end of the story.
-  tap "Save this story as a photo" || { for _ in $(seq 6); do adb shell input swipe 540 1700 540 400 120; done; sleep 2; tap "Save this story as a photo"; } || return 1
+  # The button stands at the end of the story. Slow swipes with a look after each: a quick one on a slow phone counts as a tap,
+  # and on the story's last lines that opens the e-mail to the developer.
+  for _ in $(seq 12); do
+    adb shell 'rm -f /sdcard/ui.xml; uiautomator dump /sdcard/ui.xml' > /dev/null 2>&1; adb pull /sdcard/ui.xml shots/ui.xml > /dev/null 2>&1 || { sleep 1; continue; }
+    [ -z "$(python3 tools/find-button.py "Save this story as a photo")" ] || break
+    adb shell input swipe 540 1500 540 700 600; sleep 1
+  done
+  tap "Save this story as a photo" || return 1
   sleep 6; snap 3-saved; adb shell input keyevent BACK; sleep 1  # only the story lies over the radio: one more would leave the app
   adb shell content query --uri content://media/external/images/media --projection _display_name:relative_path | tee shots/photos.txt
   grep -q 'NarraPaper-' shots/photos.txt || { echo "No photo was saved"; return 1; }

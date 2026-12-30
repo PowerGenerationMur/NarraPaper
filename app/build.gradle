@@ -30,3 +30,5 @@ android {
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
     lint { checkReleaseBuilds false }
 }
+// Google's own rating window, only in the edition for Google Play.
+dependencies { playImplementation 'com.google.android.play:review:2.0.2' }

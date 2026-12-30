@@ -604,6 +604,10 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public boolean store() { return Update.STORE; }
 
+        /** A story was closed in silence: a moment at which Google's own rating window may appear (only in the edition for Google Play). */
+        @JavascriptInterface
+        public void review() { runOnUiThread(() -> Review.moment(MainActivity.this)); }
+
         /** The car's radio is speaking. */
         @JavascriptInterface
         public boolean carSpeaks() { return Car.playing; }

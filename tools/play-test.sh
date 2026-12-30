@@ -23,9 +23,15 @@ b = [list(map(int, re.findall(r'\d+', n.get('bounds')))) for n in E.parse('shots
 print('     the page:', b[:1]); sys.exit(not b or b[0][1] < 60 or b[0][3] > 2390)
 P
 adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1; sleep 4; snap p3-side; sleep 6; snap p3-side-later; adb logcat -d | grep -q NP_RADIO && ok "it turns on its side" || fail "it does not turn"
-adb shell settings put system user_rotation 0; sleep 3; tap "NarraPaper, about the app"; sleep 2; snap p4-about; tap "Privacy and rights"; sleep 1; tap "The full privacy policy*" && sleep 6; snap p5-privacy; adb logcat -d | grep -q 'NP_READER narrapaper' && ok "the privacy policy opens inside the app" || fail "no privacy policy"
+adb shell settings put system user_rotation 0; sleep 3; tap "NarraPaper, about the app"; sleep 2; snap p4-about; tap "Help us grow"; sleep 1; tap "4 stars of 5"; sleep 1; snap p4-rate; grep -q 'e-mail' shots/ui.xml && fail "the store edition asks for an e-mail"; grep -q 'text="Send"' shots/ui.xml || { adb shell "rm -f /sdcard/ui.xml; uiautomator dump /sdcard/ui.xml" > /dev/null 2>&1; adb pull /sdcard/ui.xml shots/ui.xml > /dev/null 2>&1; }; grep -q '"Send"' shots/ui.xml && ok "the rating is on its page" || fail "no rating"; tap "Privacy and rights"; sleep 1; tap "The full privacy policy*" && sleep 6; snap p5-privacy; adb logcat -d | grep -q 'NP_READER narrapaper' && ok "the privacy policy opens inside the app" || fail "no privacy policy"
 adb shell input keyevent BACK; sleep 2; adb logcat -d | grep -q NP_SHUT && ok "the back key closes it" || fail "the back key does nothing"
 adb shell input keyevent BACK; sleep 1; adb shell dumpsys activity activities | grep -m1 -E 'topResumedActivity|mResumedActivity' | grep -q 'app.narrapaper/' && ok "and does not leave the app at once" || fail "the back key leaves the app"; snap p6-back
+# Google's own window: not on the first days; on the third the app asks Google for it. (No test ever sends a rating.) The clock of the virtual phone is moved for this.
+story() { adb shell am force-stop app.narrapaper; adb shell am start -W -n app.narrapaper/.MainActivity > /dev/null; sleep 12; tap "Read the full story"; sleep 3; adb shell input keyevent BACK; sleep 4; }
+adb root > /dev/null 2>&1; sleep 3; adb wait-for-device; adb shell settings put global auto_time 0; story
+adb logcat -d | grep NP_REVIEW | tail -3; adb logcat -d | grep -q 'NP_REVIEW not yet, day 1' && ok "no rating window on the first day" || fail "the moment for Google's window is missed"
+for n in 1 2; do adb shell date "$(date -u -d "+$n day" +%m%d%H%M%Y.%S)" > /dev/null; sleep 2; story; done; sleep 5; snap p7-google
+adb logcat -d | grep NP_REVIEW | tail -3; adb logcat -d | grep -qE 'NP_REVIEW (asks|refused)' && ok "on the third day it asks Google for its rating window" || fail "it never asks Google"
 adb logcat -d | grep -q NP_UPDATE && fail "it looks for updates" || ok "it leaves updates to the store"
 adb logcat -d | grep -E 'NP_|FATAL' | cut -c1-200 | tail -20; adb logcat -d | grep -A2 'FATAL EXCEPTION' | grep -q 'Process: app\.narrapaper' && fail "it crashed"
 rm -f shots/ui.xml; pip install -q pillow; python3 - <<'P'

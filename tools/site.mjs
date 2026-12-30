@@ -14,6 +14,7 @@ let days = null; try {
   days = (await api(at + 'd1/database?per_page=100')).find(x => x.name === NAME + '-counts') || await api(at + 'd1/database', { name: NAME + '-counts' });
   await api(at + `d1/database/${days.uuid}/query`, { sql: 'CREATE TABLE IF NOT EXISTS days (day TEXT NOT NULL, kind TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (day, kind)) WITHOUT ROWID' });
   await api(at + `d1/database/${days.uuid}/query`, { sql: 'CREATE TABLE IF NOT EXISTS testers (email TEXT PRIMARY KEY, name TEXT NOT NULL, kind TEXT NOT NULL, day TEXT NOT NULL) WITHOUT ROWID' });
+  await api(at + `d1/database/${days.uuid}/query`, { sql: 'CREATE TABLE IF NOT EXISTS ratings (id TEXT PRIMARY KEY, stars INTEGER NOT NULL, text TEXT NOT NULL, kind TEXT NOT NULL, day TEXT NOT NULL) WITHOUT ROWID' });
   await api(at + `d1/database/${days.uuid}/query`, { sql: 'CREATE TABLE IF NOT EXISTS tries (hour TEXT PRIMARY KEY, n INTEGER NOT NULL) WITHOUT ROWID' });
 } catch (e) { days = null; console.log('::warning::No daily numbers: add "D1: Edit" to the Cloudflare token. ' + e.message) }
 const secret = process.env.NUMBERS_PASSWORD; if (!secret) console.log('::notice::The page with the numbers needs the secret NUMBERS_PASSWORD.');

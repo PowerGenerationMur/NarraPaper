@@ -22,6 +22,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 # Raise a language's number to have its stories recorded again.
 VERSION = json.load(open(os.path.join(HERE, 'voice-version.json')))[LANG]
 AFTER_HEADLINE, AFTER_LINE, AFTER_STORY = .7, .32, .82  # Half a second more before the next story, as the owner asked on 30 December 2026.
+# Silence before a story's first word: a phone, a car or a headset needs a moment to wake up, and it swallowed the start of the word.
+BEFORE = .45
 # The owner's voice as it is, a touch brighter and livelier. Nothing more: a described style ("a happy radio host") or a higher pitch makes the model somebody else
 # (measured on 28 December 2026: .75 like the owner without them, down to .3 with them). The two calm ones in tone.py keep him: .70 to .80.
 LIFT, PACE = 1.04, 1.04
@@ -109,10 +111,11 @@ def arabic():
             print(f'{letters} letters, {pace:.0f} a second, {wrong:.0%} of the sounds differ, {like} the owner{"" if his else ": NOT THE VOICE"}, after {(time.time() - began) / len(a) * RATE:.0f} times its length', flush=True)
             if missed:
                 print('  not sure of', ' '.join(f'{w} ({what})' for w, what in missed), flush=True)
+            first_lost = bool(missed) and re.findall('[\u0621-\u0652\u0670]+', x)[0] == missed[0][0] and missed[0][1] == 'حرف'
             # The words he may have missed choose between readings that are good enough. They never make one bad: the listener errs too.
-            if his and wrong < WORST and (best is None or wrong + .03 * len(missed) < best[0]):
-                best = wrong + .03 * len(missed), a, wrong, heard
-            if best and best[2] < GOOD:
+            if his and wrong < WORST and (best is None or wrong + .03 * len(missed) + .15 * first_lost < best[0]):
+                best = wrong + .03 * len(missed) + .15 * first_lost, a, wrong, heard, first_lost
+            if best and best[2] < GOOD and (not best[4] or n > 1):  # The first word is never let go at once when a letter of it is missing.
                 break
         if best is None:
             raise ValueError('no reading was good enough')
@@ -120,7 +123,17 @@ def arabic():
     def say(line, how='', hum=''):
         text = words(line)  # A tone or a hum that gives no good reading in two tries is left out.
         return together([one(x, how=how, hum='' if i else hum) for i, x in enumerate(pieces(text))], pieces(text, signs=True))
-    say.one, say.doubts = one, []
+    def fronts(them, texts):
+        """Does something written before the first word keep the voice from swallowing it? Only numbers for the log."""
+        for f in them:
+            for x in texts:
+                x = foreign(vowels(x, first.do_tashkeel(x, verbose=False), second.do_tashkeel(x, verbose=False)))
+                for seed in (11, 12):
+                    torch.manual_seed(seed)
+                    a = tidy(vox.generate(text=f + spoken(x), reference_wav_path=voice))
+                    heard = ear.hear(a, RATE)
+                    print(f'FRONT {f!r} {ear.wrong(x, a, RATE, heard):.0%} like {owner.like(a, RATE)[0]} {len(a) / RATE:.1f}s', x.split()[0], '|', ''.join(k for k, _ in heard)[:22], '|', ' '.join(f'{t:.2f}' for _, t in heard[:8]), '|', ear.words(x, a, RATE, heard)[:2], flush=True)
+    say.one, say.doubts, say.fronts = one, [], fronts
     return say
 
 def tell_doubts(say):
@@ -145,6 +158,8 @@ def attempt():
         ffmpeg(a, f'out/{name}.mp3', '-ar', '48000', '-b:a', '64k')
         print(f'SAMPLE {name} {took[name]:.0f}s', base64.b64encode(open(f'out/{name}.mp3', 'rb').read()).decode(), flush=True)
     todo = json.load(open(os.path.join(HERE, 'samples.json')))
+    if todo.get('fronts'):
+        return say.fronts(todo['fronts'], todo['texts'])
     for i, x in enumerate(todo['news'], 1):
         keep(f'news-{i}', lambda: say(*(x if isinstance(x, list) else [x])))
     for i, x in enumerate(todo.get('written', []), 1):  # Exactly as it is written there, to compare ways of writing.
@@ -199,7 +214,7 @@ def tidy(a):
     n = RATE // 50
     level = np.sqrt(np.mean(a[:len(a) // n * n].reshape(-1, n) ** 2, axis=1))
     loud = np.where(level > .02 * level.max())[0]
-    a = a[max(0, loud[0] - 2) * n:(loud[-1] + 4) * n]
+    a = a[max(0, loud[0] - 5) * n:(loud[-1] + 4) * n]
     a = a * (.11 / np.sqrt(np.mean(level[level > .1 * level.max()] ** 2)))
     return a * min(1, .95 / np.abs(a).max())
 
@@ -210,7 +225,9 @@ def story(key, lines):
     """One recording of the lines, and what the app must know about it."""
     parts, starts, at = [], [], 0
     for i, a in enumerate(lines):
-        starts.append(round(at / RATE, 2))
+        starts.append(round(at / RATE, 2))  # The silence belongs to the first line, or the app would start behind it.
+        if not i:
+            a = np.concatenate([np.zeros(int(RATE * BEFORE), dtype=np.float32), a])
         a = np.concatenate([a, np.zeros(int(RATE * (AFTER_STORY if i == len(lines) - 1 else AFTER_LINE if i else AFTER_HEADLINE)), dtype=np.float32)])
         parts.append(a)
         at += len(a)

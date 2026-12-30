@@ -23,7 +23,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 VERSION = json.load(open(os.path.join(HERE, 'voice-version.json')))[LANG]
 AFTER_HEADLINE, AFTER_LINE, AFTER_STORY = .7, .32, .82  # Half a second more before the next story, as the owner asked on 30 December 2026.
 # The owner's voice as it is, a touch brighter and livelier. Nothing more: a described style ("a happy radio host") or a higher pitch makes the model somebody else
-# (measured on 28 December 2026: .75 like the owner without them, down to .3 with them).
+# (measured on 28 December 2026: .75 like the owner without them, down to .3 with them). The two calm ones in tone.py keep him: .70 to .80.
 LIFT, PACE = 1.04, 1.04
 MODEL = 'openbmb/VoxCPM2', '7936080b41163874f38610f46f438e2c0757f9fd'
 # This voice stays as it is: with another recording nothing is read. The number is the SHA-256 of announcer.sealed.
@@ -92,14 +92,14 @@ def arabic():
     first, second, ear, owner = CATTEncoderDecoder(), CATTEncoderOnly(), Listener(), Owner(voice)
     # Other readings than in the last run, in case none of those was good enough.
     seeds = [int(os.environ.get('GITHUB_RUN_NUMBER', 0)) * 10 + i for i in range(1, 5)]
-    def one(x, written=False, tries=4):
+    def one(x, written=False, tries=4, how='', hum=''):
         full, x = x, re.sub(r'\[[^\]]*\]\s*|^\([A-Za-z ,]+\)\s*', '', x) if written else x  # A tag such as [laughing] is for the voice; nobody should hear a word of it.
         letters, best, began = len(re.sub('[\u064b-\u0652]', '', x) if written else x), None, time.time()
         if not written:
             x = foreign(vowels(x, first.do_tashkeel(x, verbose=False), second.do_tashkeel(x, verbose=False), say.doubts))
-        for seed in seeds[:tries]:
+        for n, seed in enumerate(seeds[:tries]):
             torch.manual_seed(seed)
-            a = tidy(vox.generate(text=(full if written else spoken(x)).replace('؛', '،'), reference_wav_path=voice))
+            a = tidy(vox.generate(text=(full if written else (hum or how) * (n < 2) + spoken(x)).replace('؛', '،'), reference_wav_path=voice))
             pace = letters / (len(a) / RATE)
             # A pace no announcer has means that words were lost or repeated.
             heard = ear.hear(a, RATE)
@@ -117,9 +117,9 @@ def arabic():
         if best is None:
             raise ValueError('no reading was good enough')
         return brighter(flowing(best[1], *ear.stops(x.replace('گ', 'غ'), best[1], RATE, best[3])))
-    def say(line):
-        text = words(line)
-        return together([one(x) for x in pieces(text)], pieces(text, signs=True))
+    def say(line, how='', hum=''):
+        text = words(line)  # A tone or a hum that gives no good reading in two tries is left out.
+        return together([one(x, how=how, hum='' if i else hum) for i, x in enumerate(pieces(text))], pieces(text, signs=True))
     say.one, say.doubts = one, []
     return say
 
@@ -146,7 +146,7 @@ def attempt():
         print(f'SAMPLE {name} {took[name]:.0f}s', base64.b64encode(open(f'out/{name}.mp3', 'rb').read()).decode(), flush=True)
     todo = json.load(open(os.path.join(HERE, 'samples.json')))
     for i, x in enumerate(todo['news'], 1):
-        keep(f'news-{i}', lambda: say(x))
+        keep(f'news-{i}', lambda: say(*(x if isinstance(x, list) else [x])))
     for i, x in enumerate(todo.get('written', []), 1):  # Exactly as it is written there, to compare ways of writing.
         keep(f'written-{i}', lambda: say.one(x, True, 2))
     tell_doubts(say)
@@ -230,12 +230,13 @@ def read_lines(part, parts, minutes):
     lines = [x for x in dict.fromkeys(l for s in todo for l in s['lines']) if not os.path.exists(f'lines/{name(x)}.flac')][part::parts]
     if not lines:
         return print('Nothing to read')
-    say, began, done, sound = arabic(), time.time(), 0, 0
+    from tone import tones
+    say, began, done, sound, how = arabic(), time.time(), 0, 0, tones(stories())
     for x in lines:
         if time.time() - began > minutes * 60:
             break
         try:
-            a = say(x)
+            a = say(x, *how[x])
             ffmpeg(a, f'out/{name(x)}.flac')
         except Exception as e:  # One bad line must not stop the rest: its story waits for the next run.
             print('SKIP', x[:60], repr(e)[:200])
@@ -250,7 +251,9 @@ def read_lines(part, parts, minutes):
 SHORT = 130
 def read_now(part, parts):
     """The pieces of the newest stories, the longest first, each to the machine that has the least to do."""
-    units = [(name(l), i, x) for l in dict.fromkeys(l for s in stories() for l in s['lines']) for i, x in enumerate(pieces(words(l), SHORT))]
+    from tone import tones
+    tone = tones(stories())
+    units = [(name(l), i, x, tone[l][0], '' if i else tone[l][1]) for l in dict.fromkeys(l for s in stories() for l in s['lines']) for i, x in enumerate(pieces(words(l), SHORT))]
     load, mine = [0] * parts, []
     for u in sorted(units, key=lambda u: -len(u[2])):
         k = load.index(min(load))
@@ -260,8 +263,8 @@ def read_now(part, parts):
     if not mine:
         return print('Nothing to read')
     say = arabic()
-    for n, i, x in mine:  # A piece without a good reading fails the story here. The next refresh of the site tries it again.
-        ffmpeg(say.one(x), f'out/{n}-{i}.flac')
+    for n, i, x, how, hum in mine:  # A piece without a good reading fails the story here. The next refresh of the site tries it again.
+        ffmpeg(say.one(x, how=how, hum=hum), f'out/{n}-{i}.flac')
     tell_doubts(say)
 
 def sound(f):

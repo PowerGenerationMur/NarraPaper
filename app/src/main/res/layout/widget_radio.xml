@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The app's radio for the home screen: clock, dollar and name on top, the story with its picture on the dial, and below the two knobs that turn the news with the key that reads it. Sizes are in dp so that a large system font can't push a row out of its frame. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent">
+    <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="centerCrop" android:src="@drawable/w_wood" android:importantForAccessibility="no" />
+    <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/w_edge" android:importantForAccessibility="no" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:padding="11dp">
+
+        <LinearLayout android:id="@+id/w_top" android:layout_width="match_parent" android:layout_height="34dp" android:orientation="horizontal">
+            <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:background="@drawable/w_strip" android:orientation="horizontal">
+                <TextClock android:id="@+id/w_clock" android:layout_width="wrap_content" android:layout_height="match_parent" android:background="@drawable/w_clock" android:format12Hour="HH:mm" android:format24Hour="HH:mm" android:timeZone="Asia/Baghdad" android:gravity="center" android:paddingStart="9dp" android:paddingEnd="9dp" android:textColor="#fff3d6" android:textSize="15dp" android:textStyle="bold" />
+                <TextView android:id="@+id/w_price" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:maxLines="1" android:paddingStart="5dp" android:paddingEnd="5dp" android:autoSizeTextType="uniform" android:autoSizeMinTextSize="9dp" android:autoSizeMaxTextSize="14dp" android:textColor="#ffcf7a" android:textStyle="bold" android:textDirection="ltr" />
+            </LinearLayout>
+            <TextView android:layout_width="wrap_content" android:layout_height="match_parent" android:layout_marginStart="7dp" android:background="@drawable/w_plate" android:gravity="center" android:maxLines="1" android:paddingStart="10dp" android:paddingEnd="10dp" android:text="NarraPaper" android:textColor="#2a1508" android:textSize="15dp" android:textStyle="bold" />
+        </LinearLayout>
+
+        <LinearLayout android:id="@+id/w_story" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:layout_marginTop="7dp" android:layout_marginBottom="7dp" android:baselineAligned="false" android:orientation="horizontal">
+            <FrameLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_marginEnd="7dp" android:layout_weight="4" android:background="@drawable/w_window" android:clipToOutline="true">
+                <ImageView android:id="@+id/w_logo" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitCenter" android:src="@drawable/ic_fg" android:importantForAccessibility="no" />
+                <ImageView android:id="@+id/w_picture" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="centerCrop" android:importantForAccessibility="no" />
+                <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/w_frame" android:importantForAccessibility="no" />
+            </FrameLayout>
+            <LinearLayout android:id="@+id/w_glass" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="6" android:background="@drawable/w_glass" android:orientation="vertical" android:paddingStart="11dp" android:paddingTop="6dp" android:paddingEnd="11dp" android:paddingBottom="7dp">
+                <LinearLayout android:layout_width="match_parent" android:layout_height="20dp" android:gravity="center_vertical" android:orientation="horizontal">
+                    <TextView android:id="@+id/w_time" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:maxLines="1" android:textColor="#8a1f0e" android:textSize="12dp" android:textStyle="bold" />
+                    <TextView android:id="@+id/w_count" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:textColor="#6a4a2a" android:textDirection="ltr" android:textSize="12dp" />
+                </LinearLayout>
+                <ImageView android:id="@+id/w_scale" android:layout_width="match_parent" android:layout_height="11dp" android:layout_marginBottom="4dp" android:scaleType="fitXY" android:importantForAccessibility="no" />
+                <TextView android:id="@+id/w_head" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:autoSizeTextType="uniform" android:autoSizeMinTextSize="12dp" android:autoSizeMaxTextSize="20dp" android:autoSizeStepGranularity="1dp" android:ellipsize="end" android:gravity="start|center_vertical" android:text="@string/w_sample" android:textColor="#2a1508" android:textStyle="bold" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <LinearLayout android:layout_width="match_parent" android:layout_height="48dp" android:gravity="center_vertical" android:layoutDirection="ltr" android:orientation="horizontal">
+            <FrameLayout android:id="@+id/w_prev" android:layout_width="48dp" android:layout_height="48dp" android:background="@drawable/w_knob" android:foreground="@drawable/w_touch">
+                <ImageView android:layout_width="20dp" android:layout_height="20dp" android:layout_gravity="center" android:src="@drawable/w_prev" android:tint="#3a1a0a" android:importantForAccessibility="no" />
+            </FrameLayout>
+            <LinearLayout android:id="@+id/w_play" android:layout_width="0dp" android:layout_height="46dp" android:layout_marginStart="8dp" android:layout_marginEnd="5dp" android:layout_weight="1" android:background="@drawable/w_key" android:gravity="center" android:orientation="horizontal" android:paddingBottom="3dp">
+                <ImageView android:id="@+id/w_icon" android:layout_width="22dp" android:layout_height="22dp" android:layout_marginEnd="6dp" android:src="@drawable/car_play" android:tint="#8a1f0e" android:importantForAccessibility="no" />
+                <TextView android:id="@+id/w_say" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:text="@string/w_listen" android:textColor="#2a1508" android:textSize="15dp" android:textStyle="bold" />
+            </LinearLayout>
+            <FrameLayout android:id="@+id/w_fresh" android:layout_width="44dp" android:layout_height="46dp" android:layout_marginEnd="8dp" android:background="@drawable/w_key" android:paddingBottom="3dp">
+                <ImageView android:layout_width="20dp" android:layout_height="20dp" android:layout_gravity="center" android:src="@drawable/w_fresh" android:tint="#2a1508" android:importantForAccessibility="no" />
+            </FrameLayout>
+            <FrameLayout android:id="@+id/w_next" android:layout_width="48dp" android:layout_height="48dp" android:background="@drawable/w_knob" android:foreground="@drawable/w_touch">
+                <ImageView android:layout_width="20dp" android:layout_height="20dp" android:layout_gravity="center" android:src="@drawable/w_next" android:tint="#3a1a0a" android:importantForAccessibility="no" />
+            </FrameLayout>
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>

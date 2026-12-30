@@ -367,6 +367,7 @@ public class MainActivity extends Activity {
         // In a car the news goes on without this screen.
         if (Car.me != null) Car.me.left();
         pause();
+        Widget.refresh(this);
     }
 
     @Override
@@ -702,6 +703,13 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void installVoices() { runOnUiThread(() -> open(new Intent(TextToSpeech.Engine.ACTION_INSTALL_TTS_DATA))); }
+
+        /** The language of the page, for the widget and the car. */
+        @JavascriptInterface
+        public void lang(String l) {
+            if (l.matches("ar|en") && !l.equals(Alerts.prefs(MainActivity.this).getString("lang", ""))) Alerts.prefs(MainActivity.this).edit().putString("lang", l).commit();
+            runOnUiThread(() -> Widget.refresh(MainActivity.this));
+        }
 
         /** Turns alerts to "off", "all" (Iraq) or "world" (Iraq and the world); "iraq" is an older name for "all". An empty id only passes on a change of language. */
         @JavascriptInterface

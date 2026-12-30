@@ -44,6 +44,7 @@ public class Alerts extends JobService {
     /** Turns the checks on or off. */
     static void set(Context c, String mode, String lang) {
         prefs(c).edit().putString("mode", mode).putString("lang", lang).apply();
+        Widget.refresh(c);
         JobScheduler jobs = c.getSystemService(JobScheduler.class);
         if (mode.equals("off")) { jobs.cancel(JOB); return; }
         channel(c, lang);

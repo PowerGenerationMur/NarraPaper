@@ -33,6 +33,24 @@ adb shell cmd statusbar expand-notifications; sleep 2; adb exec-out screencap -p
 gone 20 && ! adb logcat -d | grep -q 'NP_CAR plays voice/entest4' && echo "ok   only that one, and the radio goes away" || { echo "CAR FAIL the radio stays after the story"; bad=1; }
 hear app.narrapaper.HEAR none; sees 'NP_HEAR waits' 12 && hear app.narrapaper.KEY none && gone 8 && echo "ok   it waits for the announcer, and stops when asked" || { echo "CAR FAIL waiting for the announcer"; bad=1; }
 adb logcat -d | grep -E 'NP_HEAR|NP_CAR|FATAL|AndroidRuntime|ForegroundService' | cut -c1-220 | tail -30
+# The radio on the home screen (Widget.java). cartest.apk plays the home screen too, with the widget in the usual size and in the smallest. Before the app was opened it speaks Arabic, so this shows that side.
+adb shell am force-stop app.narrapaper.cartest; adb shell appwidget grantbind --package app.narrapaper.cartest --user 0; adb logcat -c
+adb shell am start -W -n app.narrapaper.cartest/.Home > /dev/null
+press() { for _ in $(seq 6); do adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1; adb pull /sdcard/ui.xml shots/ui.xml > /dev/null 2>&1; at=$(python3 tools/find-button.py "$1"); [ -n "$at" ] && { adb shell input tap $at; return 0; }; sleep 1; done; echo "no key: $1"; return 1; }
+sees 'NP_WIDGET s0 1/8 does 0 with its picture' 25 && echo "ok   the widget shows the newest story with its picture" || { echo "CAR FAIL the widget is empty"; bad=1; }
+sees 'NP_WIDGET .*dollar [0-9]' 10 && echo "ok   and the dollar" || echo "::warning::The widget has no dollar. Its source may not have answered."
+sleep 1; adb exec-out screencap -p > shots/i-widget.png
+press "الخبر التالي" && sees 'NP_WIDGET s1 2/8' 8 && echo "ok   its knob turns the news" || { echo "CAR FAIL the widget's knob"; bad=1; }
+press "استمع إلى الخبر" && sees 'NP_CAR plays voice/artest1.mp3' 12 && sees 'NP_WIDGET s1 2/8 does 1' 4 && echo "ok   its key reads the story" || { echo "CAR FAIL the widget's key is silent"; bad=1; }
+adb exec-out screencap -p > shots/j-widget-on.png
+sees 'NP_WIDGET s2 3/8 does 1' 15 && echo "ok   the news goes on, and the widget with it" || { echo "CAR FAIL the widget did not follow"; bad=1; }
+press "الخبر التالي" && sees 'NP_WIDGET s3 4/8 does 1' 10 && echo "ok   the knob turns the radio while it reads" || { echo "CAR FAIL the knob while it reads"; bad=1; }
+press "أوقف القراءة" && sees 'NP_WIDGET s[34] ./8 does 0' 6 && echo "ok   the key stops it" || { echo "CAR FAIL the widget's key did not stop the reading"; bad=1; }
+adb logcat -d | grep -E 'NP_WIDGET|NP_CAR|FATAL|AndroidRuntime|ForegroundService|AppWidget' | cut -c1-200 | tail -40
+# The app speaks the phone's English, and the widget learns it.
+adb logcat -c; adb shell am start -W -n app.narrapaper/.MainActivity > /dev/null; for _ in $(seq 40); do adb logcat -d | grep -q NP_READY && break; sleep 1; done; adb shell am start -W -n app.narrapaper.cartest/.Home > /dev/null
+sees 'NP_WIDGET s[0-9]' 15; sleep 6; adb exec-out screencap -p > shots/k-widget-en.png
+press "Next story" && echo "ok   the widget speaks the app's language" || { echo "CAR FAIL the widget kept its language"; bad=1; }
 # The whole app on a screen as wide as a car's, which this phone shows as a window.
 adb shell am force-stop app.narrapaper; adb shell am force-stop app.narrapaper.cartest; adb shell settings put global overlay_display_devices 1280x720/160; sleep 3
 screen=$(adb shell dumpsys display | grep -o 'mDisplayId=[0-9]*' | cut -d= -f2 | sort -un | tail -1); adb logcat -c
@@ -42,6 +60,6 @@ adb logcat -d | grep -E 'NP_READY|NP_RADIO|FATAL' | cut -c1-200; adb shell setti
 adb uninstall app.narrapaper; adb uninstall app.narrapaper.cartest; rm -rf web-car
 python3 -c "
 import base64, io; from PIL import Image
-for n, f in (('CARSHEET', 'e-car'), ('HEARSHEET', 'h-hear'), ('PARKSHEET', 'f-parked')):
+for n, f in (('CARSHEET', 'e-car'), ('HEARSHEET', 'h-hear'), ('WIDGETSHEET', 'i-widget'), ('ONSHEET', 'j-widget-on'), ('ENSHEET', 'k-widget-en'), ('PARKSHEET', 'f-parked')):
     im = Image.open(f'shots/{f}.png').convert('RGB'); im.thumbnail((900, 1600)); b = io.BytesIO(); im.save(b, 'JPEG', quality=70); print(n + ' ' + base64.b64encode(b.getvalue()).decode())"
 exit $bad

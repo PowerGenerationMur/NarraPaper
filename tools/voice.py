@@ -120,7 +120,7 @@ def arabic():
             # The words he may have missed choose between readings that are good enough. They never make one bad: the listener errs too.
             if his and wrong < WORST and (best is None or wrong + .03 * len(missed) + .15 * first_lost < best[0]):
                 best = wrong + .03 * len(missed) + .15 * first_lost, a, wrong, heard, first_lost
-            if best and best[2] < GOOD and (not best[4] or n > 1):  # The first word is never let go at once when a letter of it is missing.
+            if best and best[2] < GOOD and (not best[4] or n):  # The first word is never let go at once when a letter of it is missing.
                 break
         if best is None:
             raise ValueError('no reading was good enough')

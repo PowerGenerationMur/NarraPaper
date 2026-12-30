@@ -103,6 +103,29 @@ for said, right in (('الْبِنْتَاغُونْ وَغُوغِلْ وجوج
         bad += 1
         print('FAIL hard G', foreign(said))
 
+for said, one, right in (('والعود أحمد.', 'وَالْعَوْدُ أَحْمَدُ.', 'أَحمَدُ.'), ('العود أحمد، كما يقال', 'الْعَوْدُ أَحْمَدُ، كَمَا يُقَالُ', 'أَحمَدُ،'), ('وصل أحمد.', 'وَصَلَ أَحْمَدُ.', 'أَحْمَد.'),
+                        ('ضبط كبسولات مخدرة هنا', 'ضَبْطُ كَبْسُولَاتٍ مُخَدَّرَةٍ هُنَا', 'مُخَدِّرَةٍ'), ('وجدت امرأة مخدرة هنا', 'وُجِدَتِ امْرَأَةٌ مُخَدِّرَةٌ هُنَا', 'مُخَدَّرَةٌ'),
+                        ('يوثق مقطع فيديو جديد', 'يُوَثِّقُ مَقْطَعٌ فِيدْيُو جَدِيدٍ', 'مَقْطَعُ فِيد'), ('هذا مقطع صوتي جديد', 'هَذَا مَقْطَعٌ صَوْتِيٌّ جَدِيدٌ', 'مَقْطَعٌ صَوْتِيٌّ')):
+    got = vowels(said, one, one)
+    if unicodedata.normalize('NFC', right).replace('\u0652', '') not in unicodedata.normalize('NFC', got).replace('\u0652', ''):
+        bad += 1
+        print('FAIL 30 December', got, 'righted', right)
+if 'ڤِيد' not in spoken('مَقْطَعُ فِيدْيُو'):
+    bad += 1
+    print('FAIL video')
+from tone import HUM, SPORT, WORRY, tone, tones
+for lines, right in ((['ريال مدريد يفوز على برشلونة بثلاثة أهداف'], SPORT), (['منتخب العراق يتأهل إلى نهائي البطولة'], SPORT), (['الاجتماع الدوري لمجلس الوزراء'], ''), (['الرئيس المنتخب يؤدي اليمين'], ''),
+                    (['نادي القضاة يعقد اجتماعا'], ''), (['مصرع لاعب كرة القدم بحادث سير'], WORRY), (['مقتل ثلاثة أشخاص بانفجار'], WORRY), (['الأرصاد تحذر من سيول'], WORRY), (['وزير النفط يفتتح محطة وقود'], ''),
+                    (['البرلمان يناقش الموازنة', 'فريق حكومي يقدم أهداف الخطة'], ''), (['تكريم فريق رياضي', 'وذكر أن اللاعب توفي أمس'], '')):
+    if tone(lines) != right:
+        bad += 1
+        print('FAIL tone', lines, repr(tone(lines)))
+some = [{'lines': [f'الأرصاد تحذر من سيول {i}', f'أول {i}', f'ثان {i}']} for i in range(60)] + [{'lines': [f'تحذير بعد مقتل {i} أشخاص', f'قال {i}']} for i in range(60)]
+hums = [l for l, (_, hum) in tones(some).items() if hum]
+if not 8 < len(hums) < 35 or not all(l.startswith('أول') for l in hums):
+    bad += 1
+    print('FAIL hums', len(hums), hums[:3])
+
 def heard(text, quick=()):
     out, at = [], 0
     for i, (s, long) in enumerate(lengths(text)):

@@ -251,6 +251,7 @@ PAPER = set('اتفاق اتفاقا اتفاقية اتفاقيات اتفاق�
 SIGNS = PAPER | set('على قرار قرارا قانون قانونا رئيس وزير وزارة حكومة شركة طرفان جانبان بلدان مجلس هيئة عراق'.split())
 FALLS = set('في حادث حادثة حوادث انفجار انفجارات هجوم هجمات زلزال هزة اشتباك اشتباكات مشاجرة خلاف ضحية ضحايا خطأ قتلى جريمة بين قرب داخل عند أمام أسير قصف غارة صباح مساء ليلا أمس ضمن أرضا'.split())
 REVEALS = set('في عن من إلى الى على بعد قبل تم يتم سيتم جرى خلال دون عند مع كل عملية عمليات أجل بهدف بغية محاولة طلب'.split())
+NUMBED = 'امرأة|فتاة|طفلة|طفل|رجل|شاب|شابة|مريض|مريضة|ضحية|سيدة|حيوان|أسد|نمر'
 def sense(text):
     def one(m):
         after = [bare(w) for w in WORD.findall(re.split('[.،؛:!؟]', text[m.end():])[0])[:5]]
@@ -261,6 +262,8 @@ def sense(text):
             signs = True if near[0] in SIGNS or PAPER & set(near) else None
         return m[0] if signs is None else m[1] + ('وَقَّعَ' if signs else 'وَقَعَ') + ('ت' if m[2] else '')
     text = re.sub(f'(?<![ء-ي{MARK}])([وف]?)وقع(ت?)(?![ء-ي{MARK}])', one, text)
+    # Drugs are مُخَدِّرة, what makes numb; a person who was given them is مُخَدَّرة.
+    text = re.sub(f'(?<![ء-ي{MARK}])((?:ال)?(?:{NUMBED})(?:ها|ه)?\\s+(?:ال)?)مخدر(ة|ا|ين)?(?![ء-ي{MARK}])', lambda m: m[1] + 'مُخَدَّر' + {'ة': 'َة', 'ا': 'ًا', 'ين': 'ِين'}.get(m[2], ''), text)
     def told(m):  # كَشَفَ المصدر, but بعد كَشْف الجريمة: a noun stands after these words, or before these.
         before, after = WORD.findall(text[:m.start()])[-1:], WORD.findall(text[m.end():])[:1]
         noun = before and bare(before[0]) in REVEALS and not re.search('[.،؛:!؟]\\s*$', text[:m.start()]) or after and bare(after[0]) in ('حساب', 'حسابات', 'طبي', 'الدلالة', 'دلالة', 'بأسماء')
@@ -351,6 +354,8 @@ def vowels(text, first, second, doubts=None):
         ends = not after.strip() or re.match('[\\s"”»)]*(?:[.،,؛;:!؟?…(\\n]|[-–—]\\s)', after)
         if ends:
             marks[-1] = SHADDA if SHADDA in marks[-1] else ''
+            if w == 'أحمد' and k and bare(found[k - 1][0]) in ('العود', 'والعود'):
+                marks[-1] = DAMMA  # The saying keeps its ending: والعودُ أحمدُ.
             if w[-1] == 'ا' and len(w) > 1:
                 marks[-2] = marks[-2].replace('\u064b', FATHA)
             unsure = [q for q in unsure if q != len(w) - 1]
@@ -372,6 +377,8 @@ def vowels(text, first, second, doubts=None):
             marks[-1] = ''.join(single[c] if person[k] and c in single else c for c in marks[-1] if person[k] or c not in single)
         if w[-1] == 'ة' and not ends and not person[k] and not set(marks[-1]) & VOWELS:
             marks[-1] = linked(w, a[k], b[k], '' if not k or PAUSE.search(text[found[k - 1].end():m.start()]) else bare(found[k - 1][0]), bare(found[k + 1][0]))
+        if not ends and bare(found[k + 1][0]) == 'فيديو':  # مقطعُ فيديو: what the video belongs to has no tanwin.
+            marks[-1] = marks[-1].translate({0x64b: FATHA, 0x64c: DAMMA, 0x64d: KASRA})
         out[k] = marks, unsure
         if doubts is not None and unsure:
             doubts.append((w, a[k], b[k]))
@@ -408,6 +415,7 @@ def spoken(text):
     the ظ of مظلوم came out as a ز, and the doubling of رَجَّحَ was lost. The listener still compares with the right spelling."""
     text = re.sub(f'(م[{MARK}]*)ظ([{MARK}]*ل[{MARK}]*وم)', r'\1ض\2', text)
     text = re.sub(f'(عَراقَ|عَرَاقَ)ج(?=[{MARK}]*ي)', r'\1چ', text)  # عراقچي has the ch of his own language.
+    text = re.sub(f'ف(?=[{MARK}]*ي[{MARK}]*د[{MARK}]*ي[{MARK}]*و)', 'ڤ', text)  # Video has a V, as the owner asked on 30 December 2026.
     text = re.sub('نِي\u0652?وز\u0652?', 'نِي\u0652وز\u0652', text)  # News, as he spelled it out.
     return re.sub('(ر\u064e)ج(?:\u0651\u064e|\u064e\u0651)(?=ح)', '\\1ج\u0652ج\u064e', text)
 

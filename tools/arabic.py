@@ -162,7 +162,9 @@ def whole(w, marks):
     out, at = list(marks), article(w)
     for i, c in enumerate(w):
         before = out[i - 1] if i else ''
-        if i + 1 < len(w) and w[i + 1] in 'اىة' and not out[i].replace(SHADDA, '').replace(SUKUN, '') and c not in 'اىآ' and i >= at and (SUKUN in out[i] or SHADDA in out[i]):
+        if c == 'و' and i and i == len(w) - 2 and w[-1] == 'ا' and not set(out[i]) & VOWELS and set(before) & {FATHA, DAMMA}:
+            out[i] = '' if DAMMA in before else SUKUN  # The و of وصلوا and ابقَوا: the ا after it is silent.
+        elif i + 1 < len(w) and w[i + 1] in 'اىة' and not out[i].replace(SHADDA, '').replace(SUKUN, '') and c not in 'اىآ' and i >= at and (SUKUN in out[i] or SHADDA in out[i]):
             out[i] = ''.join(sorted(out[i].replace(SUKUN, '') + FATHA))
         elif c in 'اىآ' or c == 'و' and DAMMA in before or c == 'ي' and KASRA in before:
             out[i] = out[i].replace(SUKUN, '')
@@ -251,6 +253,7 @@ PAPER = set('اتفاق اتفاقا اتفاقية اتفاقيات اتفاق�
 SIGNS = PAPER | set('على قرار قرارا قانون قانونا رئيس وزير وزارة حكومة شركة طرفان جانبان بلدان مجلس هيئة عراق'.split())
 FALLS = set('في حادث حادثة حوادث انفجار انفجارات هجوم هجمات زلزال هزة اشتباك اشتباكات مشاجرة خلاف ضحية ضحايا خطأ قتلى جريمة بين قرب داخل عند أمام أسير قصف غارة صباح مساء ليلا أمس ضمن أرضا'.split())
 REVEALS = set('في عن من إلى الى على بعد قبل تم يتم سيتم جرى خلال دون عند مع كل عملية عمليات أجل بهدف بغية محاولة طلب'.split())
+ARMED = set('مجموعة جماعة جماعات عناصر أفراد عدد عشرات مئات آلاف مجاميع قوات مع بين اشتباكات اشتباك مواجهات هجمات رجال أشخاص عدة'.split())
 NUMBED = 'امرأة|فتاة|طفلة|طفل|رجل|شاب|شابة|مريض|مريضة|ضحية|سيدة|حيوان|أسد|نمر'
 def sense(text):
     def one(m):
@@ -264,6 +267,23 @@ def sense(text):
     text = re.sub(f'(?<![ء-ي{MARK}])([وف]?)وقع(ت?)(?![ء-ي{MARK}])', one, text)
     # Drugs are مُخَدِّرة, what makes numb; a person who was given them is مُخَدَّرة.
     text = re.sub(f'(?<![ء-ي{MARK}])((?:ال)?(?:{NUMBED})(?:ها|ه)?\\s+(?:ال)?)مخدر(ة|ا|ين)?(?![ء-ي{MARK}])', lambda m: m[1] + 'مُخَدَّر' + {'ة': 'َة', 'ا': 'ًا', 'ين': 'ِين'}.get(m[2], ''), text)
+    def swap(pattern, put):
+        nonlocal text
+        text = re.sub(f'(?<![ء-ي{MARK}])([وف]?){pattern}(?![ء-ي{MARK}])', put, text)
+    # The owner's words of 30 December 2026 whose reading hangs on the words around them.
+    swap('منفذ(ي|و)?(?=\\s+(?:ال)?(?:هجوم|عملية|عمليات|جريمة|جرائم|اعتداء|تفجير|اغتيال|قتل|إطلاق)(?![ء-ي]))', lambda m: m[1] + 'مُنَفِّذ' + (m[2] or ''))
+    swap('((?:غير|حكم|قرار)\\s+)منفذ', lambda m: m[1] + m[2] + 'مُنَفَّذ')
+    swap('((?:الجهة|جهة|الجهات|الشركة|شركة|الشركات|القوة|القوات)\\s+(?:ال)?)منفذة', lambda m: m[1] + m[2] + 'مُنَفِّذة')
+    swap('سترحل(?=\\s+(?:السلطات|سلطات|الحكومة|حكومة|الوزارة|وزارة|الداخلية|دائرة|مديرية|تركيا|إيران|واشنطن|ألمانيا))', lambda m: m[1] + 'سَتُرَحِّل')
+    swap('قدمت(?=\\s+(?:من|إلى)(?![ء-ي]))', lambda m: m[1] + 'قَدِمَت')
+    swap('((?:من|عن|إلى|بحسب|حسب|وفق|لدى)\\s+)مصدر أمني', lambda m: m[1] + m[2] + 'مَصدَرٍ أَمنِيٍّ')
+    def armed(m):  # Two gunmen, unless the words around speak of more.
+        before = [bare(w) for w in WORD.findall(re.split('[.،؛:!؟]', text[:m.start()])[-1])[-2:]]
+        after = [bare(w) for w in WORD.findall(re.split('[.،؛:!؟]', text[m.end():])[0])[:4]]
+        many = set(before) & ARMED or any(re.fullmatch('[ء-ي]{2,}(?:وا|ون)', w) for w in after) or before and re.fullmatch('(?:ثلاث|أربع|خمس|ست|سبع|ثماني|تسع|عشر)ة?', before[-1])
+        return m[1] + ('مُسَلَّحِين' if many and 'اثنين' not in after else 'مُسَلَّحَينِ')
+    text = re.sub(f'(?<![ء-ي{MARK}])([وفبلك]?)مسلحين(?![ء-ي{MARK}])', armed, text)
+    text = re.sub('(مُسَلَّحَينِ\\s+)مجهولين', r'\1مَجهُولَينِ', text)
     def told(m):  # كَشَفَ المصدر, but بعد كَشْف الجريمة: a noun stands after these words, or before these.
         before, after = WORD.findall(text[:m.start()])[-1:], WORD.findall(text[m.end():])[:1]
         noun = before and bare(before[0]) in REVEALS and not re.search('[.،؛:!؟]\\s*$', text[:m.start()]) or after and bare(after[0]) in ('حساب', 'حسابات', 'طبي', 'الدلالة', 'دلالة', 'بأسماء')
@@ -377,6 +397,8 @@ def vowels(text, first, second, doubts=None):
             marks[-1] = ''.join(single[c] if person[k] and c in single else c for c in marks[-1] if person[k] or c not in single)
         if w[-1] == 'ة' and not ends and not person[k] and not set(marks[-1]) & VOWELS:
             marks[-1] = linked(w, a[k], b[k], '' if not k or PAUSE.search(text[found[k - 1].end():m.start()]) else bare(found[k - 1][0]), bare(found[k + 1][0]))
+        if article(w):
+            marks[-1] = marks[-1].translate({0x64b: FATHA, 0x64c: DAMMA, 0x64d: KASRA})  # No tanwin after ال.
         if not ends and bare(found[k + 1][0]) == 'فيديو':  # مقطعُ فيديو: what the video belongs to has no tanwin.
             marks[-1] = marks[-1].translate({0x64b: FATHA, 0x64c: DAMMA, 0x64d: KASRA})
         out[k] = marks, unsure
@@ -410,6 +432,11 @@ def foreign(text):
         return m[0]
     return WORD.sub(one, text)
 
+def doubled(m):
+    """مُؤَكِّد as مُؤَكْكِد: a doubling that the voice cannot miss."""
+    at = m.start(1) - 1 - m.start()
+    return m[0][:at + 1] + '\u0652' + m[0][at] + m[1].replace('\u0651', '') + m[0][at + 1 + len(m[1]):]
+
 def spoken(text):
     """What the voice gets in place of the right spelling, where the owner heard on 29 December 2026 that it reads the right one wrong:
     the ظ of مظلوم came out as a ز, and the doubling of رَجَّحَ was lost. The listener still compares with the right spelling."""
@@ -419,6 +446,10 @@ def spoken(text):
     text = re.sub(f'(ع[{MARK}]*و[{MARK}]*د[{MARK}]*\\s+أ[{MARK}]*ح[{MARK}]*م[{MARK}]*د)[{MARK}]*(?![ء-ي{MARK}])', '\\1\u064fو', text)  # والعود أحمدو: the owner wants the last vowel heard in full.
     text = re.sub(f'ف(?=[{MARK}]*ي[{MARK}]*د[{MARK}]*ي[{MARK}]*و)', 'ڤ', text)  # Video has a V, as the owner asked on 30 December 2026.
     text = re.sub('نِي\u0652?وز\u0652?', 'نِي\u0652وز\u0652', text)  # News, as he spelled it out.
+    # Heard wrong on 30 December 2026, though the marks were right: the ظ of مُحافِظ came out as a ز, and these lost their doubling.
+    text = re.sub(f'(م[{MARK}]*ح[{MARK}]*ا[{MARK}]*ف[{MARK}]*)ظ', r'\1ض', text)
+    for word in ('الَّتِي', 'نَوَّه', 'مُخَدِّر', 'مُؤَكِّد'):
+        text = re.sub(''.join(c + (f'(?=[{MARK}]*\u0651)([{MARK}]*)' if '\u0651' in d else f'[{MARK}]*') for c, d in letters(word)), doubled, text)
     return re.sub('(ر\u064e)ج(?:\u0651\u064e|\u064e\u0651)(?=ح)', '\\1ج\u0652ج\u064e', text)
 
 def front_of(word):

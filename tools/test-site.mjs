@@ -22,6 +22,17 @@ const post = (method, body) => fetch(base + 'phones', { method, body: JSON.strin
 asked.length = 0; for (const p of ['NarraPaper.apk', 'NarraPaper.apk?v=61', 'NarraPaper.apk?v=../x', 'version.json']) await fetch(base + p).then(r => r.arrayBuffer());
 ok(asked.join() === '/r/latest/download/NarraPaper.apk,/r/download/v1.61/NarraPaper.apk,/r/latest/download/NarraPaper.apk,/r/latest/download/version.json', 'the newest app, or the one that was asked for', asked.join());
 ok(await post('POST', { id: 'x', code: 'NP1.' + 'a'.repeat(200) }) === 400 && await post('POST', { id: 'a'.repeat(64), code: 'hello' }) === 400 && !box.size, 'anything else than a phone is refused');
+{ // The rating: one for each app, a new one takes the place of the old, nothing odd gets in, and only the owner reads it.
+  const { DatabaseSync } = await import('node:sqlite'), db = new DatabaseSync(':memory:'), sql = readFileSync('tools/site.mjs', 'utf8'); for (const [, x] of sql.matchAll(/sql: '(CREATE TABLE[^']+)'/g)) db.exec(x);
+  const d1 = (s, a = []) => ({ bind: (...b) => d1(s, b), first: async () => db.prepare(s).get(...a) ?? null, all: async () => ({ results: db.prepare(s).all(...a) }), run: async () => db.prepare(s).run(...a) });
+  env.COUNTS = { prepare: s => d1(s) }; env.NUMBERS_PASSWORD = 'only-for-this-test';
+  const rate = x => fetch(base + 'rate', { method: 'POST', body: JSON.stringify(x) }).then(r => r.status), id = 'a'.repeat(32), got = [];
+  for (const x of [{ stars: 5, id, text: 'old', on: 'android' }, { stars: 3, id, text: ' <b>good</b>\n ', on: 'android' }, { stars: 4, id: 'b'.repeat(32), text: '', on: 'x' }, { stars: 6, id }, { stars: '5', id }, { stars: 5, id: 'x' }, { stars: 5, id, text: 'x'.repeat(301) }, null]) got.push(await rate(x));
+  const kept = db.prepare('SELECT stars, text, kind FROM ratings ORDER BY id').all().map(x => Object.values(x).join('|')).join();
+  ok(got.join() === '204,204,204,400,400,400,400,400' && kept === '3|<b>good</b>|android,4||web', 'a rating is kept once for each app', got + ' ' + kept);
+  const way = await fetch(base + 'numbers', { method: 'POST', redirect: 'manual', headers: { origin: base.slice(0, -1) }, body: 'password=only-for-this-test' }), page = await fetch(base + 'numbers', { headers: { cookie: way.headers.get('set-cookie').split(';')[0] } }).then(r => r.text()), shut = await fetch(base + 'numbers/sheet');
+  ok(page.includes('3.5 ') && page.includes('&#60;b&#62;good') && !page.includes('<b>good') && shut.status === 401, 'the owner reads it, and nobody else');
+}
 if (process.env.PLAYWRIGHT) {
   const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT), browser = await chromium.launch(), ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'ar-IQ' }); await ctx.grantPermissions(['notifications'], { origin: base.slice(0, -1) });
   const phone = { endpoint: 'https://web.push.apple.com/Q' + 'test'.repeat(45), auth: Buffer.alloc(16, 7).toString('base64url'), p256dh: createECDH('prime256v1').generateKeys().toString('base64url') };
@@ -31,6 +42,15 @@ if (process.env.PLAYWRIGHT) {
   const got = [...box.values()].map(x => open(x.metadata.code, key)), said = await page.evaluate(() => [document.getElementById('want').hidden, document.getElementById('toast').textContent, window.OPENED, localStorage.getItem('np-alerts')]);
   ok(got.length === 1 && got[0]?.endpoint === phone.endpoint && box.has('phone ' + createHash('sha256').update(phone.endpoint).digest('hex')), 'one tap signs the phone up, encrypted', JSON.stringify([said, box.size])); ok(said[0] && said[1].includes('تم التفعيل') && !said[2], 'it says so, and no other page opens', JSON.stringify(said)); console.log('a phone takes', JSON.stringify([...box.values()][0]?.metadata || '').length, 'of 1024 bytes');
   if (process.argv[2]) await page.screenshot({ path: process.argv[2] });
+  { // The rating on its page: stars, a comment, thanks on the same page, and it is still there afterwards.
+    const look = n => process.argv[2] && page.screenshot({ path: process.argv[2].replace(/\.png$/, n + '.png') });
+    await page.evaluate(u => { window.NP_TALLY = u; document.getElementById('name').click() }, base); await page.click('[data-tab=join]'); await page.waitForTimeout(300); await look('-rate1');
+    await page.click('#rate label:nth-child(4)'); await page.fill('#rate textarea', 'صوت المذيع حلو'); await look('-rate2'); await page.click('#rate .go'); await page.waitForTimeout(500); await look('-rate3');
+    const is = () => page.evaluate(() => [document.querySelectorAll('#rate .gold').length, document.getElementById('rated').textContent, document.querySelector('#rate .say').hidden, !!document.getElementById('join')].join('|')), first = await is();
+    await page.fill('#join [name=name]', 'تجربة'); await page.fill('#join [name=email]', 'test@example.com'); await page.click('#join .go'); await page.waitForTimeout(500); const then = await is(); await look('-rate4');
+    ok(first === '4|شكراً لك! وصلنا تقييمك.|true|true' && then === '4|شكراً لك! وصلنا تقييمك.|true|false', 'the rating stays on the page after thanks and after the name is sent', first + ' ' + then); await page.evaluate(() => document.getElementById('ix').click());
+    const c = await browser.newContext({ viewport: { width: 390, height: 844 } }), g = await c.newPage(); await g.goto(base + 'numbers'); await g.fill('#p', 'only-for-this-test'); await g.click('button'); await g.waitForTimeout(500); if (process.argv[2]) await g.screenshot({ path: process.argv[2].replace(/\.png$/, '-numbers.png') }); await c.close();
+  }
   await page.evaluate(() => NP_LIVE.alerts('off', 'ar')); await page.waitForTimeout(700); ok(!box.size, 'turning them off forgets the phone');
   if (process.argv[2]) for (const [n, d] of [['iphone', 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Safari'], ['android', 'Mozilla/5.0 (Linux; Android 15) Chrome']]) { const c = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'ar-IQ', userAgent: d }), g = await c.newPage(); await g.goto(base + 'get'); await g.waitForTimeout(400); await g.screenshot({ path: process.argv[2].replace('.png', `-${n}.png`) }) }
   const links = await page.evaluate(() => [...document.querySelectorAll('a[href]')].map(a => a.href).filter(x => /github|powergeneration/i.test(x))); ok(!links.length, 'no link leads to GitHub', links.join()); ok(!errors.length, 'no error on the page', errors.join()); await browser.close();

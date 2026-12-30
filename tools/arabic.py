@@ -267,6 +267,21 @@ def sense(text):
         return m[1] + ('كَشْف' if noun else 'كَشَفَ')
     return re.sub(f'(?<![ء-ي{MARK}])([وف]?)كشف(?![ء-ي{MARK}])', told, text)
 
+VOWELS, PAUSE = set('\u064b\u064c\u064d\u064e\u064f\u0650'), re.compile('[.،,؛;:!؟?…]')
+def linked(word, one, two, before, after):
+    """The vowel of a ة that the announcer does not rest on. It is never left without one: مُدِيرِيَّةُ مُكافَحَةِ الْمُخَدِّراتِ.
+    What a model heard comes first, then the word before it; tanwin only where neither this word nor the next is bound by ال."""
+    ends = [''.join(c for c in letters(x)[-1][1] if c in VOWELS) if bare(x) == word and letters(x) else '' for x in (one, two)]
+    plain = {'\u064b': FATHA, '\u064c': DAMMA, '\u064d': KASRA}
+    heard = [e for e in ends if e]
+    after_noun = before.endswith('ة') and not article(before) and not article(word)
+    if before in GENITIVE or after_noun and any(plain.get(e, e) == KASRA for e in heard) or after_noun and not heard:
+        heard = [e for e in heard if plain.get(e, e) == KASRA] or [KASRA]
+    got = heard[0] if heard else DAMMA if not before or before.endswith('ت') and not before.endswith('ات') else KASRA  # أعلنت مديريةُ, but مدير مكافحةِ
+    if word in NAMES['أماكن'] and not article(word) and plain.get(got, got) == KASRA:
+        return FATHA  # في بعقوبةَ
+    return plain.get(got, got) if article(word) or article(after) or word in NAMES['أماكن'] else got
+
 def vowels(text, first, second, doubts=None):
     """The text with its vowel marks. What the text itself has stays, then pronunciation.txt decides, then what both models say, then the rules of reading.
     What nobody can tell is left bare and put in doubts as (word, first model, second model). What ends a sentence is read without its ending."""
@@ -339,7 +354,7 @@ def vowels(text, first, second, doubts=None):
             if w[-1] == 'ا' and len(w) > 1:
                 marks[-2] = marks[-2].replace('\u064b', FATHA)
             unsure = [q for q in unsure if q != len(w) - 1]
-        elif person[k] and not (k + 1 < len(found) and found[k + 1][0][0] == 'ا'):
+        elif person[k] and not set(letters(m[0])[-1][1]) & VOWELS and not (k + 1 < len(found) and found[k + 1][0][0] == 'ا'):
             # The announcer rests on a name and gives it no tanwin: مظلومْ عبدي.
             marks[-1] = (SHADDA if SHADDA in marks[-1] else '') + ('' if w[-1] in 'اىويةء' else SUKUN)
             unsure = [q for q in unsure if q != len(w) - 1]
@@ -355,6 +370,8 @@ def vowels(text, first, second, doubts=None):
         if person[k] or w in NAMES['أماكن'] or w[1:] in NAMES['أماكن']:  # No name takes a tanwin.
             single = {'\u064b': FATHA, '\u064c': DAMMA, '\u064d': KASRA}
             marks[-1] = ''.join(single[c] if person[k] and c in single else c for c in marks[-1] if person[k] or c not in single)
+        if w[-1] == 'ة' and not ends and not person[k] and not set(marks[-1]) & VOWELS:
+            marks[-1] = linked(w, a[k], b[k], '' if not k or PAUSE.search(text[found[k - 1].end():m.start()]) else bare(found[k - 1][0]), bare(found[k + 1][0]))
         out[k] = marks, unsure
         if doubts is not None and unsure:
             doubts.append((w, a[k], b[k]))
@@ -390,6 +407,7 @@ def spoken(text):
     """What the voice gets in place of the right spelling, where the owner heard on 29 December 2026 that it reads the right one wrong:
     the ظ of مظلوم came out as a ز, and the doubling of رَجَّحَ was lost. The listener still compares with the right spelling."""
     text = re.sub(f'(م[{MARK}]*)ظ([{MARK}]*ل[{MARK}]*وم)', r'\1ض\2', text)
+    text = re.sub(f'(عَراقَ|عَرَاقَ)ج(?=[{MARK}]*ي)', r'\1چ', text)  # عراقچي has the ch of his own language.
     text = re.sub('نِي\u0652?وز\u0652?', 'نِي\u0652وز\u0652', text)  # News, as he spelled it out.
     return re.sub('(ر\u064e)ج(?:\u0651\u064e|\u064e\u0651)(?=ح)', '\\1ج\u0652ج\u064e', text)
 

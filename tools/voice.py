@@ -21,7 +21,7 @@ RATE = {'ar': 48000, 'en': 24000}[LANG]
 HERE = os.path.dirname(os.path.abspath(__file__))
 # Raise a language's number to have its stories recorded again.
 VERSION = json.load(open(os.path.join(HERE, 'voice-version.json')))[LANG]
-AFTER_HEADLINE, AFTER_LINE = .7, .32
+AFTER_HEADLINE, AFTER_LINE, AFTER_STORY = .7, .32, .82  # Half a second more before the next story, as the owner asked on 30 December 2026.
 # The owner's voice as it is, a touch brighter and livelier. Nothing more: a described style ("a happy radio host") or a higher pitch makes the model somebody else
 # (measured on 28 December 2026: .75 like the owner without them, down to .3 with them).
 LIFT, PACE = 1.04, 1.04
@@ -40,7 +40,7 @@ def words(text):
     from arabic import figures
     from short import expand
     text = re.sub('[\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]', '', text)
-    for a, b in {'ژ': 'ج', 'گ': 'ك', 'ک': 'ك', 'چ': 'تش', 'پ': 'ب', 'ڤ': 'ف', 'ی': 'ي', 'ھ': 'ه', 'ە': 'ه', 'ێ': 'ي', 'ۆ': 'و', 'ڕ': 'ر', 'ڵ': 'ل'}.items():
+    for a, b in {'عراقچ': 'عراقج', 'ژ': 'ج', 'گ': 'ك', 'ک': 'ك', 'چ': 'تش', 'پ': 'ب', 'ڤ': 'ف', 'ی': 'ي', 'ھ': 'ه', 'ە': 'ه', 'ێ': 'ي', 'ۆ': 'و', 'ڕ': 'ر', 'ڵ': 'ل'}.items():
         text = text.replace(a, b)
     text = text.translate(str.maketrans('٠١٢٣٤٥٦٧٨٩٫٬٪', '0123456789.,%'))
     text = re.sub(r'(?<=\d),(?=\d{3})', '', text)
@@ -93,12 +93,13 @@ def arabic():
     # Other readings than in the last run, in case none of those was good enough.
     seeds = [int(os.environ.get('GITHUB_RUN_NUMBER', 0)) * 10 + i for i in range(1, 5)]
     def one(x, written=False, tries=4):
+        full, x = x, re.sub(r'\[[^\]]*\]\s*|^\([A-Za-z ,]+\)\s*', '', x) if written else x  # A tag such as [laughing] is for the voice; nobody should hear a word of it.
         letters, best, began = len(re.sub('[\u064b-\u0652]', '', x) if written else x), None, time.time()
         if not written:
             x = foreign(vowels(x, first.do_tashkeel(x, verbose=False), second.do_tashkeel(x, verbose=False), say.doubts))
         for seed in seeds[:tries]:
             torch.manual_seed(seed)
-            a = tidy(vox.generate(text=(x if written else spoken(x)).replace('؛', '،'), reference_wav_path=voice))
+            a = tidy(vox.generate(text=(full if written else spoken(x)).replace('؛', '،'), reference_wav_path=voice))
             pace = letters / (len(a) / RATE)
             # A pace no announcer has means that words were lost or repeated.
             heard = ear.hear(a, RATE)
@@ -141,7 +142,7 @@ def attempt():
         except ValueError as e:
             return print('SAMPLE', name, 'none:', e, flush=True)
         took[name] = time.time() - t
-        ffmpeg(a, f'out/{name}.mp3', '-ar', '24000', '-b:a', '40k')
+        ffmpeg(a, f'out/{name}.mp3', '-ar', '48000', '-b:a', '64k')
         print(f'SAMPLE {name} {took[name]:.0f}s', base64.b64encode(open(f'out/{name}.mp3', 'rb').read()).decode(), flush=True)
     todo = json.load(open(os.path.join(HERE, 'samples.json')))
     for i, x in enumerate(todo['news'], 1):
@@ -210,7 +211,7 @@ def story(key, lines):
     parts, starts, at = [], [], 0
     for i, a in enumerate(lines):
         starts.append(round(at / RATE, 2))
-        a = np.concatenate([a, np.zeros(int(RATE * (AFTER_LINE if i else AFTER_HEADLINE)), dtype=np.float32)])
+        a = np.concatenate([a, np.zeros(int(RATE * (AFTER_STORY if i == len(lines) - 1 else AFTER_LINE if i else AFTER_HEADLINE)), dtype=np.float32)])
         parts.append(a)
         at += len(a)
     ffmpeg(np.concatenate(parts), f'out/{key}.mp3', '-ar', '24000', '-b:a', '40k')

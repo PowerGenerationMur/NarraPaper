@@ -16,6 +16,7 @@ import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import android.graphics.Paint;
+import android.os.Bundle;
 import android.util.Log;
 import android.view.View;
 import android.widget.RemoteViews;
@@ -67,6 +68,9 @@ public class Widget extends AppWidgetProvider {
         watch(c);
         later(c, () -> draw(c), () -> { if (fetch(c, MINUTE)) draw(c); });
     }
+
+    @Override
+    public void onAppWidgetOptionsChanged(Context c, AppWidgetManager m, int id, Bundle size) { later(c, () -> draw(c), null); }
 
     @Override
     public void onDisabled(Context c) { c.getSystemService(JobScheduler.class).cancel(JOB); }
@@ -260,7 +264,13 @@ public class Widget extends AppWidgetProvider {
             v.setOnClickPendingIntent(R.id.w_play, PendingIntent.getForegroundService(c, 101, new Intent(c, Car.class).setAction(Car.TURN).putExtra("story", x).putExtra("all", true), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
         } catch (JSONException ignored) { } else v.setOnClickPendingIntent(R.id.w_play, press(c, FRESH));
         v.setOnClickPendingIntent(R.id.w_story, PendingIntent.getActivity(c, 102, story, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
-        AppWidgetManager.getInstance(c).updateAppWidget(ids(c), v);
+        AppWidgetManager m = AppWidgetManager.getInstance(c);
+        for (int id : ids(c)) {
+            // In a low widget the headline needs the dial's room.
+            int high = m.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT);
+            v.setViewVisibility(R.id.w_scale, high > 0 && high < 215 ? View.GONE : View.VISIBLE);
+            m.updateAppWidget(id, v);
+        }
         Log.i(TAG, "NP_WIDGET " + (s == null ? "empty" : s.optString("id") + " " + (at + 1) + "/" + many) + " does " + now + (pic == null ? "" : " with its picture") + (usd == null ? "" : ", dollar " + usd));
     }
 

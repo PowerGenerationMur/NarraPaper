@@ -2,9 +2,9 @@
 # The radio on a car's screen (Car.java). cartest.apk plays the car: it asks for the sections and the stories, plays, turns on five times, meets the break, tries to pass it, and holds.
 # old.apk is this version too, but asks this computer instead of the site, where a few made-up stories wait for it.
 set -u
-rm -rf web-car; mkdir -p web-car/car web-car/voice web-car/pics shots; cp -r web/breaks web-car/breaks; cp app/src/main/assets/guide-en.webp web-car/pics/ltest1.webp
+rm -rf web-car; mkdir -p web-car/car web-car/voice web-car/pics shots; cp -r web/breaks web-car/breaks; python3 -c "from PIL import Image; Image.open('app/src/main/assets/guide-en.webp').convert('RGB').crop((42, 150, 398, 292)).resize((890, 355)).save('web-car/pics/ltest1.webp')"
 node -e '
-const fs = require("fs"), b = JSON.parse(fs.readFileSync("web/breaks/breaks.json")), stories = lang => [...Array(9)].map((_, i) => ({ id: "s" + i, key: lang + "test" + i, h: (lang === "ar" ? "خبر تجريبي رقم " : "Test story number ") + (i + 1), region: i < 8 ? "iraq" : "world", time: Date.now() - (i * 50 + 3) * 6e4, pic: "pics/ltest1.webp", sec: 8.2 }));
+const fs = require("fs"), b = JSON.parse(fs.readFileSync("web/breaks/breaks.json")), stories = lang => [...Array(9)].map((_, i) => ({ id: "s" + i, key: lang + "test" + i, h: lang === "ar" && !i ? "مثال: افتتاح جسر جديد على نهر دجلة في بغداد بعد عامين من العمل" : (lang === "ar" ? "خبر تجريبي رقم " : "Test story number ") + (i + 1), region: i < 8 ? "iraq" : "world", time: Date.now() - (i * 50 + 3) * 6e4, pic: "pics/ltest1.webp", sec: 8.2 }));
 for (const l of ["ar", "en"]) { fs.writeFileSync(`web-car/car/${l}.json`, JSON.stringify({ stories: stories(l), breaks: { music: b.music, parts: b[l] } })); for (const s of stories(l)) fs.copyFileSync("web/breaks/" + b.music.src, `web-car/voice/${s.key}.mp3`) }'
 (cd web-car && exec python3 -m http.server 8000 > ../shots/car-server.txt 2>&1) & server=$!
 trap 'kill $server' EXIT

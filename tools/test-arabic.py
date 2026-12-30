@@ -110,6 +110,10 @@ for said, one, right in (('والعود أحمد.', 'وَالْعَوْدُ أَ
     if unicodedata.normalize('NFC', right).replace('\u0652', '') not in unicodedata.normalize('NFC', got).replace('\u0652', ''):
         bad += 1
         print('FAIL 30 December', got, 'righted', right)
+for said in ('والعود أحمد.', 'العود أحمد كما يقال'):
+    if 'أَحمَدُو' not in spoken(vowels(said, '', '')) or 'أحمدو' in spoken('وصل أحمد.'):
+        bad += 1
+        print('FAIL saying', spoken(vowels(said, '', '')))
 if 'ڤِيد' not in spoken('مَقْطَعُ فِيدْيُو'):
     bad += 1
     print('FAIL video')

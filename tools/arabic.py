@@ -415,6 +415,7 @@ def spoken(text):
     the ظ of مظلوم came out as a ز, and the doubling of رَجَّحَ was lost. The listener still compares with the right spelling."""
     text = re.sub(f'(م[{MARK}]*)ظ([{MARK}]*ل[{MARK}]*وم)', r'\1ض\2', text)
     text = re.sub(f'(عَراقَ|عَرَاقَ)ج(?=[{MARK}]*ي)', r'\1چ', text)  # عراقچي has the ch of his own language.
+    text = re.sub(f'(ع[{MARK}]*و[{MARK}]*د[{MARK}]*\\s+أ[{MARK}]*ح[{MARK}]*م[{MARK}]*د)[{MARK}]*(?![ء-ي{MARK}])', '\\1\u064fو', text)  # والعود أحمدو: the owner wants the last vowel heard in full.
     text = re.sub(f'ف(?=[{MARK}]*ي[{MARK}]*د[{MARK}]*ي[{MARK}]*و)', 'ڤ', text)  # Video has a V, as the owner asked on 30 December 2026.
     text = re.sub('نِي\u0652?وز\u0652?', 'نِي\u0652وز\u0652', text)  # News, as he spelled it out.
     return re.sub('(ر\u064e)ج(?:\u0651\u064e|\u064e\u0651)(?=ح)', '\\1ج\u0652ج\u064e', text)

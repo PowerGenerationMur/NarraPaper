@@ -56,6 +56,11 @@ def words(text):
     text = re.sub(r'(?<!\d)(\d{1,2}):(\d{2})(?!\d)', lambda m: m[1] + (' و' + m[2] if int(m[2]) else ''), text)
     text = re.sub(r'(?<=[^\W\d])-(?=\d)', ' ', text).replace('بـ', 'ب')
     text = re.sub(r'\s*\([^()\u0621-\u064a]*[A-Za-z][^()\u0621-\u064a]*\)', '', text)  # A foreign name after its Arabic spelling is said once.
+    # Words in brackets say again what stands before them: they are read as an aside, between two short rests.
+    text = re.sub(r'\s*\(([^()]*[\u0621-\u064a][^()]*)\)(\s*[.،؛:!؟,]|\s*$)?', lambda m: ('، ' if m.start() else '') + m[1].strip() + (m[2].strip() if m[2] is not None else '،'), text)
+    text = re.sub(r'\((\d+)\)', r'\1', text)
+    text = re.sub(r'(?<![ء-ي])([وفبلك]?(?:ال)?)اطنان(?![ء-ي])', r'\1أطنان', re.sub(r'(?<![ء-ي])([وف]?(?:ال)?)موكد(ة|ا|اً|ين)?(?![ء-ي])', r'\1مؤكد\2', text))
+    text = re.sub(r'(?<![ء-ي])((?:ال)?فريق) (ال)?اول(?= (?:ال)?ركن)', r'\1 \2أول', text)
     text = re.sub(r' {2,}', ' ', figures(text)).strip()
     return re.sub(r'((?<!ملاي)ين|عشر) (دولار|دينار)(?=[\s،.؛]|$)', r'\1 \2اً', text)
 
@@ -115,7 +120,7 @@ def arabic():
             # The words he may have missed choose between readings that are good enough. They never make one bad: the listener errs too.
             if his and wrong < WORST and (best is None or wrong + .03 * len(missed) + .15 * first_lost < best[0]):
                 best = wrong + .03 * len(missed) + .15 * first_lost, a, wrong, heard, first_lost
-            if best and best[2] < GOOD and (not best[4] or n > 1):  # The first word is never let go at once when a letter of it is missing.
+            if best and best[2] < GOOD and (not best[4] or n):  # The first word is never let go at once when a letter of it is missing.
                 break
         if best is None:
             raise ValueError('no reading was good enough')

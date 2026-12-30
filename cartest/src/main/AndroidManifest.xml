@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <queries><package android:name="app.narrapaper" /></queries>
-    <application android:label="Car test"><activity android:name=".Car" android:exported="true" /></application>
+    <application android:label="Car test" android:supportsRtl="true"><activity android:name=".Car" android:exported="true" /><activity android:name=".Home" android:exported="true" android:theme="@android:style/Theme.Material.NoActionBar" /></application>
 </manifest>

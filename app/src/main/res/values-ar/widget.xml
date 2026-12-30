@@ -1,0 +1,6 @@
+<resources>
+    <string name="w_about">أخبار العراق على شاشتك: اقرأ الخبر، أو انتقل إلى الذي بعده، أو استمع إليه</string>
+    <string name="w_sample">أخبار العراق، خبراً بعد خبر</string>
+    <string name="w_listen">استمع</string>
+    <item name="widget" type="layout">@layout/widget_ar</item>
+</resources>

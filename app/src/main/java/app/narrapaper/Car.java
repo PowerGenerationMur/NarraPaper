@@ -62,11 +62,12 @@ import org.json.JSONObject;
  * There is only one radio: while the app is on the phone's screen its page plays, the car shows the same story at the same second, and the car's keys work the page (follow, key).
  * When the app leaves the screen this goes on from there (left), and when it comes back the page takes over again (offer).
  * A notification's "Listen" comes here as well (hear): that one story is read, and then this goes away.
+ * The widget on the home screen works the same way (toggle), but there the news goes on, and each change is told to it (Widget.told).
  * What it hands out is public news, so any app that asks may browse it.
  */
 public class Car extends MediaBrowserService {
     private static final String TAG = "NarraPaper", CHANNEL = "radio", SPEED = "speed", SECTION = "section";
-    static final String HEAR = "app.narrapaper.HEAR", KEY = "app.narrapaper.KEY";
+    static final String HEAR = "app.narrapaper.HEAR", KEY = "app.narrapaper.KEY", TURN = "app.narrapaper.TURN";
     private static final float[] RATES = {1f, 1.2f, 1.4f, 0.8f};
     private static final int BREAK_AFTER = 5;
     /** True while it speaks: an update then waits (Update). */
@@ -101,6 +102,8 @@ public class Car extends MediaBrowserService {
     private long onTime;
     /** The story that was asked for from its notification, and what keeps the phone awake until its recording is there. */
     private String one;
+    /** It was asked for from the widget: the news goes on after it. */
+    private boolean all;
     private PowerManager.WakeLock awake;
     /** Where in the story to begin, in milliseconds. */
     private int from;
@@ -308,6 +311,7 @@ public class Car extends MediaBrowserService {
         pause.clear();
         drop();
         quiet();
+        Widget.told(this, null, Widget.SILENT);
         getSystemService(AudioManager.class).abandonAudioFocusRequest(focus);
         if (front) { stopForeground(STOP_FOREGROUND_REMOVE); front = false; }
         stopSelf();
@@ -412,6 +416,7 @@ public class Car extends MediaBrowserService {
         fill(a);
         at = a.indexOf(first);
         lost = from = 0;
+        if (all) { one = null; all = false; }
         start();
     }
 
@@ -424,6 +429,13 @@ public class Car extends MediaBrowserService {
     }
 
     private static String title(String where) { return where.equals("iraq") ? "العراق" : where.equals("world") ? "بقية العالم" : where.equals("en-iraq") ? "Iraq" : "World"; }
+
+    /** The widget's knobs. False when nothing is being read: then the widget turns on its own. */
+    boolean turn(int by) {
+        if (led || !want) return false;
+        if (!opening) move(by);
+        return true;
+    }
 
     /** Nobody passes the break. */
     private void move(int by) {
@@ -538,6 +550,7 @@ public class Car extends MediaBrowserService {
         drop();
         want = playing = brk = false;
         if (one != null) { leave(); return; }
+        Widget.told(this, null, Widget.SILENT);
         session.setPlaybackState(new PlaybackState.Builder().setActions(PlaybackState.ACTION_PLAY | PlaybackState.ACTION_PLAY_FROM_MEDIA_ID).setState(PlaybackState.STATE_ERROR, 0, 0)
             .setErrorMessage(ar() ? "تعذّر الوصول إلى الأخبار. تحقق من الاتصال." : "The news can't be reached. Check your connection.").build());
     }
@@ -547,6 +560,8 @@ public class Car extends MediaBrowserService {
         drop();
         want = again = playing = brk = opening = false;
         one = null;
+        all = false;
+        Widget.told(this, null, Widget.SILENT);
         wake(false);
         quiet();
         getSystemService(AudioManager.class).abandonAudioFocusRequest(focus);
@@ -571,6 +586,8 @@ public class Car extends MediaBrowserService {
         }
         session.setPlaybackState(b.build());
         if (front) getSystemService(NotificationManager.class).notify(7, note());
+        String id = led ? shown == null ? null : shown.id : opening ? one : queue.isEmpty() ? null : queue.get(at).id;
+        Widget.told(this, id, !(led ? onPlay : want) ? Widget.SILENT : brk ? Widget.BREAK : s == PlaybackState.STATE_PLAYING ? Widget.READS : Widget.WAITS);
     }
 
     private void show(Item x) {
@@ -686,6 +703,7 @@ public class Car extends MediaBrowserService {
     public int onStartCommand(Intent i, int flags, int id) {
         String a = i == null ? null : i.getAction();
         if (HEAR.equals(a)) hear(i);
+        else if (TURN.equals(a)) toggle(i);
         else if (KEY.equals(a)) {
             stand();
             if (want) hold(); else if (queue.isEmpty()) leave(); else go();
@@ -701,6 +719,21 @@ public class Car extends MediaBrowserService {
         } catch (RuntimeException e) { Log.w(TAG, "NP_CAR can't stand: " + e); }
     }
 
+    /** The widget's key: stops the reading, goes on with a story that was stopped, or reads the one that the widget shows and those after it. */
+    private void toggle(Intent i) {
+        stand();
+        if (led) {
+            stopForeground(STOP_FOREGROUND_REMOVE);
+            front = false;
+            key(onPlay ? "pause" : "play", null, onPlay ? this::hold : this::go);
+            return;
+        }
+        if (want) { if (!brk) hold(); return; }
+        String id = "";
+        try { id = new JSONObject(String.valueOf(i.getStringExtra("story"))).optString("id"); } catch (JSONException ignored) { }
+        if (!queue.isEmpty() && (brk || queue.get(at).id.equals(id))) { go(); if (!want) hold(); } else hear(i);
+    }
+
     /** "Listen" on a notification. A breaking story may be there before the announcer has read it: then this waits for him, at most ten minutes. */
     private void hear(Intent i) {
         if (brk) { stand(); return; }
@@ -710,6 +743,7 @@ public class Car extends MediaBrowserService {
             getSystemService(NotificationManager.class).cancel(i.getIntExtra("note", -1));
             drop();
             one = id;
+            all = i.getBooleanExtra("all", false);
             opening = want = true;
             cover = null;
             session.setMetadata(new MediaMetadata.Builder().putString(MediaMetadata.METADATA_KEY_TITLE, s.optString("h")).putString(MediaMetadata.METADATA_KEY_ARTIST, en.isEmpty() ? "المذيع يستعد لقراءة الخبر" : "The announcer is getting ready").build());
@@ -745,6 +779,7 @@ public class Car extends MediaBrowserService {
     @Override
     public void onDestroy() {
         want = playing = false;
+        Widget.told(this, null, Widget.SILENT);
         link = 0;
         me = null;
         turn++;

@@ -26,8 +26,9 @@ const told = t => (sent[t] ??= []).filter(x => Date.now() - x.at < 864e5);
 const DOWN = `https://github.com/${REPO}/releases/download/now/`, json = async f => { const r = await fetch(DOWN + f + '?' + Date.now(), { signal: AbortSignal.timeout(20000) }); if (!r.ok) throw Error(f + ': HTTP ' + r.status); return r.json() };
 const asked = sent.asked ??= {}; let now = null;
 function order(pages) {
-  const wanted = pages.filter(p => p.feed.agreed).flatMap(p => { try { return B.parse(p.text, p.feed) } catch { return [] } }).filter(s => Date.now() - s.time < 45 * 6e4).filter(s => { const o = asked[s.id], x = B.hash(s.h + s.text); return !o || (o.x !== x && o.n < 3) });
-  /* A story whose words were changed is read again. */
+  const have = new Set(Object.values(now || {}).map(x => x.id));
+  const wanted = pages.filter(p => p.feed.agreed).flatMap(p => { try { return B.parse(p.text, p.feed) } catch { return [] } }).filter(s => Date.now() - s.time < 55 * 6e4).filter(s => { const o = asked[s.id], x = B.hash(s.h + s.text); return !o || (o.n < 3 && (o.x !== x || (now && Date.now() - o.last > 18 * 6e4 && !have.has(s.id)))) });
+  /* A story whose words were changed is read again, and one whose recording has not come after a quarter of an hour. */
   for (let i = 0; i < wanted.length; i += 3) {
     const a = wanted.slice(i, i + 3); console.log('READ', a.map(s => s.id).join()); if (!DRY && key) gh('workflow', 'run', 'now.yml', '-R', REPO, '-f', 'stories=' + a.map(s => s.id).join());
     for (const s of a) asked[s.id] = { at: asked[s.id]?.at ?? Date.now(), x: B.hash(s.h + s.text), n: (asked[s.id]?.n ?? 0) + 1, last: Date.now() };
@@ -86,9 +87,9 @@ async function version() {
   const ok = await Promise.all(to.map(p => send(p, { update: true, id: 'update', title: say[p.lang][0], h: say[p.lang][1], lang: p.lang, time: Date.now() }, key).catch(() => false)));
   console.log(`VERSION ${build}: sent to ${ok.filter(Boolean).length} of ${to.length} phones`);
 }
-/* Once a day, in the morning in Baghdad, every phone is invited to the news of the day. The words are the publisher's own; Alerts.java has the same. */
+/* Once a day, at seven in the evening in Baghdad, every phone is invited to the news of the day. The words are the publisher's own; Alerts.java has the same. */
 async function daily() {
-  const t = new Date(Date.now() + 3 * 36e5), day = t.toISOString().slice(0, 10), h = t.getUTCHours(); if (h < 9 || h >= 12 || sent.daily === day) return;
+  const t = new Date(Date.now() + 3 * 36e5), day = t.toISOString().slice(0, 10), h = t.getUTCHours(); if (h < 19 || h >= 22 || sent.daily === day) return;
   const to = await list(key); sent.daily = day; writeFileSync('told.json', JSON.stringify(sent));
   const say = { ar: ['تفضلوا أغاتي!', 'أدخلوا على التطبيق واستمعوا للاخبار الي تهمكم اليوم!'], en: ['Welcome!', 'Open the app and listen to the news that matters to you today!'] };
   const ok = await Promise.all(to.map(p => send(p, { update: true, id: 'daily', title: say[p.lang][0], h: say[p.lang][1], lang: p.lang, time: Date.now() }, key).catch(() => false)));

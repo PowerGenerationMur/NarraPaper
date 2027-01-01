@@ -237,7 +237,9 @@ const sec=s=>s.region==='iraq'?'iraq':'world',hot=s=>s.breaking&&ed===data.editi
 /* World takes turns between the Middle East, the wider world and overlooked stories, so no outlet fills the start. */
 const weave=a=>{const o={},out=[];a.forEach(s=>(o[s.region]??=[]).push(s));while(out.length<a.length)for(const k of['mideast','world','small','iraq']){const x=o[k]?.shift();if(x)out.push(x)}return out};
 const order=a=>{a=LIVE?weave(a):a;return [...a.filter(hot),...a.filter(s=>!hot(s))]};
-const list=(k=tab)=>ed?order(ed.stories.filter(s=>s[L]&&sec(s)===k)):[],byId=i=>ed?.stories.find(s=>s.id===i);
+/* In Arabic a new story shows when the announcer has read it, so that it can be heard at once: after an hour at the latest, and at once when it is breaking or was opened from a notification. */
+const called=new Set(),waits=s=>L==='ar'&&!!s.ar&&!!au&&!called.has(s.id)&&!hot(s)&&Date.now()-new Date(s.time)<36e5&&announcer()&&!clips[nameOf(s,'ar')];
+const list=(k=tab)=>ed?order(ed.stories.filter(s=>s[L]&&sec(s)===k&&!waits(s))):[],byId=i=>ed?.stories.find(s=>s.id===i);
 const okUrl=u=>/^https:\/\//.test(u||''),outlet=n=>L==='ar'&&OUT[n]||n;
 const src=s=>!s.photo?'':/^photos\/[\w.-]+$/.test(s.photo.file||'')?s.photo.file:LIVE&&okUrl(s.photo.url)?LIVE.small?.(s.photo.url)||s.photo.url:'';
 /* Stories without a licensed photo get a plate with their place or issue, a drawing of the issue and its colour. */
@@ -309,7 +311,7 @@ const canPlay=LIVE?.voices&&(!window.Native||!!Native.screen),lost=new Set(),au=
 const nameOf=(s,l)=>LIVE.clip(l,[s[l].h,...s[l].body]);
 const clip=()=>{if(!au)return null;const k=nameOf(story(),L),c=clips[k];return c&&!lost.has(k)&&c.t.length===lines.length+1?{k,t:c.t,at:c.at}:null};
 const announcer=()=>Object.keys(clips).some(k=>k.startsWith(L));
-let recAt=0;async function recordings(){if(!au||Date.now()-recAt<6e4)return;recAt=Date.now();LIVE.breaks?.().then(x=>br=x,()=>{});try{clips=await LIVE.voices();lost.clear();console.log(`NP_RECORDINGS ${Object.keys(clips).length}`);const r=ed?.stories.find(s=>s.en&&clips[nameOf(s,'en')]);if(r)console.log('NP_RECORDED '+JSON.stringify({id:r.id,lang:'en'}));if(ed)bar($('msg').textContent)}catch(e){recAt=0;console.log('NP_RECORDINGS none '+e.message)}}
+let recAt=0;async function recordings(){if(!au||Date.now()-recAt<6e4)return;recAt=Date.now();LIVE.breaks?.().then(x=>br=x,()=>{});try{clips=await LIVE.voices();lost.clear();console.log(`NP_RECORDINGS ${Object.keys(clips).length}`);const r=ed?.stories.find(s=>s.en&&clips[nameOf(s,'en')]);if(r)console.log('NP_RECORDED '+JSON.stringify({id:r.id,lang:'en'}));if(ed)bar($('msg').textContent);if(ed&&!opened()&&!find&&shownList().map(s=>s.id).join()!==ids.join()){if(!moved)cur={};draw()}}catch(e){recAt=0;console.log('NP_RECORDINGS none '+e.message)}}
 /* An iPhone lets a page start sound only from a tap, and ignores the volume of a recording, whatever it answers when asked: there the sound goes through a gain. It is led there the first time the knob is turned down, and only once that way is open, because a closed one is silent. */
 const FIXED=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const awaken=()=>{if(ac&&ac.state!=='running')ac.resume?.().then(()=>{if(gain||heardAs(vol)<1)level()},()=>{})};if(au&&!window.Native&&FIXED)for(const e of['pointerup','touchend','click'])addEventListener(e,()=>{if(heardAs(vol)<1&&!ac)try{ac=new(window.AudioContext||window.webkitAudioContext)()}catch{}awaken()},{capture:true,passive:true});
@@ -432,7 +434,7 @@ function device(a,w0,b,v,my){return new Promise((ok,no)=>{const f=flow(a,w0,b),t
  u.onerror=e=>{clearTimeout(late);clearInterval(timer);no(Error(e.error))};syn.speak(u)})}
 /* Arabic has one announcer. A story that he has not read yet waits for him: no other voice takes his place. skip: go on to the next story he has read. */
 const only=()=>L==='ar';
-async function play(skip){hush();const c=clip();if(!c&&only()){const k=skip?q.findIndex((id,i)=>i>at&&byId(id)?.ar&&clips[nameOf(byId(id),'ar')]):-1;if(k>0){await turn(k-at);return play()}set('pause',lost.has(nameOf(story(),'ar'))?t.fail:announcer()?t.soon:t.offv);eager=q[at];if(!all||!sheetUp())toast($('msg').textContent);prompt();return}
+async function play(skip){hush();const c=clip();if(!c&&only()){const k=skip||!full?q.findIndex((id,i)=>i>at&&byId(id)?.ar&&clips[nameOf(byId(id),'ar')]):-1;if(k>0){await turn(k-at);return play()}set('pause',lost.has(nameOf(story(),'ar'))?t.fail:announcer()?t.soon:t.offv);eager=q[at];if(!all||!sheetUp())toast($('msg').textContent);prompt();return}
  if(due()&&!await interlude())return;
  const my=run,v=c?null:voice();
  awake(true,!!c);set('play');lit(sent,word);const end=lines.length;
@@ -609,9 +611,11 @@ window.NP_OPEN=async x=>{if(!LIVE||!x||x.update)return;hi?.(true);unmusic();whil
  /* Its words came with the notification, so it opens at once. */
  if(!s&&x.text)try{window.NP_TAKE(await LIVE.add(x));s=f()}catch(e){console.log('NP_ADD '+e)}
  if(!s){await window.NP_FRESH(true);s=f()}
- if(!s){if(okUrl(x.url))location.href=x.url;return}console.log('NP_OPENED '+s.id);while(stack.length)pop();tab=sec(s);cat='';cur[key()]=s.id;draw();openStory(ids,ids.indexOf(s.id));
+ if(!s){if(okUrl(x.url))location.href=x.url;return}console.log('NP_OPENED '+s.id);while(stack.length)pop();tab=sec(s);cat='';cur[key()]=s.id;called.add(s.id);draw();openStory(ids,ids.indexOf(s.id));
  /* The feed may know more of it by now: the picture, or other words. */
  const id=s.id,was=nameOf(s,L),pic=!!s.photo;recAt=0;recordings();window.NP_FRESH(true).then(()=>{const n=byId(id);if(n&&opened()&&q[at]===id&&mode!=='play'&&!sheetUp()&&!brk&&(nameOf(n,L)!==was||!!n.photo!==pic)){begin();bar()}})};
+/* While a new story waits for the announcer, the recordings are asked for every three quarters of a minute. */
+setInterval(()=>{if(!document.hidden&&LIVE&&!opened()&&ed?.stories.some(waits)){if(Date.now()-recAt>4e4)recAt=0;recordings()}},45e3);
 /* A story that the announcer has not read yet is asked for again and again while it stands open. If the listener wanted to hear it, he begins as soon as he can. */
 let eager='';setInterval(()=>{if(document.hidden||!opened()||!q[at]||clip()||!LIVE||L!=='ar'&&!eager)return;if(Date.now()-recAt>14e3)recAt=0;recordings().then(()=>{if(eager&&eager===q[at]&&mode!=='play'&&!brk&&clip()){eager='';play()}})},15e3);
 

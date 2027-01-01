@@ -47,8 +47,8 @@ alerts() {
   adb shell dumpsys notification --noredact | grep -q 'Breaking news alerts are on' || { echo "No notification was shown"; return 1; }
   adb shell cmd jobscheduler run -f app.narrapaper 1; for _ in $(seq 20); do adb logcat -d | grep -q 'NP_CHECK' && break; sleep 2; done
   adb logcat -d | grep NP_CHECK; adb logcat -d | grep -q 'NP_CHECK read [1-9]' || { echo "The background check read nothing"; return 1; }
-  # The daily invitation comes between nine in the morning and ten at night in Baghdad.
-  h=$(TZ=Asia/Baghdad date +%-H); if [ "$h" -ge 9 ] && [ "$h" -lt 21 ]; then adb logcat -d | grep NP_DAILY && adb shell dumpsys notification --noredact | grep -q 'news that matters to you today' || { echo "No daily invitation"; return 1; }; fi
+  # The daily invitation comes between seven and eleven in the evening in Baghdad.
+  h=$(TZ=Asia/Baghdad date +%-H); if [ "$h" -ge 19 ] && [ "$h" -lt 22 ]; then adb logcat -d | grep NP_DAILY && adb shell dumpsys notification --noredact | grep -q 'news that matters to you today' || { echo "No daily invitation"; return 1; }; fi
   adb logcat -d | grep 'NP_CHECK read' | grep -q 'alert: none' || adb shell dumpsys notification --noredact | grep -q '"Listen"' || { echo "The alert has no key to listen"; return 1; }
 }
 if grep -q '"alert":true' app/src/main/assets/feeds.json; then step alerts || failed=1; else echo "No outlet to watch for breaking news, so no alerts are offered."; fi

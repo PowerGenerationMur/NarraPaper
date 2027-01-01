@@ -13,6 +13,7 @@ for (const r of rows) console.log(r.ok ? 'ok  ' : 'FAIL', r.name, r.lang, r.url,
 // What the breaking news rule makes of these feeds, for the last day in steps of two hours.
 const rule = createRequire(import.meta.url)('../app/src/main/assets/breaking.js'), items = rows.filter(r => r.ok && r.alert).flatMap(r => rule.parse(r.text, r));
 for (const lang of ['en', 'ar']) { const seen = new Set(); for (let h = 24; h >= 0; h--) for (const x of rule.find(items.filter(s => s.lang === lang), Date.now() - h * 36e5)) if (!seen.has(x.h)) { seen.add(x.h); console.log(`${lang} ${h}h ago: ${x.h} [${x.outlets.join(', ')}]`) } }
-const bad = rows.filter(r => !r.ok).length;
-console.log(`${rows.length - bad} of ${rows.length} answer`);
-if (bad * 3 >= rows.length) process.exit(1);
+// An outlet with several addresses counts once, and is down when none of them answers. The ones that send the alerts must all answer.
+const names = [...new Set(rows.map(r => r.name))], down = names.filter(n => !rows.some(r => r.name === n && r.ok)), must = rows.filter(r => r.alert && !r.ok);
+console.log(`${names.length - down.length} of ${names.length} outlets answer${down.length ? ', not ' + down.join(', ') : ''}`);
+if (down.length * 3 >= names.length || must.length) process.exit(1);

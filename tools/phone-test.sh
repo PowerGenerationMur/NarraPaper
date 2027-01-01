@@ -111,6 +111,7 @@ adb shell "am start -W -n app.narrapaper/.MainActivity --es story '$(adb logcat 
 for _ in $(seq 10); do sleep 2; adb logcat -d | grep -q NP_OPENED && break; done; adb logcat -d | grep -q NP_OPENED || { echo "The alert did not open its story"; failed=1; }
 # A page outside opens over the app, inside it; the key there closes it again.
 reader() {
+  tap "Close" && sleep 2  # the story that the alert opened
   tap "NarraPaper, about the app" && sleep 2 && tap "Privacy and rights" && sleep 1 && tap "The full privacy policy*" || return 1; sleep 8; snap c-reader
   adb logcat -d | grep -q NP_READER || return 1
   adb shell dumpsys activity activities | grep -m1 -E 'topResumedActivity|mResumedActivity' | grep -q 'app.narrapaper/' || return 1

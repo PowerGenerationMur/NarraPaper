@@ -48,7 +48,7 @@ export async function send(p, data, key) {
   const pub = un(key.push.public), jwk = { kty: 'EC', crv: 'P-256', x: b64(pub.subarray(1, 33)), y: b64(pub.subarray(33)), d: b64(Buffer.concat([Buffer.alloc(32), key.push.e.getPrivateKey()]).subarray(-32)) };
   const said = b64('{"typ":"JWT","alg":"ES256"}') + '.' + b64(JSON.stringify({ aud: new URL(p.endpoint).origin, exp: Math.floor(Date.now() / 1000) + 36000, sub: SITE || 'https://github.com/' + REPO }));
   const proof = said + '.' + b64(sign('sha256', Buffer.from(said), { key: createPrivateKey({ key: jwk, format: 'jwk' }), dsaEncoding: 'ieee-p1363' }));
-  const r = await fetch(p.endpoint, { method: 'POST', redirect: 'manual', body, signal: AbortSignal.timeout(20000), headers: { ttl: '7200', urgency: 'high', 'content-type': 'application/octet-stream', 'content-encoding': 'aes128gcm', authorization: `vapid t=${proof}, k=${key.push.public}` } });
+  const r = await fetch(p.endpoint, { method: 'POST', redirect: 'manual', body, signal: AbortSignal.timeout(20000), headers: { ttl: data.id === 'daily' ? '28800' : '7200', urgency: 'high', 'content-type': 'application/octet-stream', 'content-encoding': 'aes128gcm', authorization: `vapid t=${proof}, k=${key.push.public}` } });
   if (r.ok) return true;
   console.log(`::warning::phone ${id(p)}: ${new URL(p.endpoint).host} says HTTP ${r.status} ${(await r.text()).slice(0, 200)}`);
   if (r.status === 404 || r.status === 410) await forget(p); // This phone turned its notifications off.

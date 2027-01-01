@@ -47,6 +47,8 @@ alerts() {
   adb shell dumpsys notification --noredact | grep -q 'Breaking news alerts are on' || { echo "No notification was shown"; return 1; }
   adb shell cmd jobscheduler run -f app.narrapaper 1; for _ in $(seq 20); do adb logcat -d | grep -q 'NP_CHECK' && break; sleep 2; done
   adb logcat -d | grep NP_CHECK; adb logcat -d | grep -q 'NP_CHECK read [1-9]' || { echo "The background check read nothing"; return 1; }
+  # The daily invitation comes between nine in the morning and ten at night in Baghdad.
+  h=$(TZ=Asia/Baghdad date +%-H); if [ "$h" -ge 9 ] && [ "$h" -lt 21 ]; then adb logcat -d | grep NP_DAILY && adb shell dumpsys notification --noredact | grep -q 'news that matters to you today' || { echo "No daily invitation"; return 1; }; fi
   adb logcat -d | grep 'NP_CHECK read' | grep -q 'alert: none' || adb shell dumpsys notification --noredact | grep -q '"Listen"' || { echo "The alert has no key to listen"; return 1; }
 }
 if grep -q '"alert":true' app/src/main/assets/feeds.json; then step alerts || failed=1; else echo "No outlet to watch for breaking news, so no alerts are offered."; fi
@@ -107,15 +109,15 @@ adb logcat -d | grep 'NP_' | tail -3 | cut -c1-200
 adb shell input keyevent BACK; sleep 1; adb shell input keyevent HOME; sleep 2; adb shell input keyevent HOME; sleep 4; snap 9-home; adb shell input swipe 540 1700 540 500 200; sleep 3; snap 9-icons; adb shell input keyevent HOME; sleep 1
 adb shell "am start -W -n app.narrapaper/.MainActivity --es story '$(adb logcat -d | grep -o 'NP_TOP .*' | tail -1 | sed 's/^NP_TOP //; s/", source.*//' | tr -d '\r')'"
 for _ in $(seq 10); do sleep 2; adb logcat -d | grep -q NP_OPENED && break; done; adb logcat -d | grep -q NP_OPENED || { echo "The alert did not open its story"; failed=1; }
-# The full report opens at the outlet's own site, over the story and inside the app; back returns to the story.
+# A page outside opens over the app, inside it; the key there closes it again.
 reader() {
-  # An openly licensed story has the link under its first line too; the others only at the very end, below the row of buttons.
-  tap "Read the full report at*" || { for _ in $(seq 25); do adb shell input swipe 540 1700 540 400 120; done; sleep 2; tap "Read the full report at*"; } || return 1; sleep 10; snap c-reader
+  tap "Close" && sleep 2  # the story that the alert opened
+  tap "NarraPaper, about the app" && sleep 2 && tap "Privacy and rights" && sleep 1 && tap "The full privacy policy*" || return 1; sleep 8; snap c-reader
   adb logcat -d | grep -q NP_READER || return 1
   adb shell dumpsys activity activities | grep -m1 -E 'topResumedActivity|mResumedActivity' | grep -q 'app.narrapaper/' || return 1
-  tap "Back to NarraPaper*"; sleep 3; adb logcat -d | grep -q NP_SHUT
+  tap "Back to NarraPaper*"; sleep 3; adb logcat -d | grep -q NP_SHUT; r=$?; adb shell input keyevent BACK; sleep 1; return $r
 }
-step reader || { echo "The full report did not open inside the app"; failed=1; }
+step reader || { echo "The privacy policy did not open inside the app"; failed=1; }
 # A story that has a recording is read by the announcer.
 spoken() { adb logcat -d | grep -c 'with the announcer' || true; }
 announcer() {

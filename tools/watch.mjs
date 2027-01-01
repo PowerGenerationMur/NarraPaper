@@ -1,5 +1,5 @@
 // Looks for breaking news every minute and a half and sends it to phones that use the web version. Android's app looks by itself.
-// Every new story of an agency that agreed is read aloud at once (now.yml), and goes to the phones when its recording is there, or after twenty minutes. What is breaking does not wait.
+// Every new story of an agency that agreed is read aloud at once (now.yml). Only what is breaking goes to the phones, and once a day a reminder.
 // The recordings of the last two days are in the release "now"; now.json there lists them, and only this writes it.
 // It also starts the refresh of the site (web.yml), at once when something is breaking.
 // Usage: watch.mjs MINUTES. With DRY=1 nothing is sent or started.
@@ -24,8 +24,7 @@ async function page(f) {
 const told = t => (sent[t] ??= []).filter(x => Date.now() - x.at < 864e5);
 /* Recordings of the newest stories. */
 const DOWN = `https://github.com/${REPO}/releases/download/now/`, json = async f => { const r = await fetch(DOWN + f + '?' + Date.now(), { signal: AbortSignal.timeout(20000) }); if (!r.ok) throw Error(f + ': HTTP ' + r.status); return r.json() };
-const asked = sent.asked ??= {}, HALT = 20 * 6e4; let now = null;
-const read = () => new Set(Object.values(now || {}).map(x => x.id)), ready = id => read().has(id) || !(Date.now() - (asked[id]?.at ?? Date.now()) < HALT);
+const asked = sent.asked ??= {}; let now = null;
 function order(pages) {
   const wanted = pages.filter(p => p.feed.agreed).flatMap(p => { try { return B.parse(p.text, p.feed) } catch { return [] } }).filter(s => Date.now() - s.time < 45 * 6e4).filter(s => { const o = asked[s.id], x = B.hash(s.h + s.text); return !o || (o.x !== x && o.n < 3) });
   /* A story whose words were changed is read again. */
@@ -53,12 +52,12 @@ async function look() {
   try { order(pages) } catch (e) { console.log('::warning::now.yml: ' + String(e.message).slice(0, 200)) }
   if (!DRY && key) try { await collect() } catch (e) { console.log('::warning::recordings: ' + String(e.message).slice(0, 200)) }
   for (const lang of ['ar', 'en']) for (const mode of ['all', 'world']) {
-    const t = `${lang}-${mode}`, { alerts, read: n } = B.check(pages, mode, lang, told(t), Date.now(), ready);
+    const t = `${lang}-${mode}`, { alerts, read: n } = B.check(pages, mode, lang, told(t), Date.now());
     if (mode === 'all') console.log(new Date().toISOString().slice(11, 16), lang, n, 'headlines');
     for (const alert of alerts) {
       const d = { ...alert, outlets: alert.outlets.length, lang };
       /* A push may weigh four thousand bytes. The page asks for the words that don't fit. */
-      if (Buffer.byteLength(JSON.stringify(d)) > 3700) delete d.text; console.log(alert.plain ? 'NEWS' : 'BREAKING', t, JSON.stringify({ ...d, text: undefined })); if (!alert.plain) news++;
+      if (Buffer.byteLength(JSON.stringify(d)) > 3700) delete d.text; console.log('BREAKING', t, JSON.stringify({ ...d, text: undefined })); news++;
       sent[t] = [...told(t), { h: alert.h, at: Date.now() }];
       if (DRY || !key) continue;
       writeFileSync('told.json', JSON.stringify(sent));
@@ -86,6 +85,14 @@ async function version() {
   const ok = await Promise.all(to.map(p => send(p, { update: true, id: 'update', title: say[p.lang][0], h: say[p.lang][1], lang: p.lang, time: Date.now() }, key).catch(() => false)));
   console.log(`VERSION ${build}: sent to ${ok.filter(Boolean).length} of ${to.length} phones`);
 }
+/* Once a day, in the morning in Baghdad, every phone is invited to the news of the day. The words are the publisher's own; Alerts.java has the same. */
+async function daily() {
+  const t = new Date(Date.now() + 3 * 36e5), day = t.toISOString().slice(0, 10), h = t.getUTCHours(); if (h < 9 || h >= 12 || sent.daily === day) return;
+  const to = await list(key); sent.daily = day; writeFileSync('told.json', JSON.stringify(sent));
+  const say = { ar: ['تفضلوا أغاتي!', 'أدخلوا على التطبيق واستمعوا للاخبار الي تهمكم اليوم!'], en: ['Welcome!', 'Open the app and listen to the news that matters to you today!'] };
+  const ok = await Promise.all(to.map(p => send(p, { update: true, id: 'daily', title: say[p.lang][0], h: say[p.lang][1], lang: p.lang, time: Date.now() }, key).catch(() => false)));
+  console.log(`DAILY ${day}: sent to ${ok.filter(Boolean).length} of ${to.length} phones`);
+}
 /* The site is refreshed ten minutes after the last refresh ended, or as soon as something breaks. */
 function refresh(now) {
   const w = JSON.parse(gh('api', `repos/${REPO}/actions/workflows/web.yml/runs?branch=main&per_page=5`)).workflow_runs;
@@ -99,6 +106,7 @@ do {
   try { news = await look(); fine++ } catch (e) { wrong++; console.log('::warning::' + e.message) }
   if (!DRY && key) try { await welcome() } catch (e) { console.log('::warning::welcome: ' + String(e.message).slice(0, 200)) }
   if (!DRY && key) try { await version() } catch (e) { console.log('::warning::version: ' + String(e.message).slice(0, 200)) }
+  if (!DRY && key) try { await daily() } catch (e) { console.log('::warning::daily: ' + String(e.message).slice(0, 200)) }
   if (!DRY) try { refresh(news) } catch (e) { console.log('::warning::refresh: ' + String(e.message).slice(0, 200)) }
   if (Date.now() + EVERY > end) break;
   await sleep(Math.max(1000, EVERY - (Date.now() - began)));

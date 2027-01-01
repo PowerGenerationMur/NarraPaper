@@ -4,7 +4,7 @@ const B = createRequire(import.meta.url)('../app/src/main/assets/breaking.js'), 
 let bad = 0;
 const ok = (name, yes) => { console.log(yes ? 'ok  ' : 'FAIL', name); if (!yes) bad++ };
 const page = (name, lang, ...items) => ({ feed: { name, lang, region: 'iraq' }, text: '<rss>' + items.map(([h, min, lead = '', path = 'news']) => `<item><title><![CDATA[${h}]]></title><description><![CDATA[<p>${lead}</p>]]></description><link>https://www.${name.toLowerCase().replace(/\W/g, '')}.com/${path}/${encodeURIComponent(h)}</link><pubDate>${new Date(now - min * 6e4).toUTCString()}</pubDate></item>`).join('') + '</rss>' });
-const all3 = (pages, lang = 'en', told = [], at = now, mode = 'all') => B.check(pages, mode, lang, told, at).alerts.filter(a => !a.plain), ask = (...a) => all3(...a)[0];
+const all3 = (pages, lang = 'en', told = [], at = now, mode = 'all') => B.check(pages, mode, lang, told, at).alerts, ask = (...a) => all3(...a)[0];
 /* One headline that two outlets carry, or that an authority announced. */
 const one = (h, lang = 'ar', mode = 'all') => ask([page('One', lang, [h, 5]), page('Two', lang, [h, 8])], lang, [], now, mode), from = (h, lead, lang = 'ar', mode = 'all') => ask([page('One', lang, [h, 5, lead])], lang, [], now, mode);
 const told = (...hours) => hours.map((h, i) => ({ h: 'Other thing ' + i, at: now - 36e5 * h }));
@@ -32,14 +32,12 @@ ok('a holiday that an authority announced is a notice', from('الخميس ال�
 ok('exams and salaries too', from('التربية تعلن موعد امتحانات السادس الإعدادي', '') && from('المالية تعلن إطلاق رواتب المتقاعدين', ''));
 ok('but not when nobody announced it', !one('أنباء عن عطلة رسمية يوم الخميس'));
 ok('the sections of an outlet tell news from abroad', B.local('مصرع 12 شخصاً بحريق كبير في فندق', 'أمـن') && !B.local('مصرع 12 شخصاً بحريق كبير في فندق', 'المنطقة والعالم') && B.local('الأمم المتحدة تفتح مكتباً في بغداد', 'المنطقة والعالم'));
-const news = (items, told = [], at = now, mode = 'all', ready = () => true) => { const p = page('Shafaq News', 'ar', ...items); Object.assign(p.feed, { agreed: true, ar: 'وكالة شفق نيوز' }); return B.check([p], mode, 'ar', told, at, ready).alerts }, other = { h: 'Other thing', at: now - 6e4 };
+const news = (items, told = [], at = now, mode = 'all') => { const p = page('Shafaq News', 'ar', ...items); Object.assign(p.feed, { agreed: true, ar: 'وكالة شفق نيوز' }); return B.check([p], mode, 'ar', told, at).alerts }, other = { h: 'Other thing', at: now - 6e4 };
 const pay = ['معظم الوزارات بلا رواتب.. والمتقاعدون موعدهم الأحد', 5, 'قال مصدر في وزارة المالية إن الرواتب تتأخر.'], birds = ['بعد الأنبار.. ضبط 125 طائراً برياً في ديالى', 6], gold = ['انخفاض جديد بأسعار الذهب في بغداد وأربيل', 7], dam = ['سوريا.. سد الفرات يفتح بوابتي المفيض', 8];
-ok('every other story of an agency that agreed goes out too, the oldest first, not as breaking', (a => a.length === 3 && a.every(x => x.plain && x.title === 'أخبار العراق') && a[2].h === pay[0] && a[2].text === pay[2])(news([pay, birds, gold, dam], [other])) && !news([pay], [other], now, 'off').length);
-ok('at night too, but not twice, and not what is old', news([[pay[0], -655]], [{ ...other, at: now + 10 * 36e5 }], now + 11 * 36e5).length === 1 && !news([pay], [{ h: pay[0], at: now - 6e5 }]).length && !news([[pay[0], 90]], [other]).length);
-ok('not before its recording is there', !news([pay], [other], now, 'all', () => false).length && !news([pay], [other], now, 'all', null).length && news([[pay[0], 15]], [other], now, 'all', null).length === 1);
-ok('a phone that has just begun gets one, not all', news([pay, birds, gold]).length === 1);
-ok('news from abroad only for who wants the world', news([dam], [other], now, 'world')[0]?.title === 'أخبار العالم');
-ok('a breaking story goes first, and waits for nothing', (a => a.length === 1 && !a[0].plain)(news([pay, ['مقتل ثلاثة أشخاص بانفجار في بغداد', 5]], [other], now, 'all', () => false)));
+ok('ordinary stories are no notification', !news([pay, birds, gold, dam], [other], now, 'world').length);
+ok('a breaking one goes alone', (a => a.length === 1 && a[0].title === 'خبر عاجل')(news([pay, ['مقتل ثلاثة أشخاص بانفجار في بغداد', 5]], [other])));
+ok('a joy that is snatched away is no kidnapping', !news([['أزمات المعيشة تخطف فرحة رأس السنة من السليمانية', 5]]).length && news([['اختطاف ناشط وسط بغداد', 5]]).length === 1);
+ok('burning tankers and armies at their highest alert abroad count for who wants the world', ['هرمز.. انفجار 4 ناقلات نفط', 'إسرائيل ترفع التأهب إلى القصوى ترقباً لقرار ترمب بشأن ضرب إيران'].every(h => news([[h, 5]], [], now, 'world').length === 1 && !news([[h, 5]]).length));
 ok('a new war abroad is breaking for who wants the world', news([['ترمب يعلن بدء عملية عسكرية ضد كوبا', 5]], [], now, 'world')[0]?.title === 'خبر عاجل' && !news([['ترمب يعلن بدء عملية عسكرية ضد كوبا', 5]]).length);
 ok('nothing when it is off', !ask(strike, 'en', [], now, 'off'));
 ok('a broken feed does no harm', ask([{ feed: { name: 'x', lang: 'en' }, text: '<html>sorry' }, ...strike]));

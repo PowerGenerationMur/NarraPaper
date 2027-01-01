@@ -86,9 +86,9 @@ async function version() {
   const ok = await Promise.all(to.map(p => send(p, { update: true, id: 'update', title: say[p.lang][0], h: say[p.lang][1], lang: p.lang, time: Date.now() }, key).catch(() => false)));
   console.log(`VERSION ${build}: sent to ${ok.filter(Boolean).length} of ${to.length} phones`);
 }
-/* Once a day, in the morning in Baghdad, every phone is invited to the news of the day. The words are the publisher's own; Alerts.java has the same. */
+/* Once a day, at seven in the evening in Baghdad, every phone is invited to the news of the day. The words are the publisher's own; Alerts.java has the same. */
 async function daily() {
-  const t = new Date(Date.now() + 3 * 36e5), day = t.toISOString().slice(0, 10), h = t.getUTCHours(); if (h < 9 || h >= 12 || sent.daily === day) return;
+  const t = new Date(Date.now() + 3 * 36e5), day = t.toISOString().slice(0, 10), h = t.getUTCHours(); if (h < 19 || h >= 22 || sent.daily === day) return;
   const to = await list(key); sent.daily = day; writeFileSync('told.json', JSON.stringify(sent));
   const say = { ar: ['تفضلوا أغاتي!', 'أدخلوا على التطبيق واستمعوا للاخبار الي تهمكم اليوم!'], en: ['Welcome!', 'Open the app and listen to the news that matters to you today!'] };
   const ok = await Promise.all(to.map(p => send(p, { update: true, id: 'daily', title: say[p.lang][0], h: say[p.lang][1], lang: p.lang, time: Date.now() }, key).catch(() => false)));

@@ -73,12 +73,12 @@ public class Alerts extends JobService {
         c.getSystemService(NotificationManager.class).notify(id, n.build());
     }
 
-    /** The invitation to the news of the day, at the first check after nine in the morning in Baghdad. It has a channel of its own, so that it can be switched off alone. tools/watch.mjs sends the same to the web version. */
+    /** The invitation to the news of the day, at the first check after seven in the evening in Baghdad. It has a channel of its own, so that it can be switched off alone. tools/watch.mjs sends the same to the web version. */
     private void daily() {
         java.time.ZonedDateTime now = java.time.ZonedDateTime.now(java.time.ZoneId.of("Asia/Baghdad"));
         String day = now.toLocalDate().toString();
         SharedPreferences p = prefs(this);
-        if (now.getHour() < 9 || now.getHour() >= 22 || day.equals(p.getString("daily", ""))) return;
+        if (now.getHour() < 19 || now.getHour() >= 23 || day.equals(p.getString("daily", ""))) return;
         p.edit().putString("daily", day).apply();
         boolean ar = p.getString("lang", "en").equals("ar");
         String text = ar ? "أدخلوا على التطبيق واستمعوا للاخبار الي تهمكم اليوم!" : "Open the app and listen to the news that matters to you today!";

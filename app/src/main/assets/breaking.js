@@ -31,7 +31,7 @@ var NPBreaking = (() => {
     [4, /تعزيزات عسكريه|انتشار (?:امني|عسكري)|حاله استنفار|troops (?:deploy|surround)|reinforcements/i],
     /* What else a listener in Iraq calls urgent: killings, arrests and sentences of officials, movements of troops, decisions of the prime minister, large fires, mass graves. */
     [9, /يغتال|(?:يفجر|يفجرون|يهاجم|يهاجمون|يقتحم|يقتحمون|تقتحم) /i],
-    [4, /(?:مسلح|مجهول)(?:ون|ين|ان)? .{0,16}(?:يقتل|يخطف|يختطف|يطلق)|(?:اختطاف|خطف) |gunmen|kidnap|abduct/i],
+    [4, /(?:مسلح|مجهول)(?:ون|ين|ان)? .{0,16}(?:يقتل|يخطف|يختطف|يطلق)|(?:^| |[وبل])(?:اختطاف|خطف) |gunmen|kidnap|abduct/i],
     [5, /(?:الحبس|السجن|الحكم|حكم|مذكره (?:قبض|اعتقال)|استدعاء|رفع الحصانه).{0,22}(?:نايب|وزير|محافظ|مدير|مسوول|قاضي|موظفين|رييس)|(?:jail|sentenc|prison|warrant).{0,40}(?:lawmaker|minister|governor|official|\bmps?\b)|(?:lawmaker|minister|governor|official|\bmp\b).{0,24}(?:jailed|sentenced)/i],
     [4, /(?:القوات|قوات|الجيش|الحشد|مكافحه الارهاب).{0,24}(?:تدخل|يدخل|تنتشر|ينتشر|تحاصر|يحاصر|تغلق|يغلق|تسيطر|تنسحب|ينسحب)|(?:iraqi )?(?:forces|army|troops) (?:enter|deploy|withdraw|surround|seal)/i],
     [4, /(?:الزيدي|رييس الوزراء|القايد العام|مجلس الوزراء|حكومه الاقليم|اقليم كوردستان) (?:يامر|يقرر|يعلن|يعفي|يقيل|يكلف|يعطل|يوافق|يلغي)|(?:pm|prime minister|al-zaidi|cabinet) (?:orders|directs|dismisses|appoints|approves|cancels)/i],
@@ -39,6 +39,9 @@ var NPBreaking = (() => {
     [4, /(?:الافراج|اطلاق سراح|يفرج|تفرج).{0,24}(?:معتقل|موقوف|مختطف|رهين|قيادي)|(?:releas|free)\w* .{0,20}(?:detainee|hostage|prisoner)/i],
     [5, /(?:اندلاع )?حريق.{0,20}(?:نفط|انبوب|مصف|حقل|مستشفي|سوق|مول|مجمع|وزاره|محطه)|fire .{0,24}(?:oil|pipeline|refinery|hospital|market|mall|ministry)/i],
     [4, /مقبره جماعيه|mass grave/i],
+    /* Ships burning in the Gulf and armies at their highest alert concern everybody in Iraq, wherever they are. */
+    [4, /(?:انفجار|استهداف|تستهدف|يستهدف|هجوم|قصف|احتراق|غرق).{0,24}(?:ناقل|سفين)|(?:explo|attack|hit|strike|sink|blast)\w* .{0,24}tankers?\b|tankers? .{0,24}(?:explo|attack|hit|struck|sink)/i],
+    [8, /التاهب .{0,10}(?:القصوي|اقصي|الاقصي)|(?:maximum|highest) (?:level of )?(?:alert|readiness)/i],
     [8, /(?:اجتماع|جلسه|توجيه|بيان) (?:عاجل|طاري)|emergency (?:meeting|session)/i],
     [4, /(?:قطع|اغلاق|غلق) .{0,16}(?:الطريق|طريق|طرق|جسر|منفذ|المنافذ|الحدود)|(?:road|bridge|border|crossing)s? (?:closed|blocked|shut)/i],
     [4, /انقطاع (?:تام|شامل|كامل|عام)|اطفاء (?:تام|شامل)|(?:nationwide|total) (?:blackout|outage)/i],
@@ -170,13 +173,6 @@ var NPBreaking = (() => {
       return /^https:/.test(url) && h && !isNaN(time) ? { id: hash(url.split('?')[0]), h, lead, text: f.agreed ? report(raw) : '', lang: f.lang, name: f.name, show: f[f.lang], trust: !!f.agreed, url, time, sections, home: f.region === 'iraq' && local(h, sections) } : null;
     }).filter(Boolean);
   }
-  /* ---------- all other news ----------
-     The listeners want every report of an agency that agreed as a notification, as the agency's own app sends it, without a limit and at any hour. Those that are not
-     breaking do not say so. They wait a little until the announcer has read them, so that a tapped one can be heard: ready(id) answers that where it is known
-     (tools/watch.mjs). A phone that looks by itself takes those old enough. */
-  const FRESH = 75 * 6e4, READ = 12 * 6e4;
-  const others = (items, mode, now, sent, ready) => items.filter(s => s.trust && (s.home || mode === 'world') && now - s.time < FRESH && s.time <= now + HOUR && (ready ? ready(s.id) : now - s.time > READ))
-    .map(s => ({ ...s, w: words(s.h) })).filter(x => !sent.some(y => y.h === x.h || akin(x.w, y.w, .6))).sort((x, y) => x.time - y.time);
   /* The words of a report, for a page that has not got it yet: up to the end of a sentence. */
   const report = xml => {
     const a = xml.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/<(?:\/(?:p|div|li|h\d)|br)[^>]*>/gi, '\n').split('\n').map(plain).filter(Boolean).join('\n');
@@ -189,8 +185,8 @@ var NPBreaking = (() => {
   };
   /* One background check. pages: [{feed, text}] of both languages, told: headlines already sent, [{h, at}].
      mode: off, world (Iraq and the world), anything else is Iraq alone. Answers with every new and confirmed event, the gravest first, at most three at once: the next check brings the rest.
-     The other reports follow, the oldest first, marked plain. A phone that has just begun gets only the newest of them. */
-  function check(pages, mode, lang, told, now, ready) {
+     Ordinary news is no notification: the listeners found those too many. */
+  function check(pages, mode, lang, told, now) {
     const items = []; for (const p of pages) try { items.push(...parse(p.text, p.feed)) } catch (e) { }
     const mine = items.filter(s => s.lang === lang), read = mine.length; if (mode === 'off') return { alerts: [], read };
     const sent = told.filter(x => now - x.at < 36 * HOUR).map(x => ({ ...x, w: words(x.h) })), alerts = [];
@@ -200,12 +196,6 @@ var NPBreaking = (() => {
       sent.push({ h: x.h, at: now, w: x.w }); const h = x.h.replace(SAYS, '');
       alerts.push({ id: x.id, h, title: title(x, lang), url: x.url, source: x.show || x.name, from: x.name, outlets: x.outlets, time: x.time, text: x.text, iraq: !!x.iraq });
       if (alerts.length === 3) break;
-    }
-    const rest = others(mine, mode, now, sent, ready);
-    for (const x of told.length ? rest : rest.slice(-1)) {
-      if (alerts.length >= 4) break; if (sent.some(y => y.h === x.h || akin(x.w, y.w, .6))) continue;
-      sent.push({ h: x.h, at: now, w: x.w });
-      alerts.push({ id: x.id, h: x.h.replace(SAYS, ''), title: x.home ? (lang === 'ar' ? 'أخبار العراق' : 'Iraq news') : lang === 'ar' ? 'أخبار العالم' : 'World news', url: x.url, source: x.show || x.name, from: x.name, outlets: [x.name], time: x.time, text: x.text, iraq: x.home, plain: true });
     }
     return { read, alerts };
   }

@@ -32,7 +32,7 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
-/** Looks for breaking news about every 15 minutes, also when the app is closed, and shows it as a notification. The rule itself is in breaking.js. */
+/** Looks for breaking news about every 15 minutes, also when the app is closed, and shows it as a notification. The rule itself is in breaking.js. Once a day it invites to the news of the day. */
 public class Alerts extends JobService {
     private static final int JOB = 1;
     private static final String CHANNEL = "breaking", TAG = "NarraPaper";
@@ -73,9 +73,29 @@ public class Alerts extends JobService {
         c.getSystemService(NotificationManager.class).notify(id, n.build());
     }
 
+    /** The invitation to the news of the day, at the first check after nine in the morning in Baghdad. It has a channel of its own, so that it can be switched off alone. tools/watch.mjs sends the same to the web version. */
+    private void daily() {
+        java.time.ZonedDateTime now = java.time.ZonedDateTime.now(java.time.ZoneId.of("Asia/Baghdad"));
+        String day = now.toLocalDate().toString();
+        SharedPreferences p = prefs(this);
+        if (now.getHour() < 9 || now.getHour() >= 22 || day.equals(p.getString("daily", ""))) return;
+        p.edit().putString("daily", day).apply();
+        boolean ar = p.getString("lang", "en").equals("ar");
+        String text = ar ? "أدخلوا على التطبيق واستمعوا للاخبار الي تهمكم اليوم!" : "Open the app and listen to the news that matters to you today!";
+        NotificationManager m = getSystemService(NotificationManager.class);
+        m.createNotificationChannel(new NotificationChannel("daily", ar ? "تذكير يومي" : "Daily reminder", NotificationManager.IMPORTANCE_DEFAULT));
+        Intent open = new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).setAction("daily");
+        m.notify(3, new Notification.Builder(this, "daily").setSmallIcon(R.drawable.ic_note).setColor(0xffc4170c)
+            .setContentTitle(ar ? "تفضلوا أغاتي!" : "Welcome!").setContentText(text).setStyle(new Notification.BigTextStyle().bigText(text))
+            .setCategory(Notification.CATEGORY_REMINDER).setAutoCancel(true)
+            .setContentIntent(PendingIntent.getActivity(this, 3, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE)).build());
+        Log.i(TAG, "NP_DAILY " + day);
+    }
+
     @Override
     public boolean onStartJob(JobParameters job) {
         if (!allowed(this)) return false;
+        daily();
         work = new Thread(() -> {
             try {
                 String call = question();

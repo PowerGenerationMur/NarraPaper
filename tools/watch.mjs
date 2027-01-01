@@ -11,7 +11,7 @@ import { id, list, send } from './phones.mjs';
 const B = createRequire(import.meta.url)('../app/src/main/assets/breaking.js'), feeds = JSON.parse(readFileSync('app/src/main/assets/feeds.json', 'utf8')).filter(f => f.alert);
 const EVERY = 9e4, DRY = !!process.env.DRY, key = keys(process.env.SIGNING_KEY), end = Date.now() + process.argv[2] * 6e4, sleep = ms => new Promise(r => setTimeout(r, ms));
 const kept = new Map(), sent = existsSync('told.json') ? JSON.parse(readFileSync('told.json', 'utf8')) : {}, REPO = process.env.GITHUB_REPOSITORY;
-const gh = (...a) => execFileSync('gh', a, { encoding: 'utf8', timeout: 30000 });
+const gh = (...a) => execFileSync('gh', a, { encoding: 'utf8', timeout: 30000, maxBuffer: 1 << 26 });
 /* A feed that has not changed is not sent again, which spares the outlets. */
 async function page(f) {
   const old = kept.get(f.url), h = { 'user-agent': 'Mozilla/5.0 (Android) NarraPaper/1.0', ...(old?.tag && { 'if-none-match': old.tag }), ...(old?.date && { 'if-modified-since': old.date }) };
@@ -37,13 +37,14 @@ function order(pages) {
 }
 async function collect() {
   if (now && !Object.values(asked).some(x => Date.now() - x.last < 5e6)) return;
-  let r; try { r = JSON.parse(gh('api', `repos/${REPO}/releases/tags/now`)) } catch { now ??= {}; return }
+  let r; try { r = JSON.parse(gh('api', `repos/${REPO}/releases/tags/now`)) } catch (e) { if (/HTTP 404|Not Found/i.test(String(e.stderr) + e.message)) { now ??= {}; return } throw e }
   const have = new Set(r.assets.map(a => a.name)); now ??= have.has('now.json') ? await json('now.json') : {}; let changed = false;
   for (const a of r.assets) {
     const k = a.name.match(/^(\w+)\.json$/)?.[1]; if (!k || k === 'now') continue;
     if (!now[k] && have.has(k + '.mp3')) { now[k] = await json(a.name); changed = true; console.log('RECORDED', now[k].id, Math.round((Date.now() - (asked[now[k].id]?.at ?? Date.now())) / 6e4), 'minutes after it came') }
   }
-  const old = Object.keys(now).filter(k => Date.now() / 1000 - now[k].at > 2 * 86400).slice(0, 10); for (const k of old) { delete now[k]; changed = true }
+  /* GitHub takes a thousand files in a release, two for each recording. */
+  const old = Object.keys(now).sort((a, b) => now[b].at - now[a].at).filter((k, i) => i >= 420 || Date.now() / 1000 - now[k].at > 2 * 86400).slice(-10); for (const k of old) { delete now[k]; changed = true }
   if (changed) { writeFileSync('now.json', JSON.stringify(now)); gh('release', 'upload', 'now', 'now.json', '-R', REPO, '--clobber') }
   for (const k of old) for (const a of r.assets) if (a.name === k + '.mp3' || a.name === k + '.json') gh('api', '-X', 'DELETE', `repos/${REPO}/releases/assets/${a.id}`);
 }

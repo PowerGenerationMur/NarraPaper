@@ -46,9 +46,9 @@ if (process.env.PLAYWRIGHT) {
     const look = n => process.argv[2] && page.screenshot({ path: process.argv[2].replace(/\.png$/, n + '.png') });
     await page.evaluate(u => { window.NP_TALLY = u; document.getElementById('name').click() }, base); await page.click('[data-tab=join]'); await page.waitForTimeout(300); await look('-rate1');
     await page.click('#rate label:nth-child(4)'); await page.fill('#rate textarea', 'صوت المذيع حلو'); await look('-rate2'); await page.click('#rate .go'); await page.waitForTimeout(500); await look('-rate3');
-    const is = () => page.evaluate(() => [document.querySelectorAll('#rate .gold').length, document.getElementById('rated').textContent, document.querySelector('#rate .say').hidden, !!document.getElementById('join')].join('|')), first = await is();
+    const is = () => page.evaluate(() => [document.querySelectorAll('.stars, #rate').length, document.querySelector('#about h2').textContent, document.querySelector('#about .done')?.textContent, !!document.getElementById('join')].join('|')), first = await is();
     await page.fill('#join [name=name]', 'تجربة'); await page.fill('#join [name=email]', 'test@example.com'); await page.click('#join .go'); await page.waitForTimeout(500); const then = await is(); await look('-rate4');
-    ok(first === '4|شكراً لك! وصلنا تقييمك.|true|true' && then === '4|شكراً لك! وصلنا تقييمك.|true|false', 'the rating stays on the page after thanks and after the name is sent', first + ' ' + then); await page.evaluate(() => document.getElementById('ix').click());
+    ok(first === '0|التقييم|شكراً لك! وصلنا تقييمك.|true' && then === '0|التقييم|شكراً لك! وصلنا تقييمك.|false', 'after the rating the stars are gone, and its name and the thanks stay', first + ' ' + then); await page.evaluate(() => document.getElementById('ix').click());
     const c = await browser.newContext({ viewport: { width: 390, height: 844 } }), g = await c.newPage(); await g.goto(base + 'numbers'); await g.fill('#p', 'only-for-this-test'); await g.click('button'); await g.waitForTimeout(500); if (process.argv[2]) await g.screenshot({ path: process.argv[2].replace(/\.png$/, '-numbers.png') }); await c.close();
   }
   await page.evaluate(() => NP_LIVE.alerts('off', 'ar')); await page.waitForTimeout(700); ok(!box.size, 'turning them off forgets the phone');

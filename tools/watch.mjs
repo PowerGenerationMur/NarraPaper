@@ -26,8 +26,9 @@ const told = t => (sent[t] ??= []).filter(x => Date.now() - x.at < 864e5);
 const DOWN = `https://github.com/${REPO}/releases/download/now/`, json = async f => { const r = await fetch(DOWN + f + '?' + Date.now(), { signal: AbortSignal.timeout(20000) }); if (!r.ok) throw Error(f + ': HTTP ' + r.status); return r.json() };
 const asked = sent.asked ??= {}; let now = null;
 function order(pages) {
-  const wanted = pages.filter(p => p.feed.agreed).flatMap(p => { try { return B.parse(p.text, p.feed) } catch { return [] } }).filter(s => Date.now() - s.time < 45 * 6e4).filter(s => { const o = asked[s.id], x = B.hash(s.h + s.text); return !o || (o.x !== x && o.n < 3) });
-  /* A story whose words were changed is read again. */
+  const have = new Set(Object.values(now || {}).map(x => x.id));
+  const wanted = pages.filter(p => p.feed.agreed).flatMap(p => { try { return B.parse(p.text, p.feed) } catch { return [] } }).filter(s => Date.now() - s.time < 55 * 6e4).filter(s => { const o = asked[s.id], x = B.hash(s.h + s.text); return !o || (o.n < 3 && (o.x !== x || (now && Date.now() - o.last > 18 * 6e4 && !have.has(s.id)))) });
+  /* A story whose words were changed is read again, and one whose recording has not come after a quarter of an hour. */
   for (let i = 0; i < wanted.length; i += 3) {
     const a = wanted.slice(i, i + 3); console.log('READ', a.map(s => s.id).join()); if (!DRY && key) gh('workflow', 'run', 'now.yml', '-R', REPO, '-f', 'stories=' + a.map(s => s.id).join());
     for (const s of a) asked[s.id] = { at: asked[s.id]?.at ?? Date.now(), x: B.hash(s.h + s.text), n: (asked[s.id]?.n ?? 0) + 1, last: Date.now() };

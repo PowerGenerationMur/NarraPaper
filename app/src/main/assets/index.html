@@ -240,7 +240,7 @@ const sec=s=>s.region==='iraq'?'iraq':'world',hot=s=>s.breaking&&ed===data.editi
 const weave=a=>{const o={},out=[];a.forEach(s=>(o[s.region]??=[]).push(s));while(out.length<a.length)for(const k of['mideast','world','small','iraq']){const x=o[k]?.shift();if(x)out.push(x)}return out};
 const order=a=>{a=LIVE?weave(a):a;return [...a.filter(hot),...a.filter(s=>!hot(s))]};
 /* In Arabic a new story shows when the announcer has read it, so that it can be heard at once: after an hour at the latest, and at once when it is breaking or was opened from a notification. */
-const called=new Set(),waits=s=>L==='ar'&&!!s.ar&&!!au&&!called.has(s.id)&&!hot(s)&&Date.now()-new Date(s.time)<36e5&&announcer()&&!clips[nameOf(s,'ar')];
+const called=new Set(),waits=s=>!!s[L]&&!!au&&!called.has(s.id)&&!hot(s)&&Date.now()-new Date(s.time)<36e5&&announcer()&&!clips[nameOf(s,L)];
 const list=(k=tab)=>ed?order(ed.stories.filter(s=>s[L]&&sec(s)===k&&!waits(s))):[],byId=i=>ed?.stories.find(s=>s.id===i);
 const okUrl=u=>/^https:\/\//.test(u||''),outlet=n=>L==='ar'&&OUT[n]||n;
 const src=s=>!s.photo?'':/^photos\/[\w.-]+$/.test(s.photo.file||'')?s.photo.file:LIVE&&okUrl(s.photo.url)?LIVE.small?.(s.photo.url)||s.photo.url:'';
@@ -435,9 +435,9 @@ function device(a,w0,b,v,my){return new Promise((ok,no)=>{const f=flow(a,w0,b),t
  u.onboundary=e=>{if(my!==run||e.name==='sentence')return;const j=f.findLastIndex(x=>x.p<=e.charIndex);if(j>0)real=true;if(real)go(f[Math.max(0,j)])};
  u.onend=()=>{clearTimeout(late);clearInterval(timer);if(my!==run)return no(Error('old'));if(!t0)return no(Error('silent'));if(!real&&text.length>60){const c=text.length/((performance.now()-t0)/1000)/rate;if(c>5&&c<30)cps[L]=(cps[L]+c)/2}ok()};
  u.onerror=e=>{clearTimeout(late);clearInterval(timer);no(Error(e.error))};syn.speak(u)})}
-/* Arabic has one announcer. A story that he has not read yet waits for him: no other voice takes his place. skip: go on to the next story he has read. */
-const only=()=>L==='ar';
-async function play(skip){hush();const c=clip();if(!c&&only()){const k=skip||!full?q.findIndex((id,i)=>i>at&&byId(id)?.ar&&clips[nameOf(byId(id),'ar')]):-1;if(k>0){await turn(k-at);return play()}set('pause',lost.has(nameOf(story(),'ar'))?t.fail:announcer()?t.soon:t.offv);eager=q[at];if(!all||!sheetUp())toast($('msg').textContent);prompt();return}
+/* Each language has one announcer. A story that he has not read yet waits for him: no other voice takes his place, the phone's own neither. skip: go on to the next story he has read. */
+const only=()=>L==='ar'||!!au;
+async function play(skip){hush();const c=clip();if(!c&&only()){const k=skip||!full?q.findIndex((id,i)=>i>at&&byId(id)?.[L]&&clips[nameOf(byId(id),L)]):-1;if(k>0){await turn(k-at);return play()}set('pause',lost.has(nameOf(story(),L))?t.fail:announcer()?t.soon:t.offv);eager=q[at];if(!all||!sheetUp())toast($('msg').textContent);prompt();return}
  if(due()&&!await interlude())return;
  const my=run,v=c?null:voice();
  awake(true,!!c);set('play');lit(sent,word);const end=lines.length;
@@ -621,7 +621,7 @@ window.NP_OPEN=async x=>{if(!LIVE||!x||x.update)return;hi?.(true);unmusic();whil
 /* While a new story waits for the announcer, the recordings are asked for every three quarters of a minute. */
 setInterval(()=>{if(!document.hidden&&LIVE&&!opened()&&ed?.stories.some(waits)){if(Date.now()-recAt>4e4)recAt=0;recordings()}},45e3);
 /* A story that the announcer has not read yet is asked for again and again while it stands open. If the listener wanted to hear it, he begins as soon as he can. */
-let eager='';setInterval(()=>{if(document.hidden||!opened()||!q[at]||clip()||!LIVE||L!=='ar'&&!eager)return;if(Date.now()-recAt>14e3)recAt=0;recordings().then(()=>{if(eager&&eager===q[at]&&mode!=='play'&&!brk&&clip()){eager='';play()}})},15e3);
+let eager='';setInterval(()=>{if(document.hidden||!opened()||!q[at]||clip()||!LIVE)return;if(Date.now()-recAt>14e3)recAt=0;recordings().then(()=>{if(eager&&eager===q[at]&&mode!=='play'&&!brk&&clip()){eager='';play()}})},15e3);
 
 /* ---------- save a story as a photo ---------- */
 let busy=false;const kept=new Map(),keep=k=>{const[r,pic]=kept.get(k);toast(t.saved,t.share,()=>Native.share(r),pic)};

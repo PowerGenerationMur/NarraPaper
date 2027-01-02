@@ -175,5 +175,12 @@ got = rests([(1.0, 1.8), (2.5, 2.6), (3.0, 3.5), (4.0, 4.1)], [(.9, 1.9, ':'), (
 if got != [RESTS[':'], 2.6 - 2.5, RESTS['.'], RESTS['،']] and [round(x, 2) for x in got] != [.3, .1, .46, .24]:
     bad += 1
     print('FAIL rests', got)
+# A story whose last Arabic word is followed only by figures, Latin letters or signs stopped the recording (2 January 2027).
+for text in ('شاهد الفيديو 2026', 'تحدث الرئيس Trump', 'قالت الوزارة @', 'أعلنت مديرية الصحة Reuters'):
+    try:
+        vowels(text, '', '')
+    except Exception as e:
+        bad += 1
+        print('FAIL last word', text, type(e).__name__, e)
 print('figures, vowels, rules, dictionary: all as an announcer says them' if not bad else f'{bad} wrong')
 sys.exit(bad > 0)

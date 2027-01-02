@@ -122,7 +122,9 @@ final class PageController: UIViewController, WKNavigationDelegate, WKScriptMess
         let c = WKWebViewConfiguration()
         c.setURLSchemeHandler(Files(), forURLScheme: "np")
         c.userContentController.add(self, name: "np")
-        let calls = ["get", "head", "image", "savePhoto", "share", "speak", "stop", "installVoices", "keepAwake", "alerts", "openSettings", "check", "sound", "turn", "setVolume"]
+        // The announcer's recordings play one after another without a new tap.
+        c.mediaTypesRequiringUserActionForPlayback = []
+        let calls = ["get", "head", "image", "savePhoto", "share", "speak", "stop", "installVoices", "keepAwake", "alerts", "openSettings", "check", "sound", "turn", "setVolume", "screen"]
         let bridge = """
         {const post=(f,a)=>webkit.messageHandlers.np.postMessage([f,...a]);window.NP_VOICES=\(quote(voices()));
         window.NP_VOL=\(AVAudioSession.sharedInstance().outputVolume);window.Native={voices:()=>window.NP_VOICES,volume:v=>{if(v>=0)post('setVolume',[window.NP_VOL=v]);return window.NP_VOL}};for(const f of \(json(calls)))Native[f]=(...a)=>post(f,a);
@@ -208,6 +210,8 @@ final class PageController: UIViewController, WKNavigationDelegate, WKScriptMess
         case "sound": sound(s[0], s[1], (a[3] as? NSNumber)?.boolValue ?? false)
         case "installVoices": tell("For a clear male voice, download the Enhanced version of Majed (Arabic) and Daniel (English) here:\nSettings › Accessibility › Read & Speak › Voices\n\nللحصول على صوت رجالي واضح، نزّل النسخة المحسّنة من صوت ماجد للعربية وDaniel للإنجليزية من:\nالإعدادات › تسهيلات الاستخدام › القراءة والتحدث › الأصوات")
         case "keepAwake": awake((a[1] as? NSNumber)?.boolValue ?? false)
+        // The page plays one of the announcer's recordings: the screen stays on and the sound plays as spoken audio. Without this the iPhone app had no announcer at all.
+        case "screen": awake(true)
         case "alerts": alerts(s[0], s[1], s[2])
         case "openSettings": if let u = URL(string: UIApplication.openNotificationSettingsURLString) { UIApplication.shared.open(u) }
         default: break

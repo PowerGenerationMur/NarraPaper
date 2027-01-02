@@ -215,9 +215,12 @@ OWN = re.compile('^[وفبلك]?الت(ق(ى$|ت$|وا$|يا$|اء|ينا|ط|ا�
 # للجنة is ل and اللجنة: the ل of the word itself is doubled.
 TWICE = re.compile('^([وف]?)لل(جنة|جان|جنتين|اعب|اعبين|اعبات|اعبي|غة|غات|غوي|قاء|قاءات|واء|يل|يلة|يالي|اجئ|اجئين|حظة|حظات|حوم)$')
 
+# ب, و, ف or ك and ا ل belong to the word itself here.
+PLAIN = set('بالغ بالغة بالغا بالغين بالغون بالون بالونات بالونا والدة والده والدها والدته والدتها والدي والدين والدان والدهم والدا والية واليا فالح فالحة كالة فالنسيا بالي'.split())
+
 def article(word):
     """Where the word begins behind its ال, or 0."""
-    if OWN.match(word) or word in WHOLE or TWICE.match(word):
+    if OWN.match(word) or word in WHOLE or word in PLAIN or TWICE.match(word):
         return 0
     for front in sorted(ARTICLES, key=len, reverse=True):
         if word.startswith(front) and len(word) > len(front) + 1:
@@ -274,12 +277,19 @@ def sense(text):
         text = re.sub(f'(?<![ء-ي{MARK}])([وف]?){pattern}(?![ء-ي{MARK}])', put, text)
     # The owner's words of 30 December 2026 whose reading hangs on the words around them.
     swap('منفذ(ي|و)?(?=\\s+(?:ال)?(?:هجوم|عملية|عمليات|جريمة|جرائم|اعتداء|تفجير|اغتيال|قتل|إطلاق)(?![ء-ي]))', lambda m: m[1] + 'مُنَفِّذ' + (m[2] or ''))
+    swap('المنفذة(?=\\s+لل)', lambda m: m[1] + 'المُنَفِّذة')
     swap('((?:غير|حكم|قرار)\\s+)منفذ', lambda m: m[1] + m[2] + 'مُنَفَّذ')
     swap('((?:الجهة|جهة|الجهات|الشركة|شركة|الشركات|القوة|القوات)\\s+(?:ال)?)منفذة', lambda m: m[1] + m[2] + 'مُنَفِّذة')
     swap('([يت])وقع(?=(?:\\s+[ء-ي]+){0,2}\\s+(?:ال)?(?:' + '|'.join(sorted(PAPER | {'قانون', 'قانونا', 'قانوناً', 'قرارا', 'قراراً', 'أمر', 'أمرا'})) + ')(?![ء-ي]))', lambda m: m[1] + m[2] + 'ُوَقِّع')
     swap('سترحل(?=\\s+(?:السلطات|سلطات|الحكومة|حكومة|الوزارة|وزارة|الداخلية|دائرة|مديرية|تركيا|إيران|واشنطن|ألمانيا))', lambda m: m[1] + 'سَتُرَحِّل')
     swap('قدمت(?=\\s+(?:من|إلى)(?![ء-ي]))', lambda m: m[1] + 'قَدِمَت')
     swap('((?:من|عن|إلى|بحسب|حسب|وفق|لدى)\\s+)مصدر أمني', lambda m: m[1] + m[2] + 'مَصدَرٍ أَمنِيٍّ')
+    # حصيلةٌ مُؤَكَّدة is confirmed; مُؤَكِّدةً أنّ is somebody confirming.
+    swap('((?:غير|حصيلة|حصيلة نهائية|معلومات|أنباء|إصابة|إصابات|حالة|حالات|تقارير|أدلة|مصادر|بصورة|بصفة)\\s+)مؤكد(ة|ا)?(?!\\s+أن)', lambda m: m[1] + m[2] + 'مُؤَكَّد' + {'ة': 'َة'}.get(m[3], m[3] or ''))
+    swap('س\u064f?مع(ت?)(?=\\s+(?:دوي|صوت|أصوات|انفجار|إطلاق|صفارات|صافرات))', lambda m: m[1] + 'سُمِع' + ('َت' if m[2] else 'َ'))
+    swap('سُمع(ت?)', lambda m: m[1] + 'سُمِع' + ('َت' if m[2] else 'َ'))
+    swap('((?:سُمِعَ|سُمِعَت)\\s+)دوي', lambda m: m[1] + m[2] + 'دَوِيُّ')
+    swap('إن(?=\\s+(?:دوي|قصف))', lambda m: (m[1] and m[1] + FATHA) + 'إِنَّ')
     def armed(m):  # Two gunmen, unless the words around speak of more.
         before = [bare(w) for w in WORD.findall(re.split('[.،؛:!؟]', text[:m.start()])[-1])[-2:]]
         after = [bare(w) for w in WORD.findall(re.split('[.،؛:!؟]', text[m.end():])[0])[:4]]
@@ -296,15 +306,15 @@ def sense(text):
 # What opens a clause in ة and is an adverb all the same: خاصةً, ليلةَ أمس.
 ADVERBS = set('خاصة نتيجة إضافة عادة فجأة بغية ليلة ساعة لحظة عشية رغبة مرة سنة صبيحة غداة كافة قرابة'.split())
 OPENS = re.compile('[.:!؟]')  # A comma opens nothing: what follows it may go on with the case before it.
-BOUND = set('مصرع مقتل وفاة اعتقال إخماد اندلاع شبه'.split())  # Always the killing, the death, the half OF something: never with tanwin.
+BOUND = set('دوي مصرع مقتل وفاة اعتقال إخماد اندلاع شبه'.split())  # Always the killing, the death, the half OF something: never with tanwin.
 TANWIN = {'\u064b': '\u064e', '\u064c': '\u064f', '\u064d': '\u0650'}
 STEMS = set('لجنة لجان بلدة بلدية بعثة بورصة بطولة بغداد بابل وزارة وزير وكالة وفاة ولاية وفد وثيقة فرقة فرق فصيلة كتلة كلية كوبا كتائب لقاء لبنان'.split())
 def taught_end(w):
     said = known(w)
     return bool(said) and bool(set(said[-1][1]) & VOWELS)
-def opening(words, gaps, out):
+def opening(words, gaps, out, ends, sure):
     """What opens a headline or a clause is its subject: ضربةٌ جويةٌ تستهدف, الإطاحةُ بمنتحل. The models like to give it the ending that it has inside a sentence.
-    gaps: what stands before each word."""
+    gaps: what stands before each word; ends: the last marks that the two models gave it."""
     for k, w in enumerate(words):
         last, follows = out[k][0][-1], k + 1 < len(words) and not PAUSE.search(gaps[k + 1])
         if follows and last and (words[k + 1] in NAMES['أماكن'] and w[-1] == 'ة' or words[k + 1] in ('أي', 'ذي')):  # جامعةُ كركوك, تداعياتِ أيِّ هجوم
@@ -323,6 +333,14 @@ def opening(words, gaps, out):
             (FATHA in last or '\u064b' in last) and (place or w[-1] == 'ة' and own)
         if w[-1] == 'ة' and own and follows and not set(last) & VOWELS and re.match('ال', words[k + 1]):
             out[k][0][-1] = DAMMA  # وزارةُ الداخلية
+        if not fits and own and follows and not set(last) & VOWELS and not (w in NAMES['أماكن'] or w in NAMES['أشخاص']) and w[-1] not in 'اىوي' or w == 'دوي' and follows and not set(last) & VOWELS:
+            heard = {c for e in ends[k] for c in e if c in VOWELS}  # They differ, but one of them heard a subject: دويُّ انفجارات, أسعارُ النفط, هجومٌ جوي.
+            if heard & {DAMMA, '\u064c'} and all(ends[k]) and (w in BOUND or sure[k]):
+                if w in BOUND or re.match('ال', words[k + 1]) or '\u064c' not in heard:
+                    out[k][0][-1] = last + DAMMA
+                elif DAMMA not in heard:
+                    out[k][0][-1] = last + '\u064c'
+            continue
         if not fits:
             continue
         was = next(c for c in last if c in VOWELS)
@@ -429,7 +447,9 @@ def vowels(text, first, second, doubts=None):
         out.append((marks, unsure))
     plain = [bare(m[0]) for m in found]
     person = people(plain)
-    opening(plain, [text[found[k - 1].end() if k else 0:m.start()] for k, m in enumerate(found)], out)
+    opening(plain, [text[found[k - 1].end() if k else 0:m.start()] for k, m in enumerate(found)], out,
+        [[letters(q[k])[-1][1] if bare(q[k]) == w and letters(q[k]) else '' for q in (a, b)] for k, w in enumerate(plain)],
+        [[d.replace(SUKUN, '') for _, d in letters(a[k])[:-1]] == [d.replace(SUKUN, '') for _, d in letters(b[k])[:-1]] for k in range(len(plain))])
     for k, m in enumerate(found):
         marks, unsure = out[k]
         w, after = bare(m[0]), text[m.end():]

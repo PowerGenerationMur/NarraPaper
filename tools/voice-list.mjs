@@ -20,8 +20,9 @@ out.sort((a, b) => a.turn - b.turn);
 const want = [...new Map(out.map(x => [x.key, x])).values()];
 const have = existsSync('voice/index.json') ? JSON.parse(readFileSync('voice/index.json', 'utf8')) : {}, version = JSON.parse(readFileSync('tools/voice-version.json', 'utf8'));
 writeFileSync('voice-car.json', JSON.stringify([...new Map(out.map(x => [x.lang + x.id, x])).values()].map(({ id, key, lang, region, time, pic, lines }) => ({ id, key, lang, region, time, pic, h: lines[0] }))));
+/* After the announcer has learnt to read something better, the newest stories are read again (again in voice-version.json, seconds and milliseconds); the old recording serves until then. */
 /* What has just come in is being read already (now.yml). */
-const soon = process.env.GITHUB_EVENT_NAME === 'pull_request' ? Infinity : Date.now() - 30 * 6e4, todo = want.filter(x => ((have[x.key]?.v ?? 1) < version[x.lang] || !have[x.key]) && !(x.now && x.time > soon));
+const soon = process.env.GITHUB_EVENT_NAME === 'pull_request' ? Infinity : Date.now() - 30 * 6e4, again = version.again, todo = want.filter(x => ((have[x.key]?.v ?? 1) < version[x.lang] || !have[x.key] || (again && x.lang === 'ar' && x.time > again.since && have[x.key].at < again.at)) && !(x.now && x.time > soon));
 writeFileSync('voice-todo.json', JSON.stringify(todo)); writeFileSync('voice-want.json', JSON.stringify(want.map(x => x.key)));
 // As many machines as there is work for: Arabic is shared out by the line, English by the story. A pull request only tries one of each.
 const test = process.env.GITHUB_EVENT_NAME === 'pull_request', of = l => todo.filter(x => x.lang === l), jobs = [];

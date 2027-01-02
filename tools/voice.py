@@ -47,6 +47,7 @@ def words(text):
     text = text.translate(str.maketrans('٠١٢٣٤٥٦٧٨٩٫٬٪', '0123456789.,%'))
     text = re.sub(r'(?<=\d),(?=\d{3})', '', text)
     text = re.sub(r'(?<![ء-ي])([وفبلك]?)ترمب(?![ء-ي])', r'\1ترامب', expand(text))  # One name in two spellings: the owner chose تْرامب.
+    text = re.sub(r'(?<![ء-ي])ام(?= [ء-ي])', 'أم', text)
     # News that opens with this word reports a death: "was killed", not "killed".
     text = re.sub(r'^قتل(ت?)(?= )', r'قُتِل\1', text)
     text = re.sub(r'\d{1,3}(?:\.\d{3}){2,}', lambda m: m[0].replace('.', ''), text)

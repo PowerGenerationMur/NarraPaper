@@ -19,6 +19,13 @@ const post = (method, body) => fetch(base + 'phones', { method, body: JSON.strin
   globalThis.fetch = async (u, o) => said[u] ? new Response(JSON.stringify(said[u])) : real(u, o); const got = await worker.fetch(new Request('https://x.test/car/ar.json'), env).then(r => r.json()), none = await worker.fetch(new Request('https://x.test/car/en.json'), { ...env, FROM: FROM + 'missing/' }); globalThis.fetch = real;
   ok(got.stories.map(x => x.key).join() === 'ar2,ar1' && got.stories[0].sec === 3 && none.status === 502, 'the car gets every recorded story once', JSON.stringify(got));
 }
+{ // A story that was read again: the newer recording, with its own times, wherever it lies.
+  const now = { ar1: { t: [0, 9], at: 1700000900 }, ar2x: { t: [0, 5], at: 1700000100 } }, page = { ar1: { t: [0, 7], at: 1700000000 }, ar2x: { t: [0, 6], at: 1700000500 } }, N = `${FROM}r/download/now/`, real = globalThis.fetch, went = [];
+  globalThis.fetch = async u => { went.push(u); return u.endsWith('.json') ? new Response(JSON.stringify(u === N + 'now.json' ? now : page)) : new Response('sound') };
+  const ask = p => worker.fetch(new Request('https://x.test/voice/' + p), env), got = await ask('index.json').then(r => r.json()); went.length = 0;
+  for (const p of ['ar1x.mp3?1700000900', 'ar2x.mp3?1700000500', 'ar2x.mp3?1700000100']) { if (p.startsWith('ar1x')) now.ar1x = now.ar1; await ask(p) } globalThis.fetch = real;
+  const files = went.filter(u => /mp3/.test(u)).join(); ok(got.ar1.t[1] === 9 && got.ar2x.t[1] === 6 && files === `${N}ar1x.mp3?1700000900,${FROM}voice/ar2x.mp3,${N}ar2x.mp3?1700000100`, 'the newer recording of a story is the one that is heard', JSON.stringify(got) + files);
+}
 asked.length = 0; for (const p of ['NarraPaper.apk', 'NarraPaper.apk?v=61', 'NarraPaper.apk?v=../x', 'version.json']) await fetch(base + p).then(r => r.arrayBuffer());
 ok(asked.join() === '/r/latest/download/NarraPaper.apk,/r/download/v1.61/NarraPaper.apk,/r/latest/download/NarraPaper.apk,/r/latest/download/version.json', 'the newest app, or the one that was asked for', asked.join());
 ok(await post('POST', { id: 'x', code: 'NP1.' + 'a'.repeat(200) }) === 400 && await post('POST', { id: 'a'.repeat(64), code: 'hello' }) === 400 && !box.size, 'anything else than a phone is refused');

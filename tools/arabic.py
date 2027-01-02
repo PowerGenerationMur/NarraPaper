@@ -230,6 +230,8 @@ ACCUSATIVE = set('إن أن لكن لأن كأن لعل وإن وأن بأن'.sp
 def settle(i, word, one, two, before):
     """What a letter must have where the two models differ, or None if nobody can tell."""
     after, last = word[i + 1:i + 2], i == len(word) - 1
+    if after == 'ا' and i == article(word) - 1 and KASRA in one + two:
+        return KASRA  # الِانتخابات, الِانضباط: the ا is silent, and the ل of the article leans on what follows.
     if after and after in 'اىة' and not (i == 0 and word[0] in 'ا'):
         keep = SHADDA if SHADDA in one and SHADDA in two else ''
         return None if (SHADDA in one) != (SHADDA in two) else ''.join(sorted(FATHA + keep))
@@ -274,6 +276,7 @@ def sense(text):
     swap('منفذ(ي|و)?(?=\\s+(?:ال)?(?:هجوم|عملية|عمليات|جريمة|جرائم|اعتداء|تفجير|اغتيال|قتل|إطلاق)(?![ء-ي]))', lambda m: m[1] + 'مُنَفِّذ' + (m[2] or ''))
     swap('((?:غير|حكم|قرار)\\s+)منفذ', lambda m: m[1] + m[2] + 'مُنَفَّذ')
     swap('((?:الجهة|جهة|الجهات|الشركة|شركة|الشركات|القوة|القوات)\\s+(?:ال)?)منفذة', lambda m: m[1] + m[2] + 'مُنَفِّذة')
+    swap('([يت])وقع(?=(?:\\s+[ء-ي]+){0,2}\\s+(?:ال)?(?:' + '|'.join(sorted(PAPER | {'قانون', 'قانونا', 'قانوناً', 'قرارا', 'قراراً', 'أمر', 'أمرا'})) + ')(?![ء-ي]))', lambda m: m[1] + m[2] + 'ُوَقِّع')
     swap('سترحل(?=\\s+(?:السلطات|سلطات|الحكومة|حكومة|الوزارة|وزارة|الداخلية|دائرة|مديرية|تركيا|إيران|واشنطن|ألمانيا))', lambda m: m[1] + 'سَتُرَحِّل')
     swap('قدمت(?=\\s+(?:من|إلى)(?![ء-ي]))', lambda m: m[1] + 'قَدِمَت')
     swap('((?:من|عن|إلى|بحسب|حسب|وفق|لدى)\\s+)مصدر أمني', lambda m: m[1] + m[2] + 'مَصدَرٍ أَمنِيٍّ')
@@ -290,6 +293,58 @@ def sense(text):
         return m[1] + ('كَشْف' if noun else 'كَشَفَ')
     return re.sub(f'(?<![ء-ي{MARK}])([وف]?)كشف(?![ء-ي{MARK}])', told, text)
 
+# What opens a clause in ة and is an adverb all the same: خاصةً, ليلةَ أمس.
+ADVERBS = set('خاصة نتيجة إضافة عادة فجأة بغية ليلة ساعة لحظة عشية رغبة مرة سنة صبيحة غداة كافة قرابة'.split())
+OPENS = re.compile('[.:!؟]')  # A comma opens nothing: what follows it may go on with the case before it.
+BOUND = set('مصرع مقتل وفاة اعتقال إخماد اندلاع شبه'.split())  # Always the killing, the death, the half OF something: never with tanwin.
+TANWIN = {'\u064b': '\u064e', '\u064c': '\u064f', '\u064d': '\u0650'}
+STEMS = set('لجنة لجان بلدة بلدية بعثة بورصة بطولة بغداد بابل وزارة وزير وكالة وفاة ولاية وفد وثيقة فرقة فرق فصيلة كتلة كلية كوبا كتائب لقاء لبنان'.split())
+def taught_end(w):
+    said = known(w)
+    return bool(said) and bool(set(said[-1][1]) & VOWELS)
+def opening(words, gaps, out):
+    """What opens a headline or a clause is its subject: ضربةٌ جويةٌ تستهدف, الإطاحةُ بمنتحل. The models like to give it the ending that it has inside a sentence.
+    gaps: what stands before each word."""
+    for k, w in enumerate(words):
+        last, follows = out[k][0][-1], k + 1 < len(words) and not PAUSE.search(gaps[k + 1])
+        if follows and last and (words[k + 1] in NAMES['أماكن'] and w[-1] == 'ة' or words[k + 1] in ('أي', 'ذي')):  # جامعةُ كركوك, تداعياتِ أيِّ هجوم
+            last = out[k][0][-1] = ''.join(TANWIN.get(c, c) for c in last)
+        if w == 'واحد' and '\u064c' in last and follows and re.fullmatch('و(?:عشر|ثلاث|أربع|خمس|ست|سبع|ثمان|تسع)ين', words[k + 1]):
+            last = out[k][0][-1] = '\u064b'  # واحداً وعشرين: the tens tell that it is no subject.
+        if (w in BOUND or w[:1] == 'و' and w[1:] in BOUND) and follows and not re.match('[بل]', words[k + 1]) and words[k + 1] not in GENITIVE:
+            last = out[k][0][-1] = ''.join(TANWIN.get(c, c) for c in last)
+        if follows and w[-1] == 'ة' and not article(w) and '\u064d' in out[k + 1][0][-1] and words[k + 1].endswith('ية') and KASRA in last:
+            last = out[k][0][-1] = last.replace(KASRA, '\u064d')  # لضربةٍ جويةٍ
+        if k and not OPENS.search(gaps[k]) or w in GENITIVE or w in ADVERBS or len(w) < 3 or taught_end(w):
+            continue
+        place, the = w in NAMES['أماكن'], bool(re.match('ال', w) and article(w))
+        own = w[0] not in 'بلكوف' or w in STEMS  # The first letter is the word's own, no and, in or to.
+        fits = '\u064d' in last and own or KASRA in last and (the or own and len(w) > 3 and not re.search('[^ا]ت$|[يه]$|[اوي]ن$', w) and w != 'أمس') or \
+            (FATHA in last or '\u064b' in last) and (place or w[-1] == 'ة' and own)
+        if w[-1] == 'ة' and own and follows and not set(last) & VOWELS and re.match('ال', words[k + 1]):
+            out[k][0][-1] = DAMMA  # وزارةُ الداخلية
+        if not fits:
+            continue
+        was = next(c for c in last if c in VOWELS)
+        j = k
+        while True:  # Its adjectives go with it: the same tanwin, or ال like it.
+            out[j][0][-1] = out[j][0][-1].replace(was, '\u064c' if was in TANWIN else DAMMA)
+            j += 1
+            if j == len(words) or PAUSE.search(gaps[j]) or was not in out[j][0][-1] or not (was in TANWIN or the and re.match('ال', words[j]) and article(words[j])):
+                break
+    for k in range(1, len(words)):  # انقطاعٌ شبهُ كاملٍ: the word before شبه has the tanwin, and both the same vowel.
+        if words[k] != 'شبه':
+            continue
+        if k + 1 < len(words) and not article(words[k + 1]):
+            out[k + 1][0][-1] = ''.join('\u064d' if c in TANWIN else c for c in out[k + 1][0][-1])
+        if words[k - 1][-1] == 'ا' and '\u064b' in ''.join(out[k - 1][0][-2:]):
+            out[k][0][-1] = FATHA  # انقطاعاً شبهَ تامٍّ
+        one = [c for c in out[k - 1][0][-1] if c in VOWELS]
+        if one and not PAUSE.search(gaps[k]) and not article(words[k - 1]) and words[k - 1] not in GENITIVE and words[k - 1][-1] not in 'هاىي':
+            single = TANWIN.get(one[0], one[0])
+            out[k - 1][0][-1] = out[k - 1][0][-1].replace(one[0], next(t for t, c in TANWIN.items() if c == single))
+            out[k][0][-1] = single
+
 VOWELS, PAUSE = set('\u064b\u064c\u064d\u064e\u064f\u0650'), re.compile('[.،,؛;:!؟?…]')
 def linked(word, one, two, before, after):
     """The vowel of a ة that the announcer does not rest on. It is never left without one: مُدِيرِيَّةُ مُكافَحَةِ الْمُخَدِّراتِ.
@@ -303,7 +358,9 @@ def linked(word, one, two, before, after):
     got = heard[0] if heard else DAMMA if not before or before.endswith('ت') and not before.endswith('ات') else KASRA  # أعلنت مديريةُ, but مدير مكافحةِ
     if word in NAMES['أماكن'] and not article(word) and plain.get(got, got) == KASRA:
         return FATHA  # في بعقوبةَ
-    return plain.get(got, got) if article(word) or article(after) or word in NAMES['أماكن'] else got
+    if after.endswith('ية') and not article(after) and not article(word) and word not in BOUND and after not in NAMES['أماكن']:
+        return {c: t for t, c in TANWIN.items()}.get(got, got)  # لضربةٍ جويةٍ
+    return plain.get(got, got) if word in BOUND or article(word) or article(after) and re.match('ال', after) or word in NAMES['أماكن'] else got
 
 def vowels(text, first, second, doubts=None):
     """The text with its vowel marks. What the text itself has stays, then pronunciation.txt decides, then what both models say, then the rules of reading.
@@ -318,6 +375,9 @@ def vowels(text, first, second, doubts=None):
     out = []
     for k, m in enumerate(found):
         mine, x, y, w = letters(m[0]), letters(a[k]), letters(b[k]), bare(m[0])
+        taught = known(w)
+        if taught and all(not d or d == SHADDA and d in t or d == '\u064b' and i > len(w) - 3 and '\u064b' in taught[-1][1] + taught[-2][1] for i, ((_, d), (_, t)) in enumerate(zip(mine, taught))):  # المسيّرة: a doubling in the text must not keep the dictionary away.
+            mine = [(c, '') for c, _ in mine]
         same = [[c for c, _ in q] == [c for c, _ in mine] for q in (x, y)]
         x, y = (q if ok else [(c, '') for c, _ in mine] for q, ok in zip((x, y), same))
         # A mark of the text that goes against the models means another word than they read, as قُتل and قَتَلَ: then theirs are worth nothing.
@@ -367,7 +427,9 @@ def vowels(text, first, second, doubts=None):
             marks[0] = ''  # The first ا of a word is not heard inside a sentence.
             unsure = [q for q in unsure if q]
         out.append((marks, unsure))
-    person = people([bare(m[0]) for m in found])
+    plain = [bare(m[0]) for m in found]
+    person = people(plain)
+    opening(plain, [text[found[k - 1].end() if k else 0:m.start()] for k, m in enumerate(found)], out)
     for k, m in enumerate(found):
         marks, unsure = out[k]
         w, after = bare(m[0]), text[m.end():]

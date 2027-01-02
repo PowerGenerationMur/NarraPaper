@@ -18,8 +18,8 @@ var NPBreaking = (() => {
   const ABROAD = /سوريا|المنطقه|العالم|دولي|عربي|منوع|رياضه|syria|middle.east|international|world|sport|variet/i;
   const POINTS = [
     [12, /(?:اغتيال|استقاله|اقاله|وفاه|مقتل|استشهاد) (?:رييس (?:الوزراء|الجمهوريه|البرلمان|مجلس النواب|الحكومه)|المرجع|السيستاني)|انقلاب عسكري|حاله الطواري|(?:prime minister|\bpm\b|president|speaker|sistani).{0,20}(?:resigns|dies|killed|assassinated|dismissed)|\bcoup\b|state of emergency/i],
-    [6, /(?:رفع|اعلان|تعلن|يعلن|يوجه|توجه).{0,30}(?:الانذار|انذار|الاستعداد القتالي|الطواري)|حظر (?:ال)?تجو|محاوله انقلاب|اغتيال|زلزال (?:بقوه [5-9]|قوي|مدمر)|(?:اغلاق|تعليق|توقف|ايقاف) .{0,20}(?:الاجواء|المجال الجوي|مطار|الرحلات الجويه)|(?:استقاله|اقاله|وفاه|مقتل|استشهاد) (?:وزير|محافظ|قايد)|military alert|highest (?:level of )?alert|curfew|assassinat(?:ed|ion of)|(?:airport|airspace|flights).{0,20}(?:clos|suspend|halt)|(?:minister|governor).{0,20}(?:resigns|dies|killed|dismissed|sacked)/i],
-    [4, /قصف|(?:^| |ال|ب|و)غار(?:ه|ات)|ضربه جويه|انفجار|تفجير|هجوم|استهداف|يستهدف|تستهدف|اشتباك|انزال جوي|زلزال|انهيار (?:مبني|سد|جسر)|تحطم|غرق|حريق (?:كبير|هايل|ضخم)|air ?strikes?|bombing|bomb|blast|explosion|explodes|rocket|missile|drone|attack|clashes|earthquake|collapses?|crash|\bhit\b(?! (?:a |its |new )?(?:record|high|low|\d))|\bstrikes?\b/i],
+    [6, /(?:رفع|اعلان|تعلن|يعلن|يوجه|توجه).{0,30}(?:الانذار|انذار|الاستعداد القتالي|الطواري)|حظر (?:ال)?تجو|محاوله انقلاب|اغتيال|زلزال (?:بقوه [5-9]|قوي|مدمر)|(?:اغلاق|[يت]غلق|تعليق|[يت]علق|توقف|ايقاف) .{0,20}(?:الاجواء|اجواء|المجال الجوي|مطار|الرحلات الجويه)|(?:استقاله|اقاله|وفاه|مقتل|استشهاد) (?:وزير|محافظ|قايد)|military alert|highest (?:level of )?alert|curfew|assassinat(?:ed|ion of)|(?:airport|airspace|flights).{0,20}(?:clos|suspend|halt)|(?:\bbars?|clos\w+|shuts?) .{0,30}airspace|(?:minister|governor).{0,20}(?:resigns|dies|killed|dismissed|sacked)/i],
+    [4, /قصف|(?:^| |ال|ب|و)غار(?:ه|ات)|ضرب(?:ه|ات) جويه|انفجار|تفجير|هجوم|استهداف|يستهدف|تستهدف|اشتباك|انزال جوي|زلزال|انهيار (?:مبني|سد|جسر)|تحطم|غرق|حريق (?:كبير|هايل|ضخم)|air ?strikes?|bombing|bomb|blast|explosion|explodes|rocket|missile|drone|attack|clashes|earthquake|collapses?|crash|\bhit\b(?! (?:a |its |new )?(?:record|high|low|\d))|\bstrikes?\b/i],
     [9, /(?:بدء|انطلاق|اطلاق|يشن|تشن|شن) .{0,14}(?:عمليه عسكريه|عمليات عسكريه|حرب|غزو|هجوم بري)|(?:يعلن|تعلن|اعلان) (?:ال)?حرب|(?:launch|begin|start|announce)\w* .{0,24}(?:military operation|invasion|ground offensive)|declares? war/i],
     [2, /قتل|قتيل|شهيد|شهداء|استشهاد|مصرع|ضحايا|ضحيه|kill|\bdead\b|death toll|\bdies?\b/i],
     [2, /(?:\d{2,}|[3-9]|ثلاثه|عشرات) ?(?:شهداء|شهيد|قتلي|قتيل|ضحايا)|(?:مقتل|مصرع|استشهاد) (?:\d{2,}|[3-9]|عشرات)|(?:kills?|toll rises to) (?:\d+|three|four|five|six|seven|eight|nine|ten|dozens)|(?:\d+|dozens) (?:killed|dead)/i],
@@ -39,12 +39,29 @@ var NPBreaking = (() => {
     [4, /(?:الافراج|اطلاق سراح|يفرج|تفرج).{0,24}(?:معتقل|موقوف|مختطف|رهين|قيادي)|(?:releas|free)\w* .{0,20}(?:detainee|hostage|prisoner)/i],
     [5, /(?:اندلاع )?حريق.{0,20}(?:نفط|انبوب|مصف|حقل|مستشفي|سوق|مول|مجمع|وزاره|محطه)|fire .{0,24}(?:oil|pipeline|refinery|hospital|market|mall|ministry)/i],
     [4, /مقبره جماعيه|mass grave/i],
+    /* A war next door: who strikes whom, explosions in its cities, sirens, its leaders killed, and what Iraq's army and embassies do about it. */
+    [9, /(?:يعلن|تعلن|اعلان) (?:عن )?(?:شن|بدء) .{0,8}(?:هجوم|هجمات|ضربات)|\b(?:launch|begin|start|announce)\w* .{0,14}(?:strikes|attacks?) (?:on|against) (?:iran|israel|iraq|us\b)/i],
+    [16, /\b(?:us|america|israel|iran) (?:struck|strikes?|hits?|attacks?|bombs?) (?:iran|israel|iraq)\b/i],
+    [4, /(?:انفجار|قصف|ضربات|غارات).{0,44}(?:ايران|طهران|اسراييل|تل ابيب)|(?:explosions?|blasts?|strikes?) .{0,44}(?:iran|tehran|israeli? cit|tel aviv)/i],
+    [5, /(?:تجدد|اندلاع|استيناف) (?:ال)?(?:حرب|معارك|قتال)|\bwar (?:resumes|breaks out)/i],
+    [8, /(?:صافرات|صفارات) الانذار|\b(?:air.raid )?sirens (?:sound|blare|wail)/i],
+    [4, /(?:ايران|الحرس الثوري|اسراييل|واشنطن) (?:تبدا|يبدا) .{0,8}(?:رد|هجوم|ضرب)|(?:iran|guards?|israel) .{0,10}(?:retaliat|responds with)/i],
+    [6, /(?:اغتيال|مقتل|استهداف) .{0,8}(?:المرشد|خامنيي|خامنءي|نتنياهو|رييس|قادة|قاده|لقاد)|(?:khamenei|supreme leader|netanyahu) .{0,14}(?:killed|assassinat|targeted)|assassinat\w* .{0,14}(?:khamenei|supreme leader)/i],
+    [4, /(?:تتصدي|يتصدي|اعتراض|[يت]عترض).{0,14}(?:صاروخ|صواريخ|مسير)|intercepts? .{0,20}(?:missile|drone)/i],
+    [6, /(?:القاده|الضباط|المنتسبين|العسكريين|امرين).{0,16}(?:ب)?(?:ال)?التحاق|استدعاء الاحتياط|تعبيه عامه|النفير العام|(?:recalls|mobili[sz]es) .{0,16}(?:troops|officers|reserv)/i],
+    [6, /العراق .{0,10}تعرض.{0,10}(?:اعتداء|هجوم|هجمات|قصف)|iraq .{0,24}(?:came|comes|was) under attack/i],
+    [6, /السفاره العراقيه .{0,24}(?:بيان|تدعو|تحذر|رعايا|اجلاء|الجاليه)/i],
+    [8, /^(?=.*(?:السعوديه|الكويت|الامارات|قطر|البحرين|الاردن))(?=.*(?:صاروخ|صواريخ|مسير|اهداف|هجوم))(?=.*(?:اعتراض|[يت]عترض|تتصدي|ضرب|قصف|تتعرض|استهداف|[يت]ستهدف))/i],
+    /* Leaders of ISIS caught, and whole offices arrested for corruption. */
+    [6, /(?:اعتقال|القبض|يعتقل|تعتقل|الاطاحه|قتل).{0,24}(?:قيادي|قاده|قيادات|امير|والي|زعيم).{0,24}(?:داعش|التنظيم|القاعده)|(?:captur|arrest|kill|detain)\w* .{0,24}(?:senior|leader|top|commander).{0,14}(?:isis|daesh)|(?:captur|arrest|kill|detain)\w* .{0,12}(?:isis|daesh) (?:leader|commander|emir)/i],
+    [6, /(?:اعتقال|تعتقل|يعتقل|القبض علي|توقيف|تداهم|يداهم) .{0,40}(?:محافظ|وزير|وكيل وزاره|مدير عام|نايب|رييس (?:هييه|بلديه|مجلس)|بلديه|مسوولين|\d+ (?:متهم|موظف)).{0,40}(?:فساد|رشو|اختلاس)|(?:arrest|detain)\w* .{0,40}(?:minister|governor|mayor|director|officials?) .{0,30}(?:corrupt|brib|embezzl)/i],
+    [-8, /كلاب|كلب|\bdogs?\b/i],
     /* Ships burning in the Gulf and armies at their highest alert concern everybody in Iraq, wherever they are. */
     [4, /(?:انفجار|استهداف|تستهدف|يستهدف|هجوم|قصف|احتراق|غرق).{0,24}(?:ناقل|سفين)|(?:explo|attack|hit|strike|sink|blast)\w* .{0,24}tankers?\b|tankers? .{0,24}(?:explo|attack|hit|struck|sink)/i],
     [8, /التاهب .{0,10}(?:القصوي|اقصي|الاقصي)|(?:maximum|highest) (?:level of )?(?:alert|readiness)/i],
     [8, /(?:اجتماع|جلسه|توجيه|بيان) (?:عاجل|طاري)|emergency (?:meeting|session)/i],
     [4, /(?:قطع|اغلاق|غلق) .{0,16}(?:الطريق|طريق|طرق|جسر|منفذ|المنافذ|الحدود)|(?:road|bridge|border|crossing)s? (?:closed|blocked|shut)/i],
-    [4, /انقطاع (?:تام|شامل|كامل|عام)|اطفاء (?:تام|شامل)|(?:nationwide|total) (?:blackout|outage)/i],
+    [4, /انقطاع (?:شبه )?(?:تام|شامل|كامل|عام)|اطفاء (?:تام|شامل)|(?:nationwide|total) (?:blackout|outage)/i],
     [2, /ناقل|مينا|موان|مطار|سفاره|القصر|حقل|المنطقه الخضراء|مصفي|مصفاه|محطه كهرباء|قاعده|العاصمه|وسط بغداد|البنك المركزي|tanker|port\b|airport|embassy|palace|oil ?field|green zone|refinery|power plant|central bank|\bbase\b/i],
     [-4, /يدعو|تدعو|يحذر|تحذر|يبحث|تبحث|لبحث|يطالب|تطالب|طالبت|تدين|تدينان|يدين|يستنكر|يوكد|توكد|يشكك|يناقش|يهني|يعزي|نفي|ينفي|تنفي|بعد |تداعيات|خساير|خسار|حصيله|تفاصيل|كواليس|تتبني|تهديد|مخاوف|ضغوط|احباط|تحبط|يحبط|ضبط|تضبط|جهود|ذكري|\b(?:warns?|urges?|condemns?|denies|deny|mourns?|calls? for|rebukes?|threat\w*|claims?|foil\w*|seiz\w*|estimate|cost\w*|talks?|after|over|amid|unknown|cannot|links?)\b/i],
     [-12, /(?:مطالب|يطالب|تطالب|دعوات|دعوه).{0,24}(?:اقاله|استقاله|اعتقال|توقيف)|calls? for .{0,24}(?:resign|dismissal|arrest)/i],
@@ -69,6 +86,8 @@ var NPBreaking = (() => {
   /* What an alert must weigh. There is no limit on how many a day brings: a quiet day has none, a grave one has many.
      News from abroad must weigh more, because some wars would bring an alert every hour. */
   const NEED = 4, NEED_ABROAD = 8;
+  /* The gravest events in the countries around Iraq, such as the first hour of a war, are told to those who chose Iraq alone too. */
+  const NEED_NEXT = 12, NEXT = /ايران|طهران|سوريا|دمشق|تركيا|الكويت|الاردن|\b(?:iran|tehran|syria|damascus|turk|kuwait|jordan)/i;
 
   /* ---------- is it true? ----------
      An event is confirmed when an authority announced it, or when two outlets that do not belong together report it.
@@ -130,9 +149,11 @@ var NPBreaking = (() => {
   /* What even a trusted agency passes on without answering for it. */
   const HEDGE = /(?:^| )(?:انباء|شايعات|تسريبات|مواقع التواصل|غير موكد)|\b(?:reportedly|unconfirmed|allegedly|rumou?rs?)\b/i;
   /* The same event told in two languages, or in other words: of the same kind, and at the same place when both name one. */
-  const SPOTS = ['baghdad|بغداد', 'basra|بصره', 'erbil|اربيل', 'mosul|nineveh|موصل|نينوي', 'kirkuk|كركوك', 'najaf|نجف', 'karbala|كربلاء', 'sulaim|sulaym|سليمانيه', 'duhok|دهوك', 'anbar|انبار', 'diyala|ديالي', 'saladin|salah|صلاح الدين', 'maysan|ميسان', 'dhi qar|nasiri|ذي قار|ناصريه', 'babil|babylon|hillah|بابل|حله', 'wasit|واسط', 'muthanna|مثني', 'diwani|qadis|ديوانيه|قادسيه'].map(x => RegExp(x, 'i'));
+  const SPOTS = ['baghdad|بغداد', 'basra|بصره', 'erbil|اربيل', 'mosul|nineveh|موصل|نينوي', 'kirkuk|كركوك', 'najaf|نجف', 'karbala|كربلاء', 'sulaim|sulaym|سليمانيه', 'duhok|دهوك', 'anbar|انبار', 'diyala|ديالي', 'saladin|salah|صلاح الدين', 'maysan|ميسان', 'dhi qar|nasiri|ذي قار|ناصريه', 'babil|babylon|hillah|بابل|حله', 'wasit|واسط', 'muthanna|مثني', 'diwani|qadis|ديوانيه|قادسيه', 'qaim|القايم', 'sinjar|سنجار', 'tehran|طهران', 'mashhad|مشهد', 'isfahan|اصفهان', 'bandar|بندر عباس', 'tel aviv|تل ابيب', 'beirut|بيروت', 'damascus|دمشق'].map(x => RegExp(x, 'i'));
   const kinds = h => { const f = fold(h); return POINTS.flatMap(([n, re], i) => n >= 4 && re.test(f) ? [i] : []) }, spots = h => { const f = fold(h); return SPOTS.flatMap((re, i) => re.test(f) ? [i] : []) };
   const meet = (a, b) => a.some(x => b.includes(x));
+  /* Headlines in the same words that name different places tell of two events. */
+  const apart = (a, b) => { const p = spots(a), q = spots(b); return !!p.length && !!q.length && !meet(p, q) };
   function twin(a, b) { const k = kinds(a).filter(i => kinds(b).includes(i)), p = spots(a), q = spots(b); return !!k.length && (p.length && q.length ? meet(p, q) : k.some(i => POINTS[i][0] >= 6)) }
 
   /* stories: {id, h, lead (its first sentences), lang, name, url, time (ms), home (Iraqi news of an Iraqi outlet)}. Gives back the breaking ones, the gravest first,
@@ -158,7 +179,7 @@ var NPBreaking = (() => {
     }
     out.sort((x, y) => y.score - x.score || y.time - x.time);
     if (all) return out;
-    const once = []; for (const x of out) { const i = once.findIndex(y => y.lang === x.lang && akin(x.w, y.w, .4)); if (i < 0) once.push(x); else if (x.sure && !once[i].sure) once[i] = x }
+    const once = []; for (const x of out) { const i = once.findIndex(y => y.lang === x.lang && akin(x.w, y.w, .4) && !apart(x.h, y.h)); if (i < 0) once.push(x); else if (x.sure && !once[i].sure) once[i] = x }
     return once;
   }
   const hash = s => { let a = 5381, b = 52711; for (const c of s) { const k = c.codePointAt(0); a = a * 33 ^ k; b = b * 31 ^ k } return 'l' + (a >>> 0).toString(36) + (b >>> 0).toString(36) };
@@ -191,8 +212,8 @@ var NPBreaking = (() => {
     const mine = items.filter(s => s.lang === lang), read = mine.length; if (mode === 'off') return { alerts: [], read };
     const sent = told.filter(x => now - x.at < 36 * HOUR).map(x => ({ ...x, w: words(x.h) })), alerts = [];
     for (const x of find(items, now)) {
-      if (x.lang !== lang || !x.sure || !(x.iraq || mode === 'world')) continue;
-      if (sent.some(y => y.h === x.h || akin(x.w, y.w, .4) || (now - y.at < 2 * HOUR && spots(x.h).length && twin(x.h, y.h) && [...x.w].filter(w => y.w.has(w)).length > 1))) continue;
+      if (x.lang !== lang || !x.sure || !(x.iraq || mode === 'world' || (x.score >= NEED_NEXT && NEXT.test(fold(x.h))))) continue;
+      if (sent.some(y => y.h === x.h || (akin(x.w, y.w, .4) && !apart(x.h, y.h)) || (now - y.at < 2 * HOUR && spots(x.h).length && twin(x.h, y.h) && [...x.w].filter(w => y.w.has(w)).length > 1))) continue;
       sent.push({ h: x.h, at: now, w: x.w }); const h = x.h.replace(SAYS, '');
       alerts.push({ id: x.id, h, title: title(x, lang), url: x.url, source: x.show || x.name, from: x.name, outlets: x.outlets, time: x.time, text: x.text, iraq: !!x.iraq });
       if (alerts.length === 3) break;

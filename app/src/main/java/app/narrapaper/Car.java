@@ -93,6 +93,8 @@ public class Car extends MediaBrowserService {
     private final List<Item> pause = new ArrayList<>();
     private String section = "iraq", heard = "";
     private int at, since, breaks, lost, turn;
+    /** The story the listener went back to: it doesn't count, and no break comes before it. */
+    private String back;
     private boolean prepared, want, again, brk, front, noisy;
     private Bitmap cover;
     /** The page leads: what it plays, and where it was at a moment. */
@@ -296,7 +298,7 @@ public class Car extends MediaBrowserService {
         asked = true;
         try {
             Item x = queue.get(at);
-            JSONObject o = new JSONObject().put("id", x.id).put("h", x.title).put("lang", lang(section)).put("region", section.endsWith("world") ? "world" : "iraq").put("n", brk ? BREAK_AFTER + 1 : since)
+            JSONObject o = new JSONObject().put("id", x.id).put("h", x.title).put("lang", lang(section)).put("region", section.endsWith("world") ? "world" : "iraq").put("n", brk ? BREAK_AFTER + 1 : x.id.equals(back) ? Math.min(since, BREAK_AFTER) : since)
                 .put("pos", brk ? 0 : spot() / 1000.0).put("play", want).put("rate", Double.parseDouble(Float.toString(rate())));
             MainActivity.key("take", o, ok -> { Log.i(TAG, "NP_CAR gives " + x.title + (ok ? " to the app" : ", which the app does not have")); if (ok) lead(); });
         } catch (JSONException | RuntimeException e) { Log.w(TAG, "NP_CAR " + e); }
@@ -443,6 +445,7 @@ public class Car extends MediaBrowserService {
         one = null;
         if (at + by >= queue.size()) { open(section, null); return; }
         at = Math.max(0, at + by);
+        back = by < 0 ? queue.get(at).id : null;
         from = 0;
         start();
     }
@@ -455,8 +458,9 @@ public class Car extends MediaBrowserService {
         turn++;
         opening = false;
         want = true;
-        if (!brk && !x.id.equals(heard)) { heard = x.id; since++; }
-        if (!brk && since > BREAK_AFTER) { int then = from; from = 0; if (rest()) return; from = then; }
+        boolean returned = x.id.equals(back);
+        if (!brk && !x.id.equals(heard)) { heard = x.id; if (!returned) since++; }
+        if (!brk && !returned && since > BREAK_AFTER) { int then = from; from = 0; if (rest()) return; from = then; }
         play(x);
     }
 

@@ -42,7 +42,8 @@ async function collect() {
   const have = new Set(r.assets.map(a => a.name)); now ??= have.has('now.json') ? await json('now.json') : {}; let changed = false;
   for (const a of r.assets) {
     const k = a.name.match(/^(\w+)\.json$/)?.[1]; if (!k || k === 'now') continue;
-    if (!now[k] && have.has(k + '.mp3')) { now[k] = await json(a.name); changed = true; console.log('RECORDED', now[k].id, Math.round((Date.now() - (asked[now[k].id]?.at ?? Date.now())) / 6e4), 'minutes after it came') }
+    // One that is newer than what the list says was read again: its times are others.
+    if ((!now[k] || (now[k].up ? now[k].up !== a.updated_at : Date.parse(a.updated_at) / 1000 - now[k].at > 400)) && have.has(k + '.mp3')) { now[k] = { ...await json(a.name), up: a.updated_at }; changed = true; console.log('RECORDED', now[k].id, Math.round((Date.now() - (asked[now[k].id]?.at ?? Date.now())) / 6e4), 'minutes after it came') }
   }
   /* GitHub takes a thousand files in a release, two for each recording. */
   const old = Object.keys(now).sort((a, b) => now[b].at - now[a].at).filter((k, i) => i >= 420 || Date.now() / 1000 - now[k].at > 2 * 86400).slice(-10); for (const k of old) { delete now[k]; changed = true }

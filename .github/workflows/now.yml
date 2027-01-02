@@ -52,7 +52,7 @@ jobs:
         with: { pattern: "new-*", path: new }
       - uses: actions/download-artifact@v4
         with: { name: todo }
-      - run: pip install -q --break-system-packages imageio-ffmpeg==0.6.0 numpy && sudo ln -sf "$(python3 -c 'import imageio_ffmpeg as f; print(f.get_ffmpeg_exe())')" /usr/local/bin/ffmpeg; python3 tools/voice.py join && node tools/voice-now.mjs pack && ls -la up
+      - run: pip install -q --break-system-packages imageio-ffmpeg==0.6.0 numpy && sudo ln -sf "$(python3 -c 'import imageio_ffmpeg as f; print(f.get_ffmpeg_exe())')" /usr/local/bin/ffmpeg; python3 tools/voice.py join && node tools/voice-now.mjs pack && { python3 tools/studio.py up 4 || echo "::warning::no studio sound"; } && ls -la up
       # The description of a recording goes last: the watch takes it as the sign that the recording is there.
       - if: github.event_name == 'workflow_dispatch'
         env: { GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}" }

@@ -3,188 +3,188 @@
  "ar": [
   {
    "open": {
-    "src": "ar-open-5-b.mp3",
+    "src": "ar-open-5-s.mp3",
     "sec": 4.78,
     "say": "ابقوا معنا، فما بعد الفاصل يستحق الانتظار."
    },
    "back": {
-    "src": "ar-back-5-b.mp3",
+    "src": "ar-back-5-s.mp3",
     "sec": 2.26
    }
   },
   {
    "open": {
-    "src": "ar-open-8-b.mp3",
+    "src": "ar-open-8-s.mp3",
     "sec": 4.03,
     "say": "العالم لا يتوقف، ونحن نعود إليكم بعد لحظات."
    },
    "back": {
-    "src": "ar-back-8-b.mp3",
+    "src": "ar-back-8-s.mp3",
     "sec": 3.12
    }
   },
   {
    "open": {
-    "src": "ar-open-9-b.mp3",
+    "src": "ar-open-9-s.mp3",
     "sec": 4.08,
     "say": "فاصل قصير، ثم نفتح معا صفحة جديدة من الأخبار."
    },
    "back": {
-    "src": "ar-back-9-b.mp3",
+    "src": "ar-back-9-s.mp3",
     "sec": 2.76
    }
   },
   {
    "open": {
-    "src": "ar-open-7-b.mp3",
+    "src": "ar-open-7-s.mp3",
     "sec": 3.6,
     "say": "للحكاية بقية، نكملها معا بعد هذا الفاصل."
    },
    "back": {
-    "src": "ar-back-7-b.mp3",
+    "src": "ar-back-7-s.mp3",
     "sec": 3.22
    }
   },
   {
    "open": {
-    "src": "ar-open-10-b.mp3",
+    "src": "ar-open-10-s.mp3",
     "sec": 3.24,
     "say": "خذوا نفسا عميقا، فالخبر القادم على الأبواب."
    },
    "back": {
-    "src": "ar-back-10-b.mp3",
+    "src": "ar-back-10-s.mp3",
     "sec": 4.01
    }
   },
   {
    "open": {
-    "src": "ar-open-6-b.mp3",
+    "src": "ar-open-6-s.mp3",
     "sec": 3.24,
     "say": "لحظات ونعود، وفي جعبتنا خبر جديد."
    },
    "back": {
-    "src": "ar-back-6-b.mp3",
+    "src": "ar-back-6-s.mp3",
     "sec": 3.24
    }
   },
   {
    "open": {
-    "src": "ar-open-4-b.mp3",
+    "src": "ar-open-4-s.mp3",
     "sec": 3.79,
     "say": "نترككم مع فاصل خفيف الظل، ونعود في لمح البصر!"
    },
    "back": {
-    "src": "ar-back-4-b.mp3",
+    "src": "ar-back-4-s.mp3",
     "sec": 3.43
    }
   },
   {
    "open": {
-    "src": "ar-open-11-b.mp3",
+    "src": "ar-open-11-s.mp3",
     "sec": 3.67,
     "say": "خبر مهم في الطريق إليكم. لا تبتعدوا كثيرا!"
    },
    "back": {
-    "src": "ar-back-11-b.mp3",
+    "src": "ar-back-11-s.mp3",
     "sec": 2.45
    }
   },
   {
    "open": {
-    "src": "ar-open-12-b.mp3",
+    "src": "ar-open-12-s.mp3",
     "sec": 2.95,
     "say": "ما الخبر التالي؟ ستعرفون بعد لحظات."
    },
    "back": {
-    "src": "ar-back-12-b.mp3",
+    "src": "ar-back-12-s.mp3",
     "sec": 2.35
    }
   },
   {
    "open": {
-    "src": "ar-open-13-b.mp3",
+    "src": "ar-open-13-s.mp3",
     "sec": 3.86,
     "say": "ثوان قليلة تفصلنا عن خبر جديد. عدوا معنا!"
    },
    "back": {
-    "src": "ar-back-13-b.mp3",
+    "src": "ar-back-13-s.mp3",
     "sec": 2.3
    }
   },
   {
    "open": {
-    "src": "ar-open-14-b.mp3",
+    "src": "ar-open-14-s.mp3",
     "sec": 4.03,
     "say": "في كل خبر حكاية، والحكاية القادمة بعد الفاصل."
    },
    "back": {
-    "src": "ar-back-14-b.mp3",
+    "src": "ar-back-14-s.mp3",
     "sec": 2.64
    }
   },
   {
    "open": {
-    "src": "ar-open-15-c.mp3",
+    "src": "ar-open-15-s.mp3",
     "sec": 3.55,
     "say": "ارتشفوا قهوتكم على مهل، فالأخبار تنتظركم."
    },
    "back": {
-    "src": "ar-back-15-b.mp3",
+    "src": "ar-back-15-s.mp3",
     "sec": 4.06
    }
   },
   {
    "open": {
-    "src": "ar-open-16-b.mp3",
+    "src": "ar-open-16-s.mp3",
     "sec": 3.91,
     "say": "نطوي صفحة ونفتح أخرى. ابقوا على الموعد!"
    },
    "back": {
-    "src": "ar-back-16-b.mp3",
+    "src": "ar-back-16-s.mp3",
     "sec": 2.28
    }
   },
   {
    "open": {
-    "src": "ar-open-17-b.mp3",
+    "src": "ar-open-17-s.mp3",
     "sec": 4.08,
     "say": "القصة لم تنته بعد. نلتقط أنفاسنا ونعود."
    },
    "back": {
-    "src": "ar-back-17-b.mp3",
+    "src": "ar-back-17-s.mp3",
     "sec": 2.57
    }
   },
   {
    "open": {
-    "src": "ar-open-18-b.mp3",
+    "src": "ar-open-18-s.mp3",
     "sec": 3.91,
     "say": "المذياع يستريح لحظة، أما الأخبار فلا تنام."
    },
    "back": {
-    "src": "ar-back-18-b.mp3",
+    "src": "ar-back-18-s.mp3",
     "sec": 2.09
    }
   },
   {
    "open": {
-    "src": "ar-open-19-b.mp3",
+    "src": "ar-open-19-s.mp3",
     "sec": 4.78,
     "say": "هل أنتم مستعدون لما هو قادم؟ فاصل قصير ونبدأ."
    },
    "back": {
-    "src": "ar-back-19-b.mp3",
+    "src": "ar-back-19-s.mp3",
     "sec": 2.5
    }
   },
   {
    "open": {
-    "src": "ar-open-20-b.mp3",
+    "src": "ar-open-20-s.mp3",
     "sec": 3.98,
     "say": "من العراق إلى العالم، رحلتنا مستمرة بعد قليل."
    },
    "back": {
-    "src": "ar-back-20-b.mp3",
+    "src": "ar-back-20-s.mp3",
     "sec": 2.81
    }
   }

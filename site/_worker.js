@@ -152,7 +152,9 @@ export default {
     // The recordings of the last hours (.github/workflows/now.yml) are not on the site yet, or they are newer than what it has: a story that was read again.
     const NOW = (env.RELEASES || RELEASES) + 'download/now/', recent = () => fetch(NOW + 'now.json', { cf: { cacheTtlByStatus: { '200-299': 20, '400-599': 0 } } }).then(x => x.ok ? x.json() : {}).catch(() => ({}));
     const said = at => fetch(NOW + voice[1] + (at ? '?' + at : ''), { method: q.method, headers: ask, cf: { cacheTtlByStatus: { '200-299': 86400, '400-599': 0 } } }).catch(() => null), at = /^\?\d{9,11}$/.test(url.search) ? +url.search.slice(1) : 0;
-    let r; if (at && voice && voice[1] !== 'index.json' && (await recent())[voice[1].slice(0, -4)]?.at === at) { r = await said(at); if (!r?.ok && r?.status !== 304) r = null }
+    // The same recording on the site comes first: it got the sound of the studio there (tools/studio.py).
+    const here = () => fetch((env.FROM || FROM) + 'voice/index.json', { cf: { cacheTtlByStatus: { '200-299': 60, '400-599': 0 } } }).then(x => x.ok ? x.json() : {}).catch(() => ({})), key = voice?.[1].slice(0, -4);
+    let r; if (at && voice && voice[1] !== 'index.json' && (await recent())[key]?.at === at && (await here())[key]?.at !== at) { r = await said(at); if (!r?.ok && r?.status !== 304) r = null }
     if (!r) try { r = await fetch(app ? (env.RELEASES || RELEASES) + (apk && /^\d{1,9}$/.test(v) ? 'download/v1.' + v : 'latest/download') + '/' + path : (env.FROM || FROM) + path, { method: q.method, headers: ask, cf: { cacheTtlByStatus: { '200-299': 60, '400-599': 0 } } }) } catch { r = null }
     if (voice && voice[1] === 'index.json') {
       const [a, b] = await Promise.all([r?.ok ? r.json().catch(() => ({})) : {}, recent()]);

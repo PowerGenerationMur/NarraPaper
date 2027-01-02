@@ -477,6 +477,8 @@ def vowels(text, first, second, doubts=None):
     for k, m in enumerate(found):
         marks, unsure = out[k]
         w, after = bare(m[0]), text[m.end():]
+        # The next Arabic word, or nothing when only figures, Latin letters or signs follow, as in «قالت الوزارة @».
+        nxt = bare(found[k + 1][0]) if k + 1 < len(found) else ''
         ends = not after.strip() or re.match('[\\s"”»)]*(?:[.،,؛;:!؟?…(\\n]|[-–—]\\s)', after)
         if ends:
             marks[-1] = SHADDA if SHADDA in marks[-1] else ''
@@ -502,12 +504,12 @@ def vowels(text, first, second, doubts=None):
             single = {'\u064b': FATHA, '\u064c': DAMMA, '\u064d': KASRA}
             marks[-1] = ''.join(single[c] if person[k] and c in single else c for c in marks[-1] if person[k] or c not in single)
         if w[-1] == 'ة' and not ends and not person[k] and not set(marks[-1]) & VOWELS:
-            marks[-1] = linked(w, a[k], b[k], '' if not k or PAUSE.search(text[found[k - 1].end():m.start()]) else bare(found[k - 1][0]), bare(found[k + 1][0]))
+            marks[-1] = linked(w, a[k], b[k], '' if not k or PAUSE.search(text[found[k - 1].end():m.start()]) else bare(found[k - 1][0]), nxt)
         if re.sub('^[وف]?[بلك]?', '', w) in FIXED or w in FIXED:
             marks[-1] = marks[-1].replace(KASRA, FATHA)  # في طهرانَ: these names take no kasra.
         if article(w):
             marks[-1] = marks[-1].translate({0x64b: FATHA, 0x64c: DAMMA, 0x64d: KASRA})  # No tanwin after ال.
-        if not ends and bare(found[k + 1][0]) == 'فيديو':  # مقطعُ فيديو: what the video belongs to has no tanwin.
+        if not ends and nxt == 'فيديو':  # مقطعُ فيديو: what the video belongs to has no tanwin.
             marks[-1] = marks[-1].translate({0x64b: FATHA, 0x64c: DAMMA, 0x64d: KASRA})
         out[k] = marks, unsure
         if doubts is not None and unsure:

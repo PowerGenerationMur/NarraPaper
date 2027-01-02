@@ -8,7 +8,7 @@ A talking newspaper for Android and iPhone, in Arabic and English. Iraq first, t
 
 ## Updates
 
-Every release is an update that people must take. The Android app looks at `version.json` when it is opened, and shows nothing else until the newer version is installed; Android asks once whether it may. From Android 12 on, a closed app also updates itself every few hours without a tap. The web version starts itself again when the page has changed. A push to `main` makes a release only when something in `app` or `ios` changed.
+Every release is an update that people must take. The Android app looks at `version.json` when it is opened, and shows nothing else until the newer version is installed; Android asks once whether it may. From Android 12 on, a closed app also updates itself every few hours without a tap. The web version starts itself again when the page has changed. A push to `main` makes a release only when something in `app` or `ios` changed, and at most one a day: what is merged within a day of the last release waits for the daily release at four in the morning in Baghdad. Put `[release now]` in the commit message, or start *Build the app* by hand, to release at once.
 
 ## Install or update it on Android
 
